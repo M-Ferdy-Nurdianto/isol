@@ -89,12 +89,12 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
   const filteredRecapOrders = (activeFilter === 'all'
     ? orders
     : orders.filter(o => o.event_id === activeFilter))
-    .filter(o => o.status === 'checked' || o.status === 'completed')
+    .filter(o => o.status === 'checked' || o.status === 'cupon' || o.status === 'completed')
 
   const totalRevenue = filteredRecapOrders.reduce((sum, order) => sum + (order.total_harga || 0), 0)
 
   const totalPolaroidRecap = filteredRecapOrders
-    .filter(o => o.status === 'completed')
+    .filter(o => o.status === 'completed' || o.status === 'cupon')
     .reduce((sum, order) => {
       return sum + (order.order_items?.reduce((pSum, item) => {
         const isCheki = item.item_name.toLowerCase().includes('cheki') || item.item_name.toLowerCase().includes('polaroid')
@@ -105,7 +105,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
   const otsCount = filteredRecapOrders.filter(o => o.is_ots).length
   const poCount = filteredRecapOrders.filter(o => !o.is_ots).length
   const checkedCount = filteredRecapOrders.filter(o => o.status === 'checked').length
-  const completed = filteredRecapOrders.filter(o => o.status === 'completed').length
+  const completed = filteredRecapOrders.filter(o => o.status === 'completed' || o.status === 'cupon').length
 
   // Daftar nama member resmi (urut terpanjang dulu supaya matching akurat)
   const knownMembers = useMemo(() => {

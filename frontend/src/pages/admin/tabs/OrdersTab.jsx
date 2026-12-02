@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react'
+import React, { useState, useRef, useMemo, useEffect } from 'react'
 import Swal from 'sweetalert2'
 import { webAlert } from '../../../lib/webAlert'
 import { FaShoppingCart, FaPlus, FaTimes, FaFileExcel, FaBox, FaEye, FaTrash, FaStar, FaTruck, FaClipboardList, FaStore, FaMapMarkerAlt, FaEdit, FaWhatsapp, FaArrowLeft, FaUsers } from 'react-icons/fa'
@@ -8,6 +8,42 @@ import CustomSelect from '../components/CustomSelect'
 import ExportModal from '../../../components/ExportModal'
 import OTSOrderInlineForm from '../components/OTSOrderInlineForm'
 import ManualMerchOrderModal from '../components/ManualMerchOrderModal'
+
+const EVENT_MONTH_MAP = {
+  januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+  juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11,
+  jan: 0, feb: 1, mar: 2, apr: 3, jun: 5, jul: 6, agu: 7, ags: 7, sep: 8, okt: 9, nov: 10, des: 11
+}
+
+const sortEventsByNearest = (evList = []) => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const todayMs = today.getTime()
+
+  const parseDate = (ev) => {
+    if (ev?.tanggal) {
+      const d = new Date(ev.tanggal)
+      if (!Number.isNaN(d.getTime())) return d
+    }
+    const year = parseInt(ev?.tahun, 10)
+    const month = EVENT_MONTH_MAP[String(ev?.bulan || '').trim().toLowerCase()]
+    if (!Number.isNaN(year) && month !== undefined) return new Date(year, month, 1)
+    return null
+  }
+
+  const upcoming = []
+  const past = []
+  const undated = []
+  evList.forEach(ev => {
+    const d = parseDate(ev)
+    if (!d) undated.push({ ev, ms: 0 })
+    else if (d.getTime() >= todayMs) upcoming.push({ ev, ms: d.getTime() })
+    else past.push({ ev, ms: d.getTime() })
+  })
+  upcoming.sort((a, b) => a.ms - b.ms)
+  past.sort((a, b) => b.ms - a.ms)
+  return [...upcoming, ...past, ...undated].map(x => x.ev)
+}
 
 const OrdersTab = ({
   orders,
@@ -89,9 +125,18 @@ const OrdersTab = ({
   const poHadirOrders = orders.filter(o => !o.is_ots && !orderHasTidakHadir(o) && matchesAttendance(o))
   const poTidakHadirOrders = orders.filter(o => !o.is_ots && orderHasTidakHadir(o) && matchesAttendance(o))
 
-  const filteredDropdownEvents = orderSubTab === 'special'
-    ? events.filter(ev => ev.is_special || ev.type === 'special')
-    : events
+  const filteredDropdownEvents = useMemo(() => {
+    const base = orderSubTab === 'special'
+      ? events.filter(ev => ev.is_special || ev.type === 'special')
+      : events
+    return sortEventsByNearest(base)
+  }, [events, orderSubTab])
+
+  useEffect(() => {
+    if (!eventFilter && filteredDropdownEvents.length > 0) {
+      setEventFilter(filteredDropdownEvents[0].id)
+    }
+  }, [eventFilter, filteredDropdownEvents, setEventFilter])
 
   React.useEffect(() => {
     if (orderSubTab === 'special' && eventFilter !== 'all') {
@@ -358,6 +403,10 @@ const OrdersTab = ({
             <span><strong className="text-[#00e5e5]">Checked:</strong> Lunas (Valid)</span>
           </div>
           <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-full bg-purple-500/20 border border-purple-500/50"></span>
+            <span><strong className="text-purple-300">Cupon:</strong> Kupon (Diambil)</span>
+          </div>
+          <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-500/20 border border-emerald-500/50"></span>
             <span><strong className="text-emerald-300">Completed:</strong> Selesai (Diambil)</span>
           </div>
@@ -366,7 +415,40 @@ const OrdersTab = ({
 
       {/* Filters & Actions */}
       <div className="bg-[var(--surface)] p-5 rounded-2xl border border-[var(--border)] shadow-xl space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+        {/* Tombol Filter Event (Mencolok, default event terdekat) */}
+        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Event:</span>
+          {filteredDropdownEvents.map(ev => {
+            const isActive = String(eventFilter) === String(ev.id)
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => setEventFilter(ev.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+                  isActive
+                    ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                    : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                }`}
+              >
+                {ev.nama} · {ev.bulan} {ev.tahun}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            onClick={() => setEventFilter('all')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+              eventFilter === 'all'
+                ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {orderSubTab === 'special' ? 'Semua Event Spesial' : 'Semua Event'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <input
             type="text"
             placeholder="Cari nama atau order number..."
@@ -382,16 +464,8 @@ const OrdersTab = ({
               { value: 'all', label: 'Semua Status' },
               { value: 'pending', label: 'Unchecked' },
               { value: 'checked', label: 'Checked' },
+              { value: 'cupon', label: 'Cupon' },
               { value: 'completed', label: 'Completed' }
-            ]}
-          />
-
-          <CustomSelect
-            value={eventFilter}
-            onChange={(e) => setEventFilter(e.target.value)}
-            options={[
-              { value: 'all', label: orderSubTab === 'special' ? 'Semua Event Spesial' : 'Semua Event' },
-              ...filteredDropdownEvents.map(ev => ({ value: ev.id, label: `${ev.nama} - ${ev.bulan} ${ev.tahun}` }))
             ]}
           />
 
@@ -648,6 +722,7 @@ const OrdersTab = ({
                 { value: 'paid', label: 'Lunas / Checked' },
                 { value: 'packing', label: 'Dikemas' },
                 { value: 'shipped', label: 'Sudah Dikirim' },
+                { value: 'cupon', label: 'Cupon' },
                 { value: 'completed', label: 'Selesai' },
                 { value: 'cancelled', label: 'Dibatalkan' }
               ]}
@@ -792,7 +867,8 @@ const OrdersTab = ({
                               { value: 'paid', label: 'Lunas' },
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
-                              { value: 'completed', label: 'Selesai' },
+                              { value: 'cupon', label: 'Cupon' },
+                { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
                           />
@@ -903,7 +979,8 @@ const OrdersTab = ({
                               { value: 'paid', label: 'Lunas' },
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
-                              { value: 'completed', label: 'Selesai' },
+                              { value: 'cupon', label: 'Cupon' },
+                { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
                           />
@@ -1075,6 +1152,7 @@ const OrdersTab = ({
                           { value: 'paid', label: 'Lunas / Terverifikasi' },
                           { value: 'packing', label: 'Sedang Dikemas' },
                           { value: 'shipped', label: 'Sudah Dikirim' },
+                          { value: 'cupon', label: 'Cupon (Kupon Diambil)' },
                           { value: 'completed', label: 'Selesai (Konfirmasi Admin)' },
                           { value: 'cancelled', label: 'Dibatalkan' }
                         ]}

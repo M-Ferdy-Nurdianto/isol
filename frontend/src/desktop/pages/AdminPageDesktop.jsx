@@ -66,7 +66,7 @@ const AdminPage = () => {
 
   const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('admin_status_filter') || 'all')
   const [otsFilter, setOtsFilter] = useState(() => localStorage.getItem('admin_ots_filter') || 'all')
-  const [eventFilter, setEventFilter] = useState(() => localStorage.getItem('admin_event_filter') || 'all')
+  const [eventFilter, setEventFilter] = useState(() => localStorage.getItem('admin_event_filter') || '')
   const [recapEventFilter, setRecapEventFilter] = useState(() => localStorage.getItem('admin_recap_event_filter') || '')
   const [dateFilter, setDateFilter] = useState(() => localStorage.getItem('admin_date_filter') || 'all')
   const [searchQuery, setSearchQuery] = useState(() => localStorage.getItem('admin_search_query') || '')
