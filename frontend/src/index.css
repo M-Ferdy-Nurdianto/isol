@@ -25,6 +25,14 @@
 }
 
 /* Dark Mode (Deep Coffee) */
+html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--surface\)\] {
+  box-shadow: var(--card-shadow);
+}
+
+html.light :not(.admin-layout):not(.admin-layout *) .text-\[var\(--primary\)\] {
+  color: var(--primary-text);
+}
+
 .dark {
   --primary: #E8944A;
   --secondary: #3A2E24;

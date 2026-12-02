@@ -8,13 +8,15 @@
   --primary: #E8944A;
   --on-primary: #231C17;
   --primary-text: #A34E0B;
-  --secondary: #F5E6D3;
+  --secondary: #EFE2D0;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
-  --background: #FFF9F2;
-  --surface: #FAF2E8;
-  --text-primary: #2B2420;
+  --accent-text: #7E22CE;
+  --background: #F4EADC;
+  --surface: #FFFBF4;
+  --text-primary: #231C17;
   --text-secondary: #5E5044;
-  --border: #EADCCB;
+  --border: #D8C5AD;
+  --card-shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 8px 24px rgba(60, 40, 20, 0.08);
   --success: #2F855A;
   --warning: #B45309;
   --danger: #C53030;
@@ -33,11 +35,13 @@
   --primary-text: #E8944A;
   --secondary: #3A2E24;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
+  --accent-text: #A855F7;
   --background: #1A1512;
   --surface: #241E19;
   --text-primary: #F5E6D3;
   --text-secondary: #B0A599;
   --border: #3A2E24;
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   --success: #6FAE73;
   --warning: #E5A93C;
   --danger: #D65656;
