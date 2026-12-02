@@ -76,6 +76,8 @@ const AdminPage = () => {
   useEffect(() => {
     const root = document.documentElement
     const body = document.body
+    root.setAttribute('data-theme', adminTheme)
+    root.style.colorScheme = adminTheme
     if (adminTheme === 'dark') {
       root.classList.add('dark')
       root.classList.remove('light')
@@ -1079,27 +1081,25 @@ const AdminPage = () => {
           </nav>
         </div>
 
-        <div className="mt-8 space-y-2.5">
-          <button
-            type="button"
-            onClick={toggleAdminTheme}
-            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold text-[var(--text-primary)] bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]/50 active:scale-[0.98] transition-all duration-200 cursor-pointer"
-          >
-            {adminTheme === 'dark' ? <FaSun className="text-[var(--primary)]" /> : <FaMoon className="text-[var(--primary)]" />}
-            <span>{adminTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-          </button>
-
-          <button 
-            onClick={handleLogout} 
-            className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-          >
-            <FaSignOutAlt /> Logout
-          </button>
-        </div>
+        <button 
+          onClick={handleLogout} 
+          className="mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+        >
+          <FaSignOutAlt /> Logout
+        </button>
       </aside>
 
-      {/* FLOATING NOTIFICATION WIDGET (Fixed: stays pinned in viewport across all tabs and scroll positions) */}
-      <div ref={notifRef} className="fixed top-4 right-4 md:top-6 md:right-8 z-50">
+      {/* FLOATING TOP-RIGHT CONTROLS: Theme Toggle + Notification */}
+      <div ref={notifRef} className="fixed top-4 right-4 md:top-6 md:right-8 z-50 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={toggleAdminTheme}
+          aria-label={adminTheme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'}
+          title={adminTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          className="w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center bg-[var(--surface)] border border-[var(--border)] text-[var(--primary)] hover:border-[var(--primary)]/50 transition-all duration-200 shadow-lg active:scale-95"
+        >
+          {adminTheme === 'dark' ? <FaSun className="text-base" /> : <FaMoon className="text-base" />}
+        </button>
         <button
           type="button"
           onClick={() => setNotifBoxOpen(prev => !prev)}
