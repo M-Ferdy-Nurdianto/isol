@@ -28,7 +28,7 @@ import { isGuestMode, clearGuestSession } from '../../lib/guestMock'
 import { getValidAdminToken, logoutAdminSession, touchAdminSession } from '../../lib/authSession'
 
 import {
-  FaSignOutAlt,
+  FaSignOutAlt, FaSun, FaMoon,
   FaShoppingCart,
   FaCalendar,
   FaChartBar,
@@ -67,6 +67,45 @@ const AdminPage = () => {
   const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('admin_status_filter') || 'all')
   const [otsFilter, setOtsFilter] = useState(() => localStorage.getItem('admin_ots_filter') || 'all')
   const [eventFilter, setEventFilter] = useState(() => localStorage.getItem('admin_event_filter') || '')
+  const [adminTheme, setAdminTheme] = useState(() => {
+    const saved = localStorage.getItem('ks-admin-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
+
+  useEffect(() => {
+    const root = document.documentElement
+    const body = document.body
+    if (adminTheme === 'dark') {
+      root.classList.add('dark')
+      root.classList.remove('light')
+      body.classList.add('dark-theme')
+      body.classList.remove('light-theme')
+    } else {
+      root.classList.remove('dark')
+      root.classList.add('light')
+      body.classList.remove('dark-theme')
+      body.classList.add('light-theme')
+    }
+  }, [adminTheme])
+
+  useEffect(() => {
+    if (!window.matchMedia) return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e) => {
+      if (!localStorage.getItem('ks-admin-theme')) {
+        setAdminTheme(e.matches ? 'dark' : 'light')
+      }
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const toggleAdminTheme = () => {
+    const next = adminTheme === 'dark' ? 'light' : 'dark'
+    setAdminTheme(next)
+    localStorage.setItem('ks-admin-theme', next)
+  }
   const [recapEventFilter, setRecapEventFilter] = useState(() => localStorage.getItem('admin_recap_event_filter') || '')
   const [dateFilter, setDateFilter] = useState(() => localStorage.getItem('admin_date_filter') || 'all')
   const [searchQuery, setSearchQuery] = useState(() => localStorage.getItem('admin_search_query') || '')
@@ -1040,12 +1079,23 @@ const AdminPage = () => {
           </nav>
         </div>
 
-        <button 
-          onClick={handleLogout} 
-          className="mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-        >
-          <FaSignOutAlt /> Logout
-        </button>
+        <div className="mt-8 space-y-2.5">
+          <button
+            type="button"
+            onClick={toggleAdminTheme}
+            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold text-[var(--text-primary)] bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]/50 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+          >
+            {adminTheme === 'dark' ? <FaSun className="text-[var(--primary)]" /> : <FaMoon className="text-[var(--primary)]" />}
+            <span>{adminTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
+
+          <button 
+            onClick={handleLogout} 
+            className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+          >
+            <FaSignOutAlt /> Logout
+          </button>
+        </div>
       </aside>
 
       {/* FLOATING NOTIFICATION WIDGET (Fixed: stays pinned in viewport across all tabs and scroll positions) */}

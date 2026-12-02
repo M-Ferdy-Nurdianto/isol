@@ -5,7 +5,7 @@
 
 /* Light Mode (Soft Cream & Warm Coffee) */
 :root {
-  --primary: #F0A868;
+  --primary: #E8944A;
   --secondary: #F5E6D3;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
   --background: #FFF9F2;
@@ -25,7 +25,7 @@
 }
 
 /* Dark Mode (Deep Coffee Default) */
-.dark, .admin-layout, [data-theme='dark'] {
+.dark, [data-theme='dark'] {
   --primary: #E8944A;
   --secondary: #3A2E24;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
