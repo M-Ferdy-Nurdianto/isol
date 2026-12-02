@@ -8,14 +8,14 @@
   --primary: #E8944A;
   --on-primary: #231C17;
   --primary-text: #A34E0B;
-  --secondary: #EFE2D0;
+  --secondary: #E2D1BC;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
   --accent-text: #7E22CE;
-  --background: #F4EADC;
-  --surface: #FFFBF4;
+  --background: #EADCCB;
+  --surface: #FFFDF8;
   --text-primary: #231C17;
   --text-secondary: #5E5044;
-  --border: #D8C5AD;
+  --border: #CBB8A0;
   --card-shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 8px 24px rgba(60, 40, 20, 0.08);
   --success: #2F855A;
   --warning: #B45309;

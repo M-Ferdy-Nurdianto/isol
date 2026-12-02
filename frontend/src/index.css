@@ -30,7 +30,11 @@ html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--surface\)\] {
 }
 
 html.light :not(.admin-layout):not(.admin-layout *) .text-\[var\(--primary\)\] {
-  color: var(--primary-text);
+  color: var(--primary-text) !important;
+}
+
+html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--primary\)\] {
+  color: var(--on-primary) !important;
 }
 
 .dark {
