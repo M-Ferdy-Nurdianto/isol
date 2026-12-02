@@ -632,6 +632,8 @@ body.dark-theme .bg-\[\#079108\] * {
 html.dark .admin-layout,
 body.dark-theme .admin-layout {
   --primary:        #E8944A;
+  --on-primary:     #1A1512;
+  --primary-text:   #E8944A;
   --secondary:      #3A2E24;
   --accent:         #A855F7;
   --background:     #1A1512;
@@ -655,23 +657,25 @@ body.dark-theme .admin-layout {
 
 html.light .admin-layout,
 body.light-theme .admin-layout {
-  --primary:        #D97A2B;
-  --secondary:      #E5D7C6;
-  --accent:         #9333EA;
-  --background:     #EDE4D8;
-  --surface:        #F7F1E8;
+  --primary:        #E8944A;
+  --on-primary:     #231C17;
+  --primary-text:   #A34E0B;
+  --secondary:      #E5DED2;
+  --accent:         #7E22CE;
+  --background:     #DCD4C8;
+  --surface:        #F0EBE2;
   --text-primary:   #231C17;
-  --text-secondary: #5E5044;
-  --border:         #D9CBB9;
+  --text-secondary: #574A3E;
+  --border:         #C2B6A4;
   --success:        #2F855A;
-  --danger:         #C53030;
-  --input-bg:          #FCF9F4;
-  --input-bg-focus:    #FFFFFF;
-  --input-border:      #D1C1AE;
-  --input-focus:       #D97A2B;
+  --danger:         #B91C1C;
+  --input-bg:          #F8F4EC;
+  --input-bg-focus:    #FBF8F2;
+  --input-border:      #B5A794;
+  --input-focus:       #A34E0B;
   --input-text:        #231C17;
-  --input-placeholder: rgba(94, 80, 68, 0.65);
-  --input-disabled-bg: #E5DACB;
+  --input-placeholder: rgba(87, 74, 62, 0.7);
+  --input-disabled-bg: #E5DED2;
   background-color: var(--background) !important;
   color: var(--text-primary) !important;
   color-scheme: light;
@@ -690,8 +694,8 @@ body:has(.admin-layout) {
 
 html.light .admin-layout aside,
 body.light-theme .admin-layout aside {
-  background-color: #F2EAE0 !important;
-  border-color: #D9CBB9 !important;
+  background-color: #E5DED2 !important;
+  border-color: #C2B6A4 !important;
 }
 
 .admin-layout main {

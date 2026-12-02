@@ -186,15 +186,15 @@ const OrdersTab = ({
 
       pendingQueueOrders.forEach(order => {
         let orderHasMember = false
-        ;(order.order_items || []).forEach(item => {
-          const itemMemberId = item.member_id ? String(item.member_id) : ''
-          const itemName = (item.item_name || '').toLowerCase()
-          const isMatch = itemMemberId ? itemMemberId === mId : (mName && itemName.includes(mName))
-          if (isMatch) {
-            chekiCount += Number(item.quantity) || 1
-            orderHasMember = true
-          }
-        })
+          ; (order.order_items || []).forEach(item => {
+            const itemMemberId = item.member_id ? String(item.member_id) : ''
+            const itemName = (item.item_name || '').toLowerCase()
+            const isMatch = itemMemberId ? itemMemberId === mId : (mName && itemName.includes(mName))
+            if (isMatch) {
+              chekiCount += Number(item.quantity) || 1
+              orderHasMember = true
+            }
+          })
         if (orderHasMember) {
           const personKey = order.user_id || (order.nama_lengkap || '').trim().toLowerCase() || order.id
           peopleSet.add(personKey)
@@ -417,23 +417,23 @@ const OrdersTab = ({
 
       {/* Status Legend */}
       <div className="bg-[var(--background)] border border-[var(--border)] p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-start md:items-center text-xs text-[var(--text-secondary)]">
-        <span className="font-bold uppercase tracking-wider text-[var(--primary)]">Panduan Status:</span>
+        <span className="font-bold uppercase tracking-wider text-[var(--primary-text)]">Panduan Status:</span>
         <div className="flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-amber-500/20 border border-amber-500/50"></span>
-            <span><strong className="text-amber-700 dark:text-amber-300">Belum Dicek:</strong> Order Baru</span>
+            <span className="w-3 h-3 rounded-full bg-amber-600 dark:bg-amber-400"></span>
+            <span><strong className="text-amber-800 dark:text-amber-300">Belum Dicek:</strong> Order baru masuk</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-cyan-500/20 border border-cyan-500/50"></span>
-            <span><strong className="text-cyan-700 dark:text-[#00e5e5]">Sudah Dicek:</strong> Lunas (Valid)</span>
+            <span className="w-3 h-3 rounded-full bg-cyan-600 dark:bg-[#00e5e5]"></span>
+            <span><strong className="text-cyan-800 dark:text-[#00e5e5]">Sudah Dicek:</strong> Lunas, siap diproses</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-purple-500/20 border border-purple-500/50"></span>
-            <span><strong className="text-purple-700 dark:text-purple-300">Tiket:</strong> Tiket (Diambil)</span>
+            <span className="w-3 h-3 rounded-full bg-purple-600 dark:bg-purple-400"></span>
+            <span><strong className="text-purple-800 dark:text-purple-300">Tiket:</strong> Kupon/tiket sudah diambil</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-emerald-500/20 border border-emerald-500/50"></span>
-            <span><strong className="text-emerald-700 dark:text-emerald-300">Selesai:</strong> Selesai (Diambil)</span>
+            <span className="w-3 h-3 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+            <span><strong className="text-emerald-800 dark:text-emerald-300">Selesai:</strong> Pesanan selesai</span>
           </div>
         </div>
       </div>
@@ -450,11 +450,10 @@ const OrdersTab = ({
                 key={ev.id}
                 type="button"
                 onClick={() => setEventFilter(ev.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
-                  isActive
-                    ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                    : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${isActive
+                  ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                  : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                  }`}
               >
                 {ev.nama} · {ev.bulan} {ev.tahun}
               </button>
@@ -463,11 +462,10 @@ const OrdersTab = ({
           <button
             type="button"
             onClick={() => setEventFilter('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
-              eventFilter === 'all'
-                ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:text-[var(--text-primary)]'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${eventFilter === 'all'
+              ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+              : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:text-[var(--text-primary)]'
+              }`}
           >
             {orderSubTab === 'special' ? 'Semua Event Spesial' : 'Semua Event'}
           </button>
@@ -580,22 +578,20 @@ const OrdersTab = ({
               <button
                 type="button"
                 onClick={() => setRemainingCountMode('cheki')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  remainingCountMode === 'cheki'
-                    ? 'bg-[var(--primary)] text-white'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${remainingCountMode === 'cheki'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
               >
                 Sisa Cheki
               </button>
               <button
                 type="button"
                 onClick={() => setRemainingCountMode('orang')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  remainingCountMode === 'orang'
-                    ? 'bg-[var(--primary)] text-white'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${remainingCountMode === 'orang'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
               >
                 Sisa Orang
               </button>
@@ -748,11 +744,10 @@ const OrdersTab = ({
                       key={cat.id}
                       type="button"
                       onClick={() => setMerchCategoryFilter(cat.id)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                        active
-                          ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                          : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${active
+                        ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                        : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                        }`}
                     >
                       {cat.label}
                     </button>
@@ -773,11 +768,10 @@ const OrdersTab = ({
                       key={del.id}
                       type="button"
                       onClick={() => setMerchDeliveryFilter(del.id)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                        active
-                          ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                          : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${active
+                        ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                        : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                        }`}
                     >
                       {del.label}
                     </button>
@@ -865,11 +859,10 @@ const OrdersTab = ({
                             <button
                               type="button"
                               onClick={() => openShippingModal(order)}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                                order.delivery_method === 'shipping'
-                                  ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30'
-                                  : 'bg-[var(--surface)] text-amber-300 border-amber-500/30'
-                              }`}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${order.delivery_method === 'shipping'
+                                ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30'
+                                : 'bg-[var(--surface)] text-amber-300 border-amber-500/30'
+                                }`}
                             >
                               {order.delivery_method === 'shipping' ? <FaTruck size={9} /> : <FaStore size={9} />}
                               <span>{order.delivery_method === 'shipping' ? 'Dikirim' : 'Ambil di Event'}</span>
@@ -951,7 +944,7 @@ const OrdersTab = ({
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
                               { value: 'cupon', label: 'Tiket' },
-                { value: 'completed', label: 'Selesai' },
+                              { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
                           />
@@ -1025,11 +1018,10 @@ const OrdersTab = ({
                           <button
                             type="button"
                             onClick={() => openShippingModal(order)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer group select-none ${
-                              order.delivery_method === 'shipping'
-                                ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30 hover:border-[var(--primary)] hover:bg-[var(--primary)]/10'
-                                : 'bg-[var(--surface)] text-amber-300 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer group select-none ${order.delivery_method === 'shipping'
+                              ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30 hover:border-[var(--primary)] hover:bg-[var(--primary)]/10'
+                              : 'bg-[var(--surface)] text-amber-300 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10'
+                              }`}
                             title="Klik untuk ubah metode pengiriman atau alamat"
                           >
                             {order.delivery_method === 'shipping' ? <FaTruck size={10} /> : <FaStore size={10} />}
@@ -1063,7 +1055,7 @@ const OrdersTab = ({
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
                               { value: 'cupon', label: 'Tiket' },
-                { value: 'completed', label: 'Selesai' },
+                              { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
                           />
@@ -1186,41 +1178,41 @@ const OrdersTab = ({
               <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                 <div className="max-w-6xl mx-auto w-full">
                   <div className="grid grid-cols-12 gap-8">
-                  {/* Kolom Kiri: Rincian Order & Status (5 Kolom) */}
-                  <div className="col-span-5 space-y-4">
-                    {/* Ringkasan Item Pesanan */}
-                    <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-                      <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-                        <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
-                          <FaBox className="text-[var(--primary)] text-xs" /> Item Dipesan ({editingShippingOrder.merch_order_items?.length || 0})
-                        </span>
-                        <span className="text-[10px] text-[var(--text-secondary)] font-mono">
-                          {new Date(editingShippingOrder.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        </span>
-                      </div>
-                      <div className="max-h-36 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                        {editingShippingOrder.merch_order_items && editingShippingOrder.merch_order_items.length > 0 ? (
-                          editingShippingOrder.merch_order_items.map((item, idx) => (
-                            <div key={idx} className="flex items-start justify-between text-xs py-1 border-b border-[var(--border)]/40 last:border-0">
-                              <div>
-                                <p className="font-bold text-[var(--text-primary)] leading-tight">{item.item_name}</p>
-                                {item.size && (
-                                  <span className="text-[10px] text-[var(--text-secondary)] font-medium">Ukuran: {item.size}</span>
-                                )}
+                    {/* Kolom Kiri: Rincian Order & Status (5 Kolom) */}
+                    <div className="col-span-5 space-y-4">
+                      {/* Ringkasan Item Pesanan */}
+                      <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+                        <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                          <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
+                            <FaBox className="text-[var(--primary)] text-xs" /> Item Dipesan ({editingShippingOrder.merch_order_items?.length || 0})
+                          </span>
+                          <span className="text-[10px] text-[var(--text-secondary)] font-mono">
+                            {new Date(editingShippingOrder.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </span>
+                        </div>
+                        <div className="max-h-36 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                          {editingShippingOrder.merch_order_items && editingShippingOrder.merch_order_items.length > 0 ? (
+                            editingShippingOrder.merch_order_items.map((item, idx) => (
+                              <div key={idx} className="flex items-start justify-between text-xs py-1 border-b border-[var(--border)]/40 last:border-0">
+                                <div>
+                                  <p className="font-bold text-[var(--text-primary)] leading-tight">{item.item_name}</p>
+                                  {item.size && (
+                                    <span className="text-[10px] text-[var(--text-secondary)] font-medium">Ukuran: {item.size}</span>
+                                  )}
+                                </div>
+                                <div className="text-right shrink-0 ml-2">
+                                  <span className="font-mono font-bold text-[var(--primary)]">x{item.quantity}</span>
+                                  {item.subtotal_price && (
+                                    <p className="text-[10px] text-[var(--text-secondary)]">Rp {Number(item.subtotal_price).toLocaleString('id-ID')}</p>
+                                  )}
+                                </div>
                               </div>
-                              <div className="text-right shrink-0 ml-2">
-                                <span className="font-mono font-bold text-[var(--primary)]">x{item.quantity}</span>
-                                {item.subtotal_price && (
-                                  <p className="text-[10px] text-[var(--text-secondary)]">Rp {Number(item.subtotal_price).toLocaleString('id-ID')}</p>
-                                )}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-xs text-[var(--text-secondary)] italic">Tidak ada rincian item.</p>
-                        )}
+                            ))
+                          ) : (
+                            <p className="text-xs text-[var(--text-secondary)] italic">Tidak ada rincian item.</p>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
                     {/* Status Pesanan */}
                     <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-2">
@@ -1245,164 +1237,162 @@ const OrdersTab = ({
                       </p>
                     </div>
 
-                    {/* Catatan / Permintaan Khusus */}
-                    <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
-                      <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                        Catatan Khusus <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={shippingForm.catatan}
-                        onChange={e => setShippingForm({ ...shippingForm, catatan: e.target.value })}
-                        placeholder="Catatan dari pembeli atau instruksi pengiriman staff..."
-                        className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)] resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Kolom Kanan: Metode & Detail Pengiriman (7 Kolom) */}
-                  <div className="col-span-7 space-y-4">
-                    {/* Selector Metode Pengiriman */}
-                    <div>
-                      <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
-                        Metode Pengambilan / Pengiriman <span className="text-red-400">*</span>
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'pickup_event' }))}
-                          className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${
-                            shippingForm.delivery_method === 'pickup_event'
-                              ? 'bg-amber-500/15 border-amber-500 text-amber-300 ring-1 ring-amber-500 shadow-md'
-                              : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2 font-bold text-xs">
-                            <FaStore className="text-sm shrink-0" /> Ambil di Event
-                          </div>
-                          <p className="text-[11px] text-[var(--text-secondary)] leading-tight">
-                            Diambil langsung pembeli di booth official venue
-                          </p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'shipping' }))}
-                          className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${
-                            shippingForm.delivery_method === 'shipping'
-                              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)] shadow-md'
-                              : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2 font-bold text-xs">
-                            <FaTruck className="text-sm shrink-0" /> Dikirim ke Alamat
-                          </div>
-                          <p className="text-[11px] text-[var(--text-secondary)] leading-tight">
-                            Dikirim ekspedisi via kurir ke alamat pembeli
-                          </p>
-                        </button>
+                      {/* Catatan / Permintaan Khusus */}
+                      <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+                        <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                          Catatan Khusus <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={shippingForm.catatan}
+                          onChange={e => setShippingForm({ ...shippingForm, catatan: e.target.value })}
+                          placeholder="Catatan dari pembeli atau instruksi pengiriman staff..."
+                          className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)] resize-none"
+                        />
                       </div>
                     </div>
 
-                    {/* Jika Dikirim ke Alamat */}
-                    {shippingForm.delivery_method === 'shipping' ? (
-                      <div className="space-y-4 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] border-b border-[var(--border)] pb-2.5">
-                          <FaMapMarkerAlt size={13} /> Detail Alamat & Ekspedisi Pengiriman
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-                            Alamat Lengkap <span className="text-red-400">*</span>
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={shippingForm.shipping_address}
-                            onChange={e => setShippingForm({ ...shippingForm, shipping_address: e.target.value })}
-                            placeholder="Nama jalan, nomor rumah/kantor, RT/RW, kelurahan, kecamatan"
-                            className="w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)] resize-none"
-                            required
-                          />
-                        </div>
-
+                    {/* Kolom Kanan: Metode & Detail Pengiriman (7 Kolom) */}
+                    <div className="col-span-7 space-y-4">
+                      {/* Selector Metode Pengiriman */}
+                      <div>
+                        <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+                          Metode Pengambilan / Pengiriman <span className="text-red-400">*</span>
+                        </label>
                         <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'pickup_event' }))}
+                            className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${shippingForm.delivery_method === 'pickup_event'
+                              ? 'bg-amber-500/15 border-amber-500 text-amber-300 ring-1 ring-amber-500 shadow-md'
+                              : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                              }`}
+                          >
+                            <div className="flex items-center gap-2 font-bold text-xs">
+                              <FaStore className="text-sm shrink-0" /> Ambil di Event
+                            </div>
+                            <p className="text-[11px] text-[var(--text-secondary)] leading-tight">
+                              Diambil langsung pembeli di booth official venue
+                            </p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'shipping' }))}
+                            className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${shippingForm.delivery_method === 'shipping'
+                              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)] shadow-md'
+                              : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                              }`}
+                          >
+                            <div className="flex items-center gap-2 font-bold text-xs">
+                              <FaTruck className="text-sm shrink-0" /> Dikirim ke Alamat
+                            </div>
+                            <p className="text-[11px] text-[var(--text-secondary)] leading-tight">
+                              Dikirim ekspedisi via kurir ke alamat pembeli
+                            </p>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Jika Dikirim ke Alamat */}
+                      {shippingForm.delivery_method === 'shipping' ? (
+                        <div className="space-y-4 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] border-b border-[var(--border)] pb-2.5">
+                            <FaMapMarkerAlt size={13} /> Detail Alamat & Ekspedisi Pengiriman
+                          </div>
+
                           <div>
                             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-                              Kota / Kabupaten <span className="text-red-400">*</span>
+                              Alamat Lengkap <span className="text-red-400">*</span>
                             </label>
-                            <input
-                              type="text"
-                              value={shippingForm.shipping_city}
-                              onChange={e => setShippingForm({ ...shippingForm, shipping_city: e.target.value })}
-                              placeholder="Contoh: Jakarta Selatan"
-                              className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)]"
+                            <textarea
+                              rows={3}
+                              value={shippingForm.shipping_address}
+                              onChange={e => setShippingForm({ ...shippingForm, shipping_address: e.target.value })}
+                              placeholder="Nama jalan, nomor rumah/kantor, RT/RW, kelurahan, kecamatan"
+                              className="w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)] resize-none"
                               required
                             />
                           </div>
-                          <div>
-                            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-                              Kode Pos <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={shippingForm.shipping_postal_code}
-                              onChange={e => setShippingForm({ ...shippingForm, shipping_postal_code: e.target.value })}
-                              placeholder="Contoh: 12810"
-                              className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-mono rounded-xl focus:outline-none focus:border-[var(--primary)]"
-                            />
-                          </div>
-                        </div>
 
-                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]/60">
-                          <div>
-                            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-                              Kurir / Ekspedisi <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={shippingForm.shipping_courier}
-                              onChange={e => setShippingForm({ ...shippingForm, shipping_courier: e.target.value })}
-                              placeholder="JNE, J&T, SiCepat, Wahana, dll"
-                              className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)]"
-                            />
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                                Kota / Kabupaten <span className="text-red-400">*</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={shippingForm.shipping_city}
+                                onChange={e => setShippingForm({ ...shippingForm, shipping_city: e.target.value })}
+                                placeholder="Contoh: Jakarta Selatan"
+                                className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)]"
+                                required
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                                Kode Pos <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={shippingForm.shipping_postal_code}
+                                onChange={e => setShippingForm({ ...shippingForm, shipping_postal_code: e.target.value })}
+                                placeholder="Contoh: 12810"
+                                className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-mono rounded-xl focus:outline-none focus:border-[var(--primary)]"
+                              />
+                            </div>
                           </div>
-                          <div>
-                            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-                              Nomor Resi <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
-                            </label>
-                            <input
-                              type="text"
-                              value={shippingForm.tracking_number}
-                              onChange={e => setShippingForm({ ...shippingForm, tracking_number: e.target.value })}
-                              placeholder="Contoh: JP1234567890"
-                              className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-mono rounded-xl focus:outline-none focus:border-[var(--primary)]"
-                            />
+
+                          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]/60">
+                            <div>
+                              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                                Kurir / Ekspedisi <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={shippingForm.shipping_courier}
+                                onChange={e => setShippingForm({ ...shippingForm, shipping_courier: e.target.value })}
+                                placeholder="JNE, J&T, SiCepat, Wahana, dll"
+                                className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:outline-none focus:border-[var(--primary)]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                                Nomor Resi <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={shippingForm.tracking_number}
+                                onChange={e => setShippingForm({ ...shippingForm, tracking_number: e.target.value })}
+                                placeholder="Contoh: JP1234567890"
+                                className="w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs font-mono rounded-xl focus:outline-none focus:border-[var(--primary)]"
+                              />
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="p-5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text-secondary)] space-y-3">
-                        <p className="font-bold text-amber-300 flex items-center gap-2 text-sm">
-                          <FaStore size={14} /> Pengambilan Langsung di Venue
-                        </p>
-                        <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                          Pesanan ini disiapkan untuk diambil langsung oleh pembeli di booth merchandise resmi Kohi Sekai pada saat event berlangsung.
-                        </p>
-                        <div className="p-3.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-primary)] space-y-1.5">
-                          <p className="font-bold text-[var(--primary)]">Petunjuk Operasional Booth:</p>
-                          <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)]">
-                            <li>Cukup tunjukkan Order #{editingShippingOrder.order_number} atau nama "{editingShippingOrder.nama_lengkap}"</li>
-                            <li>Pastikan status telah diverifikasi menjadi "Lunas" sebelum barang diserahkan ke pembeli</li>
-                          </ul>
+                      ) : (
+                        <div className="p-5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text-secondary)] space-y-3">
+                          <p className="font-bold text-amber-300 flex items-center gap-2 text-sm">
+                            <FaStore size={14} /> Pengambilan Langsung di Venue
+                          </p>
+                          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                            Pesanan ini disiapkan untuk diambil langsung oleh pembeli di booth merchandise resmi Kohi Sekai pada saat event berlangsung.
+                          </p>
+                          <div className="p-3.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-primary)] space-y-1.5">
+                            <p className="font-bold text-[var(--primary)]">Petunjuk Operasional Booth:</p>
+                            <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)]">
+                              <li>Cukup tunjukkan Order #{editingShippingOrder.order_number} atau nama "{editingShippingOrder.nama_lengkap}"</li>
+                              <li>Pastikan status telah diverifikasi menjadi "Lunas" sebelum barang diserahkan ke pembeli</li>
+                            </ul>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Fullscreen Fixed Footer */}
+              {/* Fullscreen Fixed Footer */}
               <div className="px-8 py-4 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-between shrink-0 shadow-lg">
                 <div className="max-w-6xl mx-auto w-full flex items-center justify-between flex-wrap gap-4">
                   <span className="text-xs text-[var(--text-secondary)]">
@@ -1516,11 +1506,10 @@ const OrdersTab = ({
                     <button
                       type="button"
                       onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'pickup_event' }))}
-                      className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
-                        shippingForm.delivery_method === 'pickup_event'
-                          ? 'bg-amber-500/15 border-amber-500 text-amber-300 ring-1 ring-amber-500'
-                          : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)]'
-                      }`}
+                      className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${shippingForm.delivery_method === 'pickup_event'
+                        ? 'bg-amber-500/15 border-amber-500 text-amber-300 ring-1 ring-amber-500'
+                        : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)]'
+                        }`}
                     >
                       <div className="flex items-center gap-1.5 font-bold text-xs">
                         <FaStore className="text-xs shrink-0" /> Ambil di Event
@@ -1531,11 +1520,10 @@ const OrdersTab = ({
                     <button
                       type="button"
                       onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'shipping' }))}
-                      className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
-                        shippingForm.delivery_method === 'shipping'
-                          ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)]'
-                          : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)]'
-                      }`}
+                      className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${shippingForm.delivery_method === 'shipping'
+                        ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)]'
+                        : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)]'
+                        }`}
                     >
                       <div className="flex items-center gap-1.5 font-bold text-xs">
                         <FaTruck className="text-xs shrink-0" /> Dikirim

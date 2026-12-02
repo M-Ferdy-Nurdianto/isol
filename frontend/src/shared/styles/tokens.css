@@ -6,16 +6,18 @@
 /* Light Mode (Soft Cream & Warm Coffee) */
 :root {
   --primary: #E8944A;
+  --on-primary: #231C17;
+  --primary-text: #A34E0B;
   --secondary: #F5E6D3;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
   --background: #FFF9F2;
   --surface: #FAF2E8;
   --text-primary: #2B2420;
-  --text-secondary: #736253;
+  --text-secondary: #5E5044;
   --border: #EADCCB;
-  --success: #7BC47F;
-  --warning: #E5A93C;
-  --danger: #E85D5D;
+  --success: #2F855A;
+  --warning: #B45309;
+  --danger: #C53030;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -27,6 +29,8 @@
 /* Dark Mode (Deep Coffee Default) */
 .dark, [data-theme='dark'] {
   --primary: #E8944A;
+  --on-primary: #1A1512;
+  --primary-text: #E8944A;
   --secondary: #3A2E24;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
   --background: #1A1512;
