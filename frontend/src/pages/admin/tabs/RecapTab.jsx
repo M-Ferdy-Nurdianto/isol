@@ -59,6 +59,21 @@ const detectChekiType = (rawName = '') => {
 
 const TYPE_ORDER = ['Regular', 'Wide']
 
+const getMemberInitial = (name = '') => {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return parts[parts.length - 1][0].toUpperCase()
+  return (parts[0]?.[0] || '?').toUpperCase()
+}
+
+const getMemberAccent = (name = '', color) => {
+  if (color) return color
+  const lower = name.toLowerCase()
+  if (lower.includes('latte')) return '#F0A868'
+  if (lower.includes('macchiato')) return '#E5A93C'
+  if (lower.includes('affogato')) return '#C9A97E'
+  return '#E8944A'
+}
+
 const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, setRecapEventFilter }) => {
   const sortedEvents = useMemo(() => sortEventsByNearest(events), [events])
 
@@ -89,7 +104,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
   const otsCount = filteredRecapOrders.filter(o => o.is_ots).length
   const poCount = filteredRecapOrders.filter(o => !o.is_ots).length
-  const unchecked = filteredRecapOrders.filter(o => o.status === 'pending').length
+  const checkedCount = filteredRecapOrders.filter(o => o.status === 'checked').length
   const completed = filteredRecapOrders.filter(o => o.status === 'completed').length
 
   // Daftar nama member resmi (urut terpanjang dulu supaya matching akurat)
@@ -108,6 +123,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
       map[name] = {
         name,
         imageUrl: m.image_url || m.shop_image_url || null,
+        color: m.color || m.warna || null,
         totalQty: 0,
         poQty: 0,
         otsQty: 0,
@@ -182,11 +198,16 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
       .sort((a, b) => b.totalQty - a.totalQty || b.revenue - a.revenue)
   }, [filteredRecapOrders, knownMembers])
 
+  const totalChekiSold = useMemo(
+    () => memberCards.reduce((sum, m) => sum + m.totalQty, 0),
+    [memberCards]
+  )
+
   const statusItems = [
     { label: 'Total Order', value: filteredRecapOrders.length },
     { label: 'Pre-Order', value: poCount },
     { label: 'OTS', value: otsCount },
-    { label: 'Belum Dicek', value: unchecked },
+    { label: 'Sudah Dicek', value: checkedCount },
     { label: 'Selesai', value: completed },
   ]
 
@@ -229,9 +250,12 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
         <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">Total Cheki Tercetak</div>
+            <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">Total Cheki Terjual</div>
             <div className="text-3xl font-black text-[var(--text-primary)] tracking-tight">
-              {totalPolaroidRecap} <span className="text-base font-semibold text-[var(--text-secondary)]">pcs</span>
+              {totalChekiSold} <span className="text-base font-semibold text-[var(--text-secondary)]">pcs</span>
+            </div>
+            <div className="text-[11px] text-[var(--text-secondary)] mt-1">
+              Sudah tercetak: <span className="font-bold text-[var(--text-primary)]">{totalPolaroidRecap} pcs</span>
             </div>
           </div>
           <div className="hidden sm:flex w-12 h-12 rounded-xl bg-[var(--primary)]/10 items-center justify-center shrink-0">
@@ -282,8 +306,14 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                         className="w-10 h-10 rounded-full object-cover border border-[var(--border)] shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-xs font-black text-[var(--primary)] shrink-0">
-                        {m.name.slice(0, 2).toUpperCase()}
+                      <div
+                        className="w-10 h-10 rounded-full bg-[var(--background)] border flex items-center justify-center text-sm font-black shrink-0"
+                        style={{
+                          color: getMemberAccent(m.name, m.color),
+                          borderColor: `${getMemberAccent(m.name, m.color)}55`
+                        }}
+                      >
+                        {getMemberInitial(m.name)}
                       </div>
                     )}
                     <div className="min-w-0">
@@ -308,15 +338,22 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                   </div>
                 </div>
 
-                {/* PO vs OTS */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-[var(--background)] border border-cyan-500/20 rounded-xl px-3 py-2 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-cyan-400">PO</span>
-                    <span className="text-sm font-black text-[var(--text-primary)]">{m.poQty}</span>
+                {/* Kontribusi terhadap total pemasukan */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[var(--text-secondary)]">Kontribusi pemasukan</span>
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {totalRevenue > 0 ? Math.round((m.revenue / totalRevenue) * 100) : 0}%
+                    </span>
                   </div>
-                  <div className="bg-[var(--background)] border border-amber-500/20 rounded-xl px-3 py-2 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-amber-400">OTS</span>
-                    <span className="text-sm font-black text-[var(--text-primary)]">{m.otsQty}</span>
+                  <div className="h-1.5 w-full rounded-full bg-[var(--background)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${totalRevenue > 0 ? Math.min(100, (m.revenue / totalRevenue) * 100) : 0}%`,
+                        backgroundColor: getMemberAccent(m.name, m.color)
+                      }}
+                    />
                   </div>
                 </div>
 
