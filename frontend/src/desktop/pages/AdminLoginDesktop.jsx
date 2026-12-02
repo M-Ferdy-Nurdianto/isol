@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { kohiToast } from '../../components/ui/KohiToast'
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
 import api from '../../lib/api'
@@ -18,6 +19,7 @@ const AdminLogin = () => {
   const [logoClickCount, setLogoClickCount] = useState(0)
   const [turnstileToken, setTurnstileToken] = useState(null)
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const [isTransitioning, setIsTransitioning] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.add('dark')
@@ -51,7 +53,8 @@ const AdminLogin = () => {
         touchAdminSession()
 
         kohiToast.success('Login guest berhasil! Semua fitur bisa dicoba aman tanpa ubah database.')
-        navigate('/admin')
+        setIsTransitioning(true)
+        setTimeout(() => navigate('/admin'), 450)
         return
       } finally {
         setLoading(false)
@@ -79,7 +82,8 @@ const AdminLogin = () => {
         touchAdminSession()
         
         kohiToast.success(`Login berhasil! Halo, ${response.data.user.full_name || response.data.user.username}`)
-        navigate('/admin')
+        setIsTransitioning(true)
+        setTimeout(() => navigate('/admin'), 450)
       }
     } catch (error) {
       console.error('Login error:', error)
@@ -104,7 +108,8 @@ const AdminLogin = () => {
     touchAdminSession()
 
     kohiToast.success('Masuk sebagai Guest (GS123). Mode simulasi aktif, database aman.')
-    navigate('/admin')
+    setIsTransitioning(true)
+    setTimeout(() => navigate('/admin'), 450)
   }
 
   const handleLogoClick = () => {
@@ -122,13 +127,19 @@ const AdminLogin = () => {
   }
 
   return (
-    <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex">
-      {/* Left Panel: Brand Identity */}
-      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center p-12 overflow-hidden select-none">
+    <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex overflow-hidden">
+      {/* Left Panel: Brand Identity -> Animates into Sidebar width on login */}
+      <motion.div
+        animate={{ width: isTransitioning ? '256px' : '50%' }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative shrink-0 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center p-12 overflow-hidden select-none"
+      >
         {/* Diagonal Repeating Watermark */}
-        <div
+        <motion.div
+          animate={{ opacity: isTransitioning ? 0 : 0.025 }}
+          transition={{ duration: 0.25 }}
           aria-hidden="true"
-          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-14 gap-y-12 -rotate-12 scale-125 opacity-[0.025] pointer-events-none"
+          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-14 gap-y-12 -rotate-12 scale-125 pointer-events-none"
         >
           {Array.from({ length: 36 }).map((_, i) => (
             <span
@@ -138,13 +149,17 @@ const AdminLogin = () => {
               KOHI SEKAI
             </span>
           ))}
-        </div>
+        </motion.div>
 
         {/* Center Brand (Logo sudah memuat tulisan Kohi Sekai) */}
-        <div className="relative z-10 flex flex-col items-center text-center">
+        <motion.div
+          animate={{ opacity: isTransitioning ? 0 : 1, scale: isTransitioning ? 0.92 : 1 }}
+          transition={{ duration: 0.25 }}
+          className="relative z-10 flex flex-col items-center text-center"
+        >
           <div
             onClick={handleLogoClick}
-            className="w-72 h-28 mb-6 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
+            className="w-96 h-36 mb-5 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
             title="Kohi Sekai"
           >
             <img
@@ -154,23 +169,31 @@ const AdminLogin = () => {
             />
           </div>
 
-          <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11px] font-bold tracking-[0.28em] text-[var(--primary)] uppercase">
+          <span className="text-xs font-bold tracking-[0.3em] text-[var(--primary)] uppercase">
             Panel Admin
           </span>
 
-          <p className="text-xs text-[var(--text-secondary)] max-w-xs mt-4 leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] max-w-xs mt-3 leading-relaxed">
             Kelola sesi 2-Shot Cheki, merch, dan leaderboard fans di sini.
           </p>
-        </div>
+        </motion.div>
 
         {/* Bottom Copyright */}
-        <div className="absolute bottom-10 left-12 z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium">
+        <motion.div
+          animate={{ opacity: isTransitioning ? 0 : 1 }}
+          transition={{ duration: 0.2 }}
+          className="absolute bottom-10 left-12 z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium"
+        >
           Kohi Sekai
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Right Panel: Login Form */}
-      <div className="w-1/2 bg-[var(--background)] flex items-center justify-center p-10">
+      <motion.div
+        animate={{ opacity: isTransitioning ? 0 : 1 }}
+        transition={{ duration: 0.25 }}
+        className="flex-1 bg-[var(--background)] flex items-center justify-center p-10"
+      >
         <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
           <div className="mb-6">
             <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)]">
@@ -258,7 +281,7 @@ const AdminLogin = () => {
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }
