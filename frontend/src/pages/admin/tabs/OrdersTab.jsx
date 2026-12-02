@@ -429,7 +429,7 @@ const OrdersTab = ({
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-purple-600 dark:bg-purple-400"></span>
-            <span><strong className="text-purple-800 dark:text-purple-300">Tiket:</strong> Kupon/tiket sudah diambil</span>
+            <span><strong className="text-purple-800 dark:text-purple-300">Tiket:</strong> Tiket sudah diambil</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
@@ -442,7 +442,7 @@ const OrdersTab = ({
       <div className="bg-[var(--surface)] p-5 rounded-2xl border border-[var(--border)] shadow-xl space-y-4">
         {/* Tombol Filter Event (Mencolok, default event terdekat) */}
         <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Event:</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary-text)] mr-1">Event:</span>
           {filteredDropdownEvents.map(ev => {
             const isActive = String(eventFilter) === String(ev.id)
             return (
@@ -477,7 +477,7 @@ const OrdersTab = ({
             placeholder="Cari nama atau order number..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 text-sm focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/50 transition-all"
+            className="w-full min-h-[42px] px-3.5 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/70 text-sm focus:outline-none focus:border-[var(--primary-text)] focus:ring-1 focus:ring-[var(--primary-text)]/40 transition-all"
           />
 
           <CustomSelect
@@ -564,13 +564,13 @@ const OrdersTab = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h4 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <FaUsers className="text-[var(--primary)]" />
+                <FaUsers className="text-[var(--primary-text)]" />
                 <span>
                   {remainingCountMode === 'cheki' ? 'Belum Selesai (Per Cheki)' : 'Belum Selesai (Per Orang)'}
                 </span>
               </h4>
               <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                Status: Checked
+                Status: Sudah Dicek
               </p>
             </div>
 
@@ -610,7 +610,7 @@ const OrdersTab = ({
                   <span className="text-xs font-bold text-[var(--text-primary)] truncate mr-2">
                     {stat.name}
                   </span>
-                  <span className={`text-xs font-black tabular-nums shrink-0 ${countValue > 0 ? 'text-[var(--primary)]' : 'text-[var(--text-secondary)]'}`}>
+                  <span className={`text-xs font-black tabular-nums shrink-0 ${countValue > 0 ? 'text-[var(--primary-text)]' : 'text-[var(--text-secondary)]'}`}>
                     {countValue > 0 ? `${countValue} ${unitLabel} lagi` : `0 ${unitLabel}`}
                   </span>
                 </div>
@@ -731,7 +731,7 @@ const OrdersTab = ({
             {/* Tombol Filter Kategori & Pengambilan Merch */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Kategori:</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary-text)] mr-1">Kategori:</span>
                 {[
                   { id: 'all', label: 'Semua' },
                   { id: 'apparel', label: 'Apparel' },
@@ -756,7 +756,7 @@ const OrdersTab = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Pengambilan:</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary-text)] mr-1">Pengambilan:</span>
                 {[
                   { id: 'all', label: 'Semua' },
                   { id: 'pickup', label: 'Ambil di Event' },
@@ -781,45 +781,45 @@ const OrdersTab = ({
             </div>
 
             <div className="flex flex-wrap gap-3">
-            <input
-              type="text"
-              placeholder="Cari nama / WA / order..."
-              value={merchOrderSearch}
-              onChange={e => setMerchOrderSearch(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && onFetchMerchOrders()}
-              className="px-4 py-2 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:border-[var(--primary)] flex-1 min-w-[180px]"
-            />
-            <CustomSelect
-              options={[
-                { value: 'all', label: 'Semua Status' },
-                { value: 'pending', label: 'Pending' },
-                { value: 'paid', label: 'Lunas / Checked' },
-                { value: 'packing', label: 'Dikemas' },
-                { value: 'shipped', label: 'Sudah Dikirim' },
-                { value: 'cupon', label: 'Tiket' },
-                { value: 'completed', label: 'Selesai' },
-                { value: 'cancelled', label: 'Dibatalkan' }
-              ]}
-              value={merchOrderStatusFilter}
-              onChange={e => setMerchOrderStatusFilter(e.target.value)}
-              className="min-w-[160px]"
-            />
-            <button onClick={onFetchMerchOrders} className="bg-[var(--primary)] text-[var(--text-primary)] px-4 py-2 rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85">Cari</button>
-            {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch || merchCategoryFilter !== 'all' || merchDeliveryFilter !== 'all') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMerchOrderStatusFilter('all')
-                  setMerchOrderSearch('')
-                  setMerchCategoryFilter('all')
-                  setMerchDeliveryFilter('all')
-                  setTimeout(() => onFetchMerchOrders && onFetchMerchOrders(), 10)
-                }}
-                className="flex items-center gap-1.5 px-3 py-2 bg-[var(--danger)]/15 hover:bg-[var(--danger)]/25 text-[var(--danger)] border border-[var(--danger)]/30 rounded-xl text-xs font-bold transition-all"
-              >
-                <FaTimes className="text-[10px]" /> Reset
-              </button>
-            )}
+              <input
+                type="text"
+                placeholder="Cari nama / WA / order..."
+                value={merchOrderSearch}
+                onChange={e => setMerchOrderSearch(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && onFetchMerchOrders()}
+                className="px-4 py-2 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:border-[var(--primary)] flex-1 min-w-[180px]"
+              />
+              <CustomSelect
+                options={[
+                  { value: 'all', label: 'Semua Status' },
+                  { value: 'pending', label: 'Pending' },
+                  { value: 'paid', label: 'Lunas / Checked' },
+                  { value: 'packing', label: 'Dikemas' },
+                  { value: 'shipped', label: 'Sudah Dikirim' },
+                  { value: 'cupon', label: 'Tiket' },
+                  { value: 'completed', label: 'Selesai' },
+                  { value: 'cancelled', label: 'Dibatalkan' }
+                ]}
+                value={merchOrderStatusFilter}
+                onChange={e => setMerchOrderStatusFilter(e.target.value)}
+                className="min-w-[160px]"
+              />
+              <button onClick={onFetchMerchOrders} className="bg-[var(--primary)] text-[var(--text-primary)] px-4 py-2 rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85">Cari</button>
+              {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch || merchCategoryFilter !== 'all' || merchDeliveryFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMerchOrderStatusFilter('all')
+                    setMerchOrderSearch('')
+                    setMerchCategoryFilter('all')
+                    setMerchDeliveryFilter('all')
+                    setTimeout(() => onFetchMerchOrders && onFetchMerchOrders(), 10)
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-[var(--danger)]/15 hover:bg-[var(--danger)]/25 text-[var(--danger)] border border-[var(--danger)]/30 rounded-xl text-xs font-bold transition-all"
+                >
+                  <FaTimes className="text-[10px]" /> Reset
+                </button>
+              )}
             </div>
           </div>
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-2xl overflow-hidden">
@@ -860,7 +860,7 @@ const OrdersTab = ({
                               type="button"
                               onClick={() => openShippingModal(order)}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${order.delivery_method === 'shipping'
-                                ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30'
+                                ? 'bg-[var(--surface)] text-[var(--primary-text)] border-[var(--primary)]/30'
                                 : 'bg-[var(--surface)] text-amber-300 border-amber-500/30'
                                 }`}
                             >
@@ -872,7 +872,7 @@ const OrdersTab = ({
                                 href={order.payment_proof_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] text-[var(--primary)] bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 rounded-md font-bold"
+                                className="inline-flex items-center gap-1 text-[10px] text-[var(--primary-text)] bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 rounded-md font-bold"
                               >
                                 <FaEye className="text-[9px]" /> Bukti
                               </a>
@@ -884,7 +884,7 @@ const OrdersTab = ({
                           <div className="text-[15px] font-black text-[var(--text-primary)] truncate">
                             {order.nama_lengkap || '-'}
                           </div>
-                          <div className="text-[15px] font-black text-[var(--primary)] shrink-0 tabular-nums">
+                          <div className="text-[15px] font-black text-[var(--primary-text)] shrink-0 tabular-nums">
                             Rp {order.total_harga?.toLocaleString('id-ID')}
                           </div>
                         </div>
@@ -912,7 +912,7 @@ const OrdersTab = ({
 
                         {order.delivery_method === 'shipping' && order.shipping_address && (
                           <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
-                            <FaMapMarkerAlt className="text-[var(--primary)] shrink-0 mt-0.5" size={10} />
+                            <FaMapMarkerAlt className="text-[var(--primary-text)] shrink-0 mt-0.5" size={10} />
                             <span className="leading-snug">
                               {order.shipping_address}{order.shipping_city ? `, ${order.shipping_city}` : ''}{order.shipping_postal_code ? ` (${order.shipping_postal_code})` : ''}
                             </span>
@@ -952,7 +952,7 @@ const OrdersTab = ({
                         <button
                           type="button"
                           onClick={() => openShippingModal(order)}
-                          className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--background)] hover:bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--border)] text-xs font-bold transition-colors active:scale-95 shrink-0"
+                          className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--background)] hover:bg-[var(--primary)]/15 text-[var(--primary-text)] border border-[var(--border)] text-xs font-bold transition-colors active:scale-95 shrink-0"
                           title="Ubah Pengiriman & Status"
                         >
                           <FaTruck className="text-xs" />
@@ -1008,18 +1008,18 @@ const OrdersTab = ({
                           <div className="space-y-0.5">
                             {order.merch_order_items?.map((item, i) => (
                               <p key={i} className="text-xs text-[var(--text-secondary)]">
-                                {item.item_name} {item.size && <span className="text-[var(--text-secondary)]">({item.size})</span>} <span className="font-bold text-[var(--primary)]">x{item.quantity}</span>
+                                {item.item_name} {item.size && <span className="text-[var(--text-secondary)]">({item.size})</span>} <span className="font-bold text-[var(--primary-text)]">x{item.quantity}</span>
                               </p>
                             ))}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-bold text-[var(--primary)]">Rp {order.total_harga.toLocaleString('id-ID')}</td>
+                        <td className="px-4 py-3.5 font-bold text-[var(--primary-text)]">Rp {order.total_harga.toLocaleString('id-ID')}</td>
                         <td className="px-4 py-3.5 text-xs text-[var(--text-secondary)] max-w-[260px] space-y-1.5">
                           <button
                             type="button"
                             onClick={() => openShippingModal(order)}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer group select-none ${order.delivery_method === 'shipping'
-                              ? 'bg-[var(--surface)] text-[var(--primary)] border-[var(--primary)]/30 hover:border-[var(--primary)] hover:bg-[var(--primary)]/10'
+                              ? 'bg-[var(--surface)] text-[var(--primary-text)] border-[var(--primary)]/30 hover:border-[var(--primary)] hover:bg-[var(--primary)]/10'
                               : 'bg-[var(--surface)] text-amber-300 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10'
                               }`}
                             title="Klik untuk ubah metode pengiriman atau alamat"
@@ -1030,7 +1030,7 @@ const OrdersTab = ({
                           </button>
                           {order.delivery_method === 'shipping' && order.shipping_address && (
                             <p className="text-[11px] text-[var(--text-primary)] line-clamp-2" title={`${order.shipping_address}${order.shipping_city ? `, ${order.shipping_city}` : ''}${order.shipping_postal_code ? ` (${order.shipping_postal_code})` : ''}`}>
-                              <FaMapMarkerAlt className="inline mr-1 text-[var(--primary)] shrink-0" size={10} />
+                              <FaMapMarkerAlt className="inline mr-1 text-[var(--primary-text)] shrink-0" size={10} />
                               <span>{order.shipping_address}{order.shipping_city ? `, ${order.shipping_city}` : ''}{order.shipping_postal_code ? ` (${order.shipping_postal_code})` : ''}</span>
                             </p>
                           )}
@@ -1070,7 +1070,7 @@ const OrdersTab = ({
                             <button
                               type="button"
                               onClick={() => openShippingModal(order)}
-                              className="text-[var(--primary)] hover:text-white p-2 hover:bg-[var(--primary)]/20 rounded-lg transition-colors"
+                              className="text-[var(--primary-text)] hover:text-white p-2 hover:bg-[var(--primary)]/20 rounded-lg transition-colors"
                               title="Ubah Pengiriman & Status Pesanan"
                             >
                               <FaTruck />
@@ -1126,7 +1126,7 @@ const OrdersTab = ({
                   >
                     <FaArrowLeft size={15} />
                   </button>
-                  <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] text-lg shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary-text)] text-lg shrink-0">
                     <FaTruck />
                   </div>
                   <div>
@@ -1134,7 +1134,7 @@ const OrdersTab = ({
                       Pengiriman & Status Pesanan
                     </h3>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className="font-mono text-xs font-bold text-[var(--primary)] bg-[var(--background)] px-2 py-0.5 rounded border border-[var(--border)]">
+                      <span className="font-mono text-xs font-bold text-[var(--primary-text)] bg-[var(--background)] px-2 py-0.5 rounded border border-[var(--border)]">
                         #{editingShippingOrder.order_number}
                       </span>
                       <span className="text-xs text-[var(--text-secondary)]">·</span>
@@ -1159,7 +1159,7 @@ const OrdersTab = ({
                 <div className="flex items-center gap-4">
                   <div className="text-right">
                     <div className="text-[10px] uppercase font-bold tracking-wider text-[var(--text-secondary)]">Total Order</div>
-                    <div className="text-sm font-black text-[var(--primary)] font-mono">
+                    <div className="text-sm font-black text-[var(--primary-text)] font-mono">
                       Rp {(editingShippingOrder.total_harga || 0).toLocaleString('id-ID')}
                     </div>
                   </div>
@@ -1184,7 +1184,7 @@ const OrdersTab = ({
                       <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                           <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
-                            <FaBox className="text-[var(--primary)] text-xs" /> Item Dipesan ({editingShippingOrder.merch_order_items?.length || 0})
+                            <FaBox className="text-[var(--primary-text)] text-xs" /> Item Dipesan ({editingShippingOrder.merch_order_items?.length || 0})
                           </span>
                           <span className="text-[10px] text-[var(--text-secondary)] font-mono">
                             {new Date(editingShippingOrder.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -1201,7 +1201,7 @@ const OrdersTab = ({
                                   )}
                                 </div>
                                 <div className="text-right shrink-0 ml-2">
-                                  <span className="font-mono font-bold text-[var(--primary)]">x{item.quantity}</span>
+                                  <span className="font-mono font-bold text-[var(--primary-text)]">x{item.quantity}</span>
                                   {item.subtotal_price && (
                                     <p className="text-[10px] text-[var(--text-secondary)]">Rp {Number(item.subtotal_price).toLocaleString('id-ID')}</p>
                                   )}
@@ -1214,28 +1214,28 @@ const OrdersTab = ({
                         </div>
                       </div>
 
-                    {/* Status Pesanan */}
-                    <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-                      <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                        Status Pesanan <span className="text-red-400">*</span>
-                      </label>
-                      <CustomSelect
-                        value={shippingForm.status}
-                        onChange={e => setShippingForm({ ...shippingForm, status: e.target.value })}
-                        options={[
-                          { value: 'pending', label: 'Pending (Menunggu Verifikasi)' },
-                          { value: 'paid', label: 'Lunas / Terverifikasi' },
-                          { value: 'packing', label: 'Sedang Dikemas' },
-                          { value: 'shipped', label: 'Sudah Dikirim' },
-                          { value: 'cupon', label: 'Tiket (Diambil)' },
-                          { value: 'completed', label: 'Selesai (Konfirmasi Admin)' },
-                          { value: 'cancelled', label: 'Dibatalkan' }
-                        ]}
-                      />
-                      <p className="text-[10px] text-[var(--text-secondary)] mt-1">
-                        Status saat ini: <span className="font-bold text-[var(--primary)]">{shippingForm.status.toUpperCase()}</span>
-                      </p>
-                    </div>
+                      {/* Status Pesanan */}
+                      <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+                        <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                          Status Pesanan <span className="text-red-400">*</span>
+                        </label>
+                        <CustomSelect
+                          value={shippingForm.status}
+                          onChange={e => setShippingForm({ ...shippingForm, status: e.target.value })}
+                          options={[
+                            { value: 'pending', label: 'Pending (Menunggu Verifikasi)' },
+                            { value: 'paid', label: 'Lunas / Terverifikasi' },
+                            { value: 'packing', label: 'Sedang Dikemas' },
+                            { value: 'shipped', label: 'Sudah Dikirim' },
+                            { value: 'cupon', label: 'Tiket (Diambil)' },
+                            { value: 'completed', label: 'Selesai (Konfirmasi Admin)' },
+                            { value: 'cancelled', label: 'Dibatalkan' }
+                          ]}
+                        />
+                        <p className="text-[10px] text-[var(--text-secondary)] mt-1">
+                          Status saat ini: <span className="font-bold text-[var(--primary-text)]">{shippingForm.status.toUpperCase()}</span>
+                        </p>
+                      </div>
 
                       {/* Catatan / Permintaan Khusus */}
                       <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
@@ -1280,7 +1280,7 @@ const OrdersTab = ({
                             type="button"
                             onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'shipping' }))}
                             className={`p-3.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 ${shippingForm.delivery_method === 'shipping'
-                              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)] shadow-md'
+                              ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary-text)] ring-1 ring-[var(--primary)] shadow-md'
                               : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
                               }`}
                           >
@@ -1297,7 +1297,7 @@ const OrdersTab = ({
                       {/* Jika Dikirim ke Alamat */}
                       {shippingForm.delivery_method === 'shipping' ? (
                         <div className="space-y-4 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] border-b border-[var(--border)] pb-2.5">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary-text)] border-b border-[var(--border)] pb-2.5">
                             <FaMapMarkerAlt size={13} /> Detail Alamat & Ekspedisi Pengiriman
                           </div>
 
@@ -1379,7 +1379,7 @@ const OrdersTab = ({
                             Pesanan ini disiapkan untuk diambil langsung oleh pembeli di booth merchandise resmi Kohi Sekai pada saat event berlangsung.
                           </p>
                           <div className="p-3.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] text-[var(--text-primary)] space-y-1.5">
-                            <p className="font-bold text-[var(--primary)]">Petunjuk Operasional Booth:</p>
+                            <p className="font-bold text-[var(--primary-text)]">Petunjuk Operasional Booth:</p>
                             <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)]">
                               <li>Cukup tunjukkan Order #{editingShippingOrder.order_number} atau nama "{editingShippingOrder.nama_lengkap}"</li>
                               <li>Pastikan status telah diverifikasi menjadi "Lunas" sebelum barang diserahkan ke pembeli</li>
@@ -1438,10 +1438,10 @@ const OrdersTab = ({
               <div className="px-5 pb-3 border-b border-[var(--border)] flex items-start justify-between shrink-0">
                 <div>
                   <h3 className="text-base font-black text-[var(--text-primary)] uppercase tracking-tight flex items-center gap-2">
-                    <FaTruck className="text-[var(--primary)] text-sm" /> Pengiriman & Status
+                    <FaTruck className="text-[var(--primary-text)] text-sm" /> Pengiriman & Status
                   </h3>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-[var(--primary)]">
+                    <span className="font-mono text-xs font-bold text-[var(--primary-text)]">
                       #{editingShippingOrder.order_number}
                     </span>
                     <span className="text-xs text-[var(--text-secondary)]">·</span>
@@ -1474,10 +1474,10 @@ const OrdersTab = ({
                 {/* Ringkasan Item Pesanan */}
                 <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] border-b border-[var(--border)] pb-1.5">
-                    <span className="flex items-center gap-1.5 text-[var(--primary)]">
+                    <span className="flex items-center gap-1.5 text-[var(--primary-text)]">
                       <FaBox size={11} /> Item ({editingShippingOrder.merch_order_items?.length || 0})
                     </span>
-                    <span className="text-[var(--primary)] font-black">
+                    <span className="text-[var(--primary-text)] font-black">
                       Rp {(editingShippingOrder.total_harga || 0).toLocaleString('id-ID')}
                     </span>
                   </div>
@@ -1488,7 +1488,7 @@ const OrdersTab = ({
                           <span className="text-[var(--text-primary)] truncate max-w-[200px]">
                             {item.item_name} {item.size ? `(${item.size})` : ''}
                           </span>
-                          <span className="font-mono font-bold text-[var(--primary)] shrink-0">x{item.quantity}</span>
+                          <span className="font-mono font-bold text-[var(--primary-text)] shrink-0">x{item.quantity}</span>
                         </div>
                       ))
                     ) : (
@@ -1521,7 +1521,7 @@ const OrdersTab = ({
                       type="button"
                       onClick={() => setShippingForm(prev => ({ ...prev, delivery_method: 'shipping' }))}
                       className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${shippingForm.delivery_method === 'shipping'
-                        ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary)] ring-1 ring-[var(--primary)]'
+                        ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--primary-text)] ring-1 ring-[var(--primary)]'
                         : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)]'
                         }`}
                     >
@@ -1536,7 +1536,7 @@ const OrdersTab = ({
                 {/* Form Alamat jika shipping */}
                 {shippingForm.delivery_method === 'shipping' ? (
                   <div className="space-y-3 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary)]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary-text)]">
                       <FaMapMarkerAlt size={12} /> Detail Alamat Pengiriman
                     </div>
 

@@ -221,7 +221,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
           <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight">
-            Rekapitulasi <span className="text-[var(--primary)]">Penjualan</span>
+            Rekapitulasi <span className="text-[var(--primary-text)]">Penjualan</span>
           </h2>
           <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">Ringkasan omset & performa penjualan.</p>
         </div>
@@ -240,13 +240,13 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 bg-[var(--surface)] border border-[var(--primary)]/30 p-6 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-xs font-semibold text-[var(--primary)]/80 mb-1">Total Pemasukan</div>
+            <div className="text-xs font-semibold text-[var(--primary-text)]/80 mb-1">Total Pemasukan</div>
             <div className="text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight">
               Rp {totalRevenue.toLocaleString('id-ID')}
             </div>
           </div>
           <div className="hidden sm:flex w-12 h-12 rounded-xl bg-[var(--primary)]/20 items-center justify-center shrink-0">
-            <svg className="w-6 h-6 text-[var(--primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-6 h-6 text-[var(--primary-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 10v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -263,7 +263,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
             </div>
           </div>
           <div className="hidden sm:flex w-12 h-12 rounded-xl bg-[var(--primary)]/10 items-center justify-center shrink-0">
-            <svg className="w-6 h-6 text-[var(--primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-6 h-6 text-[var(--primary-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
               <circle cx="12" cy="13" r="3.5" strokeWidth={1.8} />
             </svg>
@@ -328,7 +328,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-black text-[var(--primary)]">
+                    <div className="text-sm font-black text-[var(--primary-text)]">
                       Rp {m.revenue.toLocaleString('id-ID')}
                     </div>
                   </div>

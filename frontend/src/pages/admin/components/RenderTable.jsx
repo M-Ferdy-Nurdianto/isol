@@ -47,7 +47,7 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
               </span>
             )}
             {order.is_merch && (
-              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-[var(--primary)]/40 text-[var(--primary)] bg-[var(--primary)]/10">
+              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-[var(--primary)]/40 text-[var(--primary-text)] bg-[var(--primary)]/10">
                 Merch
               </span>
             )}
@@ -63,7 +63,7 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
                 href={order.payment_proof_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[10px] text-[var(--primary)] bg-[var(--background)] border border-[var(--border)] px-2 py-0.5 rounded-md font-bold active:scale-95 transition"
+                className="inline-flex items-center gap-1 text-[10px] text-[var(--primary-text)] bg-[var(--background)] border border-[var(--border)] px-2 py-0.5 rounded-md font-bold active:scale-95 transition"
               >
                 <FaImage className="text-[9px]" /> Bukti
               </a>
@@ -76,7 +76,7 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
           <div className="text-[15px] font-black text-[var(--text-primary)] truncate">
             {order.nama_lengkap}
           </div>
-          <div className="text-[15px] font-black text-[var(--primary)] shrink-0 tabular-nums">
+          <div className="text-[15px] font-black text-[var(--primary-text)] shrink-0 tabular-nums">
             Rp {order.total_harga?.toLocaleString('id-ID')}
           </div>
         </div>
@@ -132,7 +132,7 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
           <button
             type="button"
             onClick={() => (onEditOTS ? onEditOTS(order) : onView(order))}
-            className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] hover:text-[var(--primary)] transition-colors border border-[var(--border)] text-xs font-bold active:scale-95 shrink-0"
+            className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] hover:text-[var(--primary-text)] transition-colors border border-[var(--border)] text-xs font-bold active:scale-95 shrink-0"
             title="Edit Order OTS"
           >
             <FaEdit className="text-xs" />
@@ -142,7 +142,7 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
           <button
             type="button"
             onClick={() => onView(order)}
-            className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] hover:text-[var(--primary)] transition-colors border border-[var(--border)] text-xs font-bold active:scale-95 shrink-0"
+            className="h-9 px-3 flex items-center justify-center gap-1.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] hover:text-[var(--primary-text)] transition-colors border border-[var(--border)] text-xs font-bold active:scale-95 shrink-0"
             title="Detail Order"
           >
             <FaEye className="text-xs" />
@@ -172,7 +172,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
           <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
             {title}
           </h3>
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0 tabular-nums">
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary-text)] border border-[var(--primary)]/30 shrink-0 tabular-nums">
             {data.length}
           </span>
         </div>
@@ -185,7 +185,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
           <h3 className="text-lg font-bold text-[var(--text-primary)] truncate">
             {title}
           </h3>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0">
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--primary)]/10 text-[var(--primary-text)] border border-[var(--primary)]/30 shrink-0">
             {data.length} items
           </span>
         </div>
@@ -203,7 +203,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
       <div className="md:hidden">
         {loading && (!data || data.length === 0) ? (
           <div className="flex flex-col items-center justify-center py-14 gap-3">
-            <FaSpinner className="animate-spin text-3xl text-[var(--primary)]" />
+            <FaSpinner className="animate-spin text-3xl text-[var(--primary-text)]" />
             <p className="text-xs text-[var(--text-secondary)]">Memuat data order...</p>
           </div>
         ) : !data || data.length === 0 ? (
@@ -245,7 +245,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
             {loading && (!data || data.length === 0) ? (
               <tr>
                 <td colSpan="7" className="text-center py-12">
-                  <FaSpinner className="animate-spin text-3xl text-[var(--primary)] mx-auto mb-2" />
+                  <FaSpinner className="animate-spin text-3xl text-[var(--primary-text)] mx-auto mb-2" />
                   <p className="text-xs text-[var(--text-secondary)]">Memuat data order...</p>
                 </td>
               </tr>
@@ -304,7 +304,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                             </span>
                           )}
                           {order.is_merch && (
-                            <span className="text-[9px] font-black uppercase tracking-wider text-[var(--primary)] px-1.5 py-0.5 rounded-md border border-[var(--primary)]/35">
+                            <span className="text-[9px] font-black uppercase tracking-wider text-[var(--primary-text)] px-1.5 py-0.5 rounded-md border border-[var(--primary)]/35">
                               Merch
                             </span>
                           )}
@@ -332,7 +332,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                           href={order.payment_proof_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs text-[var(--primary)] hover:underline bg-[var(--background)] px-2.5 py-1 rounded-lg border border-[var(--border)] font-medium transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 text-xs text-[var(--primary-text)] hover:underline bg-[var(--background)] px-2.5 py-1 rounded-lg border border-[var(--border)] font-medium transition-colors whitespace-nowrap"
                           title="Lihat Bukti Pembayaran"
                         >
                           <FaImage /> Payment
@@ -349,7 +349,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                         <span className="text-[var(--text-secondary)] text-xs">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[var(--primary)] text-sm whitespace-nowrap tabular-nums">
+                    <td className="px-4 py-3.5 font-bold text-[var(--primary-text)] text-sm whitespace-nowrap tabular-nums">
                       Rp {order.total_harga?.toLocaleString('id-ID')}
                     </td>
                     <td className="px-4 py-3.5">
@@ -371,7 +371,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                         {order.is_ots ? (
                           <button
                             onClick={() => (onEditOTS ? onEditOTS(order) : onView(order))}
-                            className="text-[var(--text-secondary)] hover:text-[var(--primary)] p-2 rounded-lg hover:bg-[var(--primary)]/10 transition-colors"
+                            className="text-[var(--text-secondary)] hover:text-[var(--primary-text)] p-2 rounded-lg hover:bg-[var(--primary)]/10 transition-colors"
                             title="Edit Order OTS"
                           >
                             <FaEdit className="text-base" />
@@ -379,7 +379,7 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                         ) : (
                           <button
                             onClick={() => onView(order)}
-                            className="text-[var(--text-secondary)] hover:text-[var(--primary)] p-2 rounded-lg hover:bg-[var(--primary)]/10 transition-colors"
+                            className="text-[var(--text-secondary)] hover:text-[var(--primary-text)] p-2 rounded-lg hover:bg-[var(--primary)]/10 transition-colors"
                             title="Detail Order"
                           >
                             <FaEye className="text-base" />
