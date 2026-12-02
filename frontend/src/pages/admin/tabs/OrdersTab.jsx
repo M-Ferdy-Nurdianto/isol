@@ -214,9 +214,9 @@ const OrdersTab = ({
 
   const [showExportModal, setShowExportModal] = useState(false)
   const [merchCategoryFilter, setMerchCategoryFilter] = useState('all')
+  const [merchDeliveryFilter, setMerchDeliveryFilter] = useState('all')
 
   const filteredMerchOrders = useMemo(() => {
-    if (merchCategoryFilter === 'all') return merchOrders
     const isApparelItem = (it) => {
       const cat = String(it?.category || it?.kategori || '').toLowerCase()
       if (cat.includes('apparel')) return true
@@ -225,6 +225,10 @@ const OrdersTab = ({
       return /\b(jersey|t-shirt|tshirt|kaos|hoodie|jacket|jaket|shirt|apparel)\b/.test(name)
     }
     return merchOrders.filter(order => {
+      if (merchDeliveryFilter === 'shipping' && order.delivery_method !== 'shipping') return false
+      if (merchDeliveryFilter === 'pickup' && order.delivery_method === 'shipping') return false
+
+      if (merchCategoryFilter === 'all') return true
       const items = order.items || order.merch_order_items || []
       const hasApparel = items.some(isApparelItem)
       const hasAksesoris = items.some(it => !isApparelItem(it))
@@ -233,7 +237,7 @@ const OrdersTab = ({
       if (merchCategoryFilter === 'both') return hasApparel && hasAksesoris
       return true
     })
-  }, [merchOrders, merchCategoryFilter])
+  }, [merchOrders, merchCategoryFilter, merchDeliveryFilter])
   const [showInlineOTS, setShowInlineOTS] = useState(false)
   const [showManualMerchModal, setShowManualMerchModal] = useState(false)
   const [editingShippingOrder, setEditingShippingOrder] = useState(null)
@@ -728,31 +732,58 @@ const OrdersTab = ({
             </div>
           </div>
           <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] shadow-xl space-y-3">
-            {/* Tombol Filter Kategori Merch */}
-            <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Kategori:</span>
-              {[
-                { id: 'all', label: 'Semua' },
-                { id: 'apparel', label: 'Apparel' },
-                { id: 'aksesoris', label: 'Aksesoris' },
-                { id: 'both', label: 'Apparel & Aksesoris' }
-              ].map(cat => {
-                const active = merchCategoryFilter === cat.id
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setMerchCategoryFilter(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                      active
-                        ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                        : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                )
-              })}
+            {/* Tombol Filter Kategori & Pengambilan Merch */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Kategori:</span>
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'apparel', label: 'Apparel' },
+                  { id: 'aksesoris', label: 'Aksesoris' },
+                  { id: 'both', label: 'Apparel & Aksesoris' }
+                ].map(cat => {
+                  const active = merchCategoryFilter === cat.id
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setMerchCategoryFilter(cat.id)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                        active
+                          ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                          : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Pengambilan:</span>
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'pickup', label: 'Ambil di Event' },
+                  { id: 'shipping', label: 'Dikirim' }
+                ].map(del => {
+                  const active = merchDeliveryFilter === del.id
+                  return (
+                    <button
+                      key={del.id}
+                      type="button"
+                      onClick={() => setMerchDeliveryFilter(del.id)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                        active
+                          ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                          : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                      }`}
+                    >
+                      {del.label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -780,13 +811,14 @@ const OrdersTab = ({
               className="min-w-[160px]"
             />
             <button onClick={onFetchMerchOrders} className="bg-[var(--primary)] text-[var(--text-primary)] px-4 py-2 rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85">Cari</button>
-            {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch || merchCategoryFilter !== 'all') && (
+            {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch || merchCategoryFilter !== 'all' || merchDeliveryFilter !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
                   setMerchOrderStatusFilter('all')
                   setMerchOrderSearch('')
                   setMerchCategoryFilter('all')
+                  setMerchDeliveryFilter('all')
                   setTimeout(() => onFetchMerchOrders && onFetchMerchOrders(), 10)
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 bg-[var(--danger)]/15 hover:bg-[var(--danger)]/25 text-[var(--danger)] border border-[var(--danger)]/30 rounded-xl text-xs font-bold transition-all"
