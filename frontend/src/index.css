@@ -25,7 +25,7 @@
 }
 
 /* Dark Mode (Deep Coffee) */
-.dark, .admin-layout {
+.dark {
   --primary: #E8944A;
   --secondary: #3A2E24;
   --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
@@ -627,11 +627,13 @@ body.dark-theme .bg-\[\#079108\] * {
    Semua warna mengikuti design token coklat/amber, BUKAN hitam/navy.
    ========================================================================= */
 
-/* Force dark CSS variables untuk seluruh admin — override light mode token */
-.admin-layout {
+/* Admin layout mengikuti theme aktif (dark / light) */
+.admin-layout,
+html.dark .admin-layout,
+body.dark-theme .admin-layout {
   --primary:        #E8944A;
   --secondary:      #3A2E24;
-  --accent:         #FF85AC;
+  --accent:         #A855F7;
   --background:     #1A1512;
   --surface:        #241E19;
   --text-primary:   #F5E6D3;
@@ -639,42 +641,6 @@ body.dark-theme .bg-\[\#079108\] * {
   --border:         #3A2E24;
   --success:        #6FAE73;
   --danger:         #D65656;
-}
-
-.admin-layout,
-html.dark .admin-layout,
-body.dark-theme .admin-layout,
-html.light .admin-layout,
-body.light-theme .admin-layout {
-  background-color: #1A1512 !important;
-  color: #F5E6D3 !important;
-  color-scheme: dark !important;
-}
-
-body:has(.admin-layout) {
-  background-color: #1A1512 !important;
-  background-image: none !important;
-  color: #F5E6D3 !important;
-}
-
-/* Sidebar / aside — coklat espresso agak lebih terang */
-.admin-layout aside,
-html.dark .admin-layout aside,
-body.dark-theme .admin-layout aside,
-html.light .admin-layout aside,
-body.light-theme .admin-layout aside {
-  background-color: #1E1814 !important;
-  border-color: #3A2E24 !important;
-}
-
-.admin-layout main {
-  background-color: #1A1512 !important;
-  color: #F5E6D3 !important;
-}
-
-/* ---- Form elements: input / textarea / select ---- */
-/* Variables di-set ulang untuk admin-layout (selalu dark espresso) */
-.admin-layout {
   --input-bg:          #201912;
   --input-bg-focus:    #2A2018;
   --input-border:      #3A2E24;
@@ -682,6 +648,55 @@ body.light-theme .admin-layout aside {
   --input-text:        #F5E6D3;
   --input-placeholder: rgba(176, 165, 153, 0.6);
   --input-disabled-bg: #1A1512;
+  background-color: var(--background) !important;
+  color: var(--text-primary) !important;
+  color-scheme: dark;
+}
+
+html.light .admin-layout,
+body.light-theme .admin-layout {
+  --primary:        #E8944A;
+  --secondary:      #F5E6D3;
+  --accent:         #A855F7;
+  --background:     #FFF9F2;
+  --surface:        #FAF2E8;
+  --text-primary:   #2B2420;
+  --text-secondary: #736253;
+  --border:         #EADCCB;
+  --success:        #6FAE73;
+  --danger:         #D65656;
+  --input-bg:          #FFFFFF;
+  --input-bg-focus:    #FFF9F2;
+  --input-border:      #EADCCB;
+  --input-focus:       #E8944A;
+  --input-text:        #2B2420;
+  --input-placeholder: rgba(115, 98, 83, 0.6);
+  --input-disabled-bg: #F5ECE1;
+  background-color: var(--background) !important;
+  color: var(--text-primary) !important;
+  color-scheme: light;
+}
+
+body:has(.admin-layout) {
+  background-color: var(--background) !important;
+  background-image: none !important;
+  color: var(--text-primary) !important;
+}
+
+.admin-layout aside {
+  background-color: #1E1814 !important;
+  border-color: var(--border) !important;
+}
+
+html.light .admin-layout aside,
+body.light-theme .admin-layout aside {
+  background-color: #FAF2E8 !important;
+  border-color: #EADCCB !important;
+}
+
+.admin-layout main {
+  background-color: var(--background) !important;
+  color: var(--text-primary) !important;
 }
 /* Global rule di atas sudah handle admin input via variable — tidak perlu duplikat */
 
