@@ -213,6 +213,27 @@ const OrdersTab = ({
   }, [members, orders, orderSubTab, specialOrders, otsOrders, poHadirOrders, poTidakHadirOrders, attendanceFilter])
 
   const [showExportModal, setShowExportModal] = useState(false)
+  const [merchCategoryFilter, setMerchCategoryFilter] = useState('all')
+
+  const filteredMerchOrders = useMemo(() => {
+    if (merchCategoryFilter === 'all') return merchOrders
+    const isApparelItem = (it) => {
+      const cat = String(it?.category || it?.kategori || '').toLowerCase()
+      if (cat.includes('apparel')) return true
+      if (cat.includes('aksesoris') || cat.includes('accessory')) return false
+      const name = String(it?.name || it?.product_name || it?.item_name || '').toLowerCase()
+      return /\b(jersey|t-shirt|tshirt|kaos|hoodie|jacket|jaket|shirt|apparel)\b/.test(name)
+    }
+    return merchOrders.filter(order => {
+      const items = order.items || order.merch_order_items || []
+      const hasApparel = items.some(isApparelItem)
+      const hasAksesoris = items.some(it => !isApparelItem(it))
+      if (merchCategoryFilter === 'apparel') return hasApparel
+      if (merchCategoryFilter === 'aksesoris') return hasAksesoris
+      if (merchCategoryFilter === 'both') return hasApparel && hasAksesoris
+      return true
+    })
+  }, [merchOrders, merchCategoryFilter])
   const [showInlineOTS, setShowInlineOTS] = useState(false)
   const [showManualMerchModal, setShowManualMerchModal] = useState(false)
   const [editingShippingOrder, setEditingShippingOrder] = useState(null)
@@ -706,7 +727,35 @@ const OrdersTab = ({
               </button>
             </div>
           </div>
-          <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] shadow-xl flex flex-wrap gap-3">
+          <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] shadow-xl space-y-3">
+            {/* Tombol Filter Kategori Merch */}
+            <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)] mr-1">Kategori:</span>
+              {[
+                { id: 'all', label: 'Semua' },
+                { id: 'apparel', label: 'Apparel' },
+                { id: 'aksesoris', label: 'Aksesoris' },
+                { id: 'both', label: 'Apparel & Aksesoris' }
+              ].map(cat => {
+                const active = merchCategoryFilter === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setMerchCategoryFilter(cat.id)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                      active
+                        ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                        : 'bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-3">
             <input
               type="text"
               placeholder="Cari nama / WA / order..."
@@ -731,12 +780,13 @@ const OrdersTab = ({
               className="min-w-[160px]"
             />
             <button onClick={onFetchMerchOrders} className="bg-[var(--primary)] text-[var(--text-primary)] px-4 py-2 rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85">Cari</button>
-            {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch) && (
+            {(merchOrderStatusFilter !== 'all' || !!merchOrderSearch || merchCategoryFilter !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
                   setMerchOrderStatusFilter('all')
                   setMerchOrderSearch('')
+                  setMerchCategoryFilter('all')
                   setTimeout(() => onFetchMerchOrders && onFetchMerchOrders(), 10)
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 bg-[var(--danger)]/15 hover:bg-[var(--danger)]/25 text-[var(--danger)] border border-[var(--danger)]/30 rounded-xl text-xs font-bold transition-all"
@@ -744,6 +794,7 @@ const OrdersTab = ({
                 <FaTimes className="text-[10px]" /> Reset
               </button>
             )}
+            </div>
           </div>
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-2xl overflow-hidden">
             {/* Subtle indicator if background fetching is occurring while merch orders are visible */}
@@ -759,7 +810,7 @@ const OrdersTab = ({
               ) : !merchOrders || merchOrders.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-secondary)]">Belum ada order merch</div>
               ) : (
-                merchOrders.map((order) => {
+                filteredMerchOrders.map((order) => {
                   const formattedDate = new Date(order.created_at).toLocaleDateString('id-ID', {
                     day: '2-digit',
                     month: 'short',
@@ -917,7 +968,7 @@ const OrdersTab = ({
                   ) : !merchOrders || merchOrders.length === 0 ? (
                     <tr><td colSpan="7" className="text-center py-10 text-[var(--text-secondary)]">Belum ada order merch</td></tr>
                   ) : (
-                    merchOrders.map((order) => (
+                    filteredMerchOrders.map((order) => (
                       <tr key={order.id} className="hover:bg-[var(--primary)]/5 transition-colors">
                         <td className="px-4 py-3.5 font-mono text-xs">
                           <p className="font-bold text-[var(--text-primary)]">{order.order_number}</p>

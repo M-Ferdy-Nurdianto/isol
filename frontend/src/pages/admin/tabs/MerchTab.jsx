@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useMemo } from 'react'
 import { FaPlus, FaEdit, FaTrash, FaTimes, FaCloudUploadAlt, FaImage, FaBox, FaSave, FaArrowLeft, FaTshirt, FaGem } from 'react-icons/fa'
 import ImageUploadDropzone from '../../../components/ui/ImageUploadDropzone'
 import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
@@ -31,6 +31,16 @@ const MerchTab = ({
   onToggleMerchAvailability,
   handleDeleteMerch
 }) => {
+  const [categoryFilter, setCategoryFilter] = useState('all')
+
+  const filteredMerch = useMemo(() => {
+    if (categoryFilter === 'all') return merch
+    return merch.filter(item => {
+      const kat = item.kategori === 'aksesoris' ? 'aksesoris' : 'apparel'
+      return kat === categoryFilter
+    })
+  }, [merch, categoryFilter])
+
   return (
     <div className="space-y-6">
       {!showMerchForm ? (
@@ -48,14 +58,39 @@ const MerchTab = ({
             </button>
           </div>
 
+          {/* Tombol Filter Kategori */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: `Semua (${merch.length})` },
+              { id: 'apparel', label: `Apparel (${merch.filter(m => m.kategori !== 'aksesoris').length})` },
+              { id: 'aksesoris', label: `Aksesoris (${merch.filter(m => m.kategori === 'aksesoris').length})` }
+            ].map(tab => {
+              const active = categoryFilter === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
+                    active
+                      ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
+                      : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+
           {/* ── MOBILE: Card List (< md) ── */}
           <div className="md:hidden space-y-3">
-            {merch.length === 0 ? (
+            {filteredMerch.length === 0 ? (
               <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] py-12 px-4 text-center text-xs text-[var(--text-secondary)]">
                 Belum ada merchandise. Klik &quot;Tambah Merch&quot; untuk menambahkan.
               </div>
             ) : (
-              merch.map((item) => (
+              filteredMerch.map((item) => (
                 <div key={item.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3.5 shadow-lg">
                   <div className="flex items-start gap-3">
                     <div className="w-16 h-16 rounded-xl bg-[var(--background)] overflow-hidden shrink-0 flex items-center justify-center border border-[var(--border)] p-1">
@@ -151,7 +186,7 @@ const MerchTab = ({
                   {merch.length === 0 ? (
                     <tr><td colSpan="5" className="text-center py-12 text-[var(--text-secondary)]">Belum ada merchandise. Klik &quot;Tambah Merch&quot; untuk menambahkan.</td></tr>
                   ) : (
-                    merch.map((item) => (
+                    filteredMerch.map((item) => (
                       <tr key={item.id} className="hover:bg-[var(--primary)]/5 transition-colors">
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
