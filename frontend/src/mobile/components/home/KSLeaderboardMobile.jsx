@@ -293,9 +293,9 @@ const KSLeaderboardMobile = ({ members = [] }) => {
             <div className="h-px bg-[var(--border)] w-full opacity-60" />
 
             {/* ROW 3: Cheki Type Filter (Semua / Reguler / Wide) */}
-            <div className="flex items-center justify-center gap-1.5 py-0.5 px-1">
+            <div className="grid grid-cols-3 gap-1.5 py-0.5 px-1">
               {[
-                { id: 'all', label: 'Semua Cheki' },
+                { id: 'all', label: 'Semua' },
                 { id: 'regular', label: 'Reguler' },
                 { id: 'wide', label: 'Wide' },
               ].map(ct => {
@@ -305,13 +305,13 @@ const KSLeaderboardMobile = ({ members = [] }) => {
                     type="button"
                     key={ct.id}
                     onClick={() => setChekiType(ct.id)}
-                    className={`flex-1 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                    className={`min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all focus:outline-none ${
                       isTypeActive
                         ? 'bg-[var(--primary)] text-white shadow-md'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'
                     }`}
                   >
-                    <FaCamera size={11} className={isTypeActive ? 'text-white shrink-0' : 'text-[var(--text-secondary)] shrink-0'} />
+                    <FaCamera size={10} className={isTypeActive ? 'text-white shrink-0' : 'text-[var(--text-secondary)] shrink-0'} />
                     <span>{ct.label}</span>
                   </button>
                 )
