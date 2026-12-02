@@ -105,31 +105,17 @@ const TurnstileWidget = ({ onVerify, resetKey = 0 }) => {
 
   return (
     <div className="w-full">
-      <div className="p-3 rounded-2xl bg-background border border-border flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm min-h-[72px]">
-        {/* Turnstile Official Container */}
-        <div className="flex-1 flex items-center justify-center sm:justify-start w-full overflow-hidden">
-          <div ref={containerRef} className="turnstile-container min-h-[65px] flex items-center justify-center" />
-        </div>
-
-        {/* Status Indicator Badge */}
-        <div className="flex items-center gap-2 text-xs text-text-secondary select-none">
-          {tokenVerified ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success/15 border border-success/30 text-success text-[11px] font-bold">
-              <FaCheckCircle size={12} />
-              <span>Terverifikasi</span>
-            </span>
-          ) : loading ? (
-            <span className="inline-flex items-center gap-1.5 text-text-secondary text-[11px]">
-              <FaSpinner className="animate-spin text-primary" size={12} />
-              <span>Memuat Turnstile...</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-text-secondary/70 text-[10px] font-semibold">
-              <FaShieldAlt className="text-primary" size={12} />
-              <span>Cloudflare</span>
-            </span>
-          )}
-        </div>
+      <div className="p-2.5 rounded-xl bg-background border border-border flex items-center justify-center min-h-[72px]">
+        {loading && (
+          <span className="inline-flex items-center gap-2 text-text-secondary text-xs">
+            <FaSpinner className="animate-spin text-primary" size={13} />
+            <span>Memuat Turnstile...</span>
+          </span>
+        )}
+        <div
+          ref={containerRef}
+          className={`turnstile-container min-h-[65px] flex items-center justify-center ${loading ? 'hidden' : ''}`}
+        />
       </div>
     </div>
   )

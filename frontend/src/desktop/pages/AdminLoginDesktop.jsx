@@ -123,12 +123,12 @@ const AdminLogin = () => {
 
   return (
     <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex">
-      {/* Left Panel: Brand & Watermark */}
-      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center overflow-hidden select-none">
+      {/* Left Panel: Brand Identity */}
+      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col justify-between p-12 overflow-hidden select-none">
         {/* Diagonal Repeating Watermark */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-12 gap-y-10 -rotate-12 scale-125 opacity-[0.03] pointer-events-none"
+          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-14 gap-y-12 -rotate-12 scale-125 opacity-[0.025] pointer-events-none"
         >
           {Array.from({ length: 36 }).map((_, i) => (
             <span
@@ -140,11 +140,19 @@ const AdminLogin = () => {
           ))}
         </div>
 
-        {/* Center Brand */}
-        <div className="relative z-10 flex flex-col items-center text-center">
+        {/* Top Tag */}
+        <div className="relative z-10 flex items-center gap-2.5">
+          <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
+          <span className="text-[11px] font-bold tracking-[0.25em] uppercase text-[var(--text-secondary)]">
+            Internal System
+          </span>
+        </div>
+
+        {/* Center Brand (Logo sudah memuat tulisan Kohi Sekai) */}
+        <div className="relative z-10 flex flex-col items-center text-center my-auto">
           <div
             onClick={handleLogoClick}
-            className="w-44 h-20 mb-4 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
+            className="w-72 h-28 mb-6 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
             title="Kohi Sekai"
           >
             <img
@@ -153,53 +161,78 @@ const AdminLogin = () => {
               className="w-full h-full object-contain group-hover:brightness-110 transition-all"
             />
           </div>
-          <h2 className="text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase">
-            KOHI SEKAI
-          </h2>
-          <p className="text-[11px] font-bold tracking-[0.35em] text-[var(--primary)] uppercase mt-1.5">
-            ADMIN
+
+          <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11px] font-bold tracking-[0.28em] text-[var(--primary)] uppercase">
+            Administration Portal
+          </span>
+
+          <p className="text-xs text-[var(--text-secondary)] max-w-xs mt-4 leading-relaxed">
+            Panel pengelolaan event, sesi 2-Shot Cheki, merchandise, dan leaderboard fanbase Kohi Sekai.
           </p>
+        </div>
+
+        {/* Bottom Copyright */}
+        <div className="relative z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium">
+          Kohi Sekai Management
         </div>
       </div>
 
       {/* Right Panel: Login Form */}
-      <div className="w-1/2 bg-[var(--background)] flex items-center justify-center p-8">
-        <div className="w-full max-w-[380px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
-          <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase mb-6">
-            ADMIN
-          </h1>
+      <div className="w-1/2 bg-[var(--background)] flex items-center justify-center p-10">
+        <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
+          <div className="mb-6">
+            <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-[var(--primary)]">
+              Staff Access
+            </span>
+            <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)] mt-1">
+              Masuk ke Dashboard
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              Masukkan username dan password akun admin Anda.
+            </p>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="relative">
-              <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
-              <input
-                type="text"
-                value={formData.username}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="w-full pl-10 pr-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                placeholder="Username"
-                required
-              />
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                Username
+              </label>
+              <div className="relative">
+                <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
+                <input
+                  type="text"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  className="w-full pl-10 pr-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
+                  placeholder="Masukkan username"
+                  required
+                />
+              </div>
             </div>
 
-            <div className="relative">
-              <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full pl-10 pr-11 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                placeholder="Password"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                tabIndex="-1"
-              >
-                {showPassword ? <FaEyeSlash className="text-base" /> : <FaEye className="text-base" />}
-              </button>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="w-full pl-10 pr-11 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
+                  placeholder="Masukkan password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  tabIndex="-1"
+                >
+                  {showPassword ? <FaEyeSlash className="text-base" /> : <FaEye className="text-base" />}
+                </button>
+              </div>
             </div>
 
             {/* Cloudflare Turnstile Verification */}
@@ -213,7 +246,7 @@ const AdminLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[var(--primary)] text-[#1A1512] font-black py-3 px-4 rounded-xl hover:bg-[#F0A868] transition-all flex justify-center items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="w-full bg-[var(--primary)] text-[#1A1512] font-black py-3.5 px-4 rounded-xl hover:bg-[#F0A868] transition-all flex justify-center items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed mt-2"
             >
               {loading ? (
                 <>
@@ -232,7 +265,7 @@ const AdminLogin = () => {
               className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium text-xs transition-colors inline-flex items-center gap-2"
             >
               <FaArrowLeft className="text-[11px]" />
-              <span>Ke website</span>
+              <span>Kembali ke Website</span>
             </button>
           </div>
         </div>
