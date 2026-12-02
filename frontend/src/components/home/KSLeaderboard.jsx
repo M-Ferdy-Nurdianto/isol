@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { FaCrown, FaMedal, FaStar, FaTrophy, FaCalendarAlt, FaUserFriends, FaHeart } from 'react-icons/fa'
+import { FaCrown, FaMedal, FaStar, FaTrophy, FaCalendarAlt, FaUserFriends, FaHeart, FaCamera } from 'react-icons/fa'
 import api from '../../lib/api'
 
 const getInitials = (name) => {
@@ -65,11 +65,12 @@ const KSLeaderboard = ({ members = [] }) => {
   const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState('all')
   const [memberId, setMemberId] = useState('all')
+  const [chekiType, setChekiType] = useState('all')
 
   const fetchLeaderboard = async () => {
     try {
       setLoading(true)
-      const res = await api.get(`/leaderboard?period=${period}&member_id=${memberId}`)
+      const res = await api.get(`/leaderboard?period=${period}&member_id=${memberId}&cheki_type=${chekiType}`)
       if (res.data.success) {
         const raw = res.data.data || []
 
@@ -98,9 +99,10 @@ const KSLeaderboard = ({ members = [] }) => {
 
   useEffect(() => {
     fetchLeaderboard()
-  }, [period, memberId])
+  }, [period, memberId, chekiType])
 
   const isAllMembers = !memberId || memberId === 'all'
+  const unitLabel = chekiType === 'wide' ? 'Wide' : chekiType === 'regular' ? 'Reguler' : 'Cheki'
   const top3 = leaderboard.slice(0, 3)
   const rest = leaderboard.slice(3)
 
@@ -198,6 +200,34 @@ const KSLeaderboard = ({ members = [] }) => {
                   >
                     <FaCalendarAlt size={10} className={isPeriodActive ? 'text-white' : 'text-[var(--text-secondary)]'} />
                     <span>{p.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Divider */}
+            <div className="h-px bg-[var(--border)] w-full opacity-60" />
+
+            {/* Cheki Type Filter */}
+            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pt-0.5 sm:pt-0 scrollbar-hide justify-start sm:justify-center">
+              {[
+                { id: 'all', label: 'Semua Cheki' },
+                { id: 'regular', label: 'Reguler Cheki' },
+                { id: 'wide', label: 'Wide Cheki' },
+              ].map(ct => {
+                const isTypeActive = chekiType === ct.id
+                return (
+                  <button
+                    type="button"
+                    key={ct.id}
+                    onClick={() => setChekiType(ct.id)}
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 ${isTypeActive
+                        ? 'bg-[var(--primary)] text-white shadow-md'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'
+                      }`}
+                  >
+                    <FaCamera size={10} className={isTypeActive ? 'text-white' : 'text-[var(--text-secondary)]'} />
+                    <span>{ct.label}</span>
                   </button>
                 )
               })}
@@ -364,7 +394,7 @@ const KSLeaderboard = ({ members = [] }) => {
                           {/* Cheki score */}
                           <div className={`mt-auto pt-1.5 sm:pt-2 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border text-[9px] sm:text-xs font-black flex items-center gap-1 ${cfg.scoreBg}`}>
                             <FaStar size={8} className="text-yellow-400 shrink-0" />
-                            <span>{chekiValue} Cheki</span>
+                            <span>{chekiValue} {unitLabel}</span>
                           </div>
                         </motion.div>
                       )
@@ -427,7 +457,7 @@ const KSLeaderboard = ({ members = [] }) => {
                               {/* Cheki badge */}
                               <div className="flex items-center gap-1.5 text-xs font-black text-[var(--primary)] bg-[var(--primary)]/10 border border-[var(--primary)]/25 px-3 py-1.5 rounded-full whitespace-nowrap shrink-0">
                                 <FaStar size={10} className="text-yellow-400" />
-                                <span>{chekiVal} Cheki</span>
+                                <span>{chekiVal} {unitLabel}</span>
                               </div>
                             </motion.div>
                           )

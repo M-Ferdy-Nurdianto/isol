@@ -3,10 +3,29 @@ import { supabase } from '../config/supabase.js'
 
 const router = express.Router()
 
+const resolveItemChekiType = (item) => {
+  const name = (item.item_name || '').toLowerCase()
+  if (
+    !item.member_id ||
+    item.cheki_type === 'grup' ||
+    name.includes('group') ||
+    /\bgrup\b/.test(name) ||
+    name.includes('all member') ||
+    name.includes('semua member')
+  ) {
+    return 'grup'
+  }
+  if (item.cheki_type === 'wide' || /\bwide\b|16:?9/i.test(name)) {
+    return 'wide'
+  }
+  return 'regular'
+}
+
 router.get('/', async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
-    const { period, member_id } = req.query
+    const { period, member_id, cheki_type = 'all' } = req.query
+    const targetChekiType = cheki_type === 'regular' || cheki_type === 'wide' ? cheki_type : 'all'
 
     // Resolve member UUID if member_id is a slug/string or UUID
     let targetMemberUuid = null
@@ -38,6 +57,7 @@ router.get('/', async (req, res) => {
         price,
         member_id,
         item_name,
+        cheki_type,
         members (
           id,
           member_id,
@@ -84,9 +104,9 @@ router.get('/', async (req, res) => {
         const fanKey = fanName.toUpperCase()
 
         order.order_items?.forEach(item => {
-          if (!item.member_id || (item.item_name && item.item_name.toLowerCase().includes('group'))) {
-            return
-          }
+          const itemType = resolveItemChekiType(item)
+          if (itemType === 'grup') return
+          if (targetChekiType !== 'all' && itemType !== targetChekiType) return
 
           const mId = item.member_id
           const mName = item.members?.nama_panggung || item.item_name || 'Member'
@@ -95,10 +115,19 @@ router.get('/', async (req, res) => {
           const pts = Math.max(1, Math.floor((itemPrice * qty) / 10000))
 
           if (!fanStats[fanKey]) {
-            fanStats[fanKey] = { name: fanName, chekiCount: 0, points: 0, memberCounts: {} }
+            fanStats[fanKey] = {
+              name: fanName,
+              chekiCount: 0,
+              regularCount: 0,
+              wideCount: 0,
+              points: 0,
+              memberCounts: {}
+            }
           }
 
           fanStats[fanKey].chekiCount += qty
+          if (itemType === 'wide') fanStats[fanKey].wideCount += qty
+          else fanStats[fanKey].regularCount += qty
           fanStats[fanKey].points += pts
 
           // Track per-member count to determine favorite member
@@ -120,6 +149,8 @@ router.get('/', async (req, res) => {
           return {
             name: fan.name,
             chekiCount: fan.chekiCount,
+            regularCount: fan.regularCount,
+            wideCount: fan.wideCount,
             points: fan.points,
             memberName: favMember?.name || null
           }
@@ -135,9 +166,9 @@ router.get('/', async (req, res) => {
         const fanKey = fanName.toUpperCase()
 
         order.order_items?.forEach(item => {
-          if (!item.member_id || (item.item_name && item.item_name.toLowerCase().includes('group'))) {
-            return
-          }
+          const itemType = resolveItemChekiType(item)
+          if (itemType === 'grup') return
+          if (targetChekiType !== 'all' && itemType !== targetChekiType) return
           if (targetMemberUuid && item.member_id !== targetMemberUuid) {
             return
           }
@@ -150,12 +181,16 @@ router.get('/', async (req, res) => {
             fanStats[fanKey] = {
               name: fanName,
               chekiCount: 0,
+              regularCount: 0,
+              wideCount: 0,
               points: 0,
               memberName: item.members?.nama_panggung || targetMemberName || 'Member'
             }
           }
 
           fanStats[fanKey].chekiCount += qty
+          if (itemType === 'wide') fanStats[fanKey].wideCount += qty
+          else fanStats[fanKey].regularCount += qty
           fanStats[fanKey].points += pts
         })
       })

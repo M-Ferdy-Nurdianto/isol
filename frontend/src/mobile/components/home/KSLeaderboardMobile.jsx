@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { FaCrown, FaMedal, FaStar, FaTrophy, FaCalendarAlt, FaUserFriends, FaHeart } from 'react-icons/fa'
+import { FaCrown, FaMedal, FaStar, FaTrophy, FaCalendarAlt, FaUserFriends, FaHeart, FaCamera } from 'react-icons/fa'
 import api from '../../../lib/api'
 
 const getInitials = (name) => {
@@ -68,6 +68,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
   const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState('all')
   const [memberId, setMemberId] = useState('all')
+  const [chekiType, setChekiType] = useState('all')
 
   const activeMemberRef = useRef(null)
   const activePeriodRef = useRef(null)
@@ -90,7 +91,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
   const fetchLeaderboard = async () => {
     try {
       setLoading(true)
-      const res = await api.get(`/leaderboard?period=${period}&member_id=${memberId}`)
+      const res = await api.get(`/leaderboard?period=${period}&member_id=${memberId}&cheki_type=${chekiType}`)
       if (res.data?.success) {
         const raw = res.data.data || []
 
@@ -119,7 +120,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
 
   useEffect(() => {
     fetchLeaderboard()
-  }, [period, memberId])
+  }, [period, memberId, chekiType])
 
   // Auto-scroll active tab into center view smoothly (only container scroll, never page scroll, skipped on mount)
   useEffect(() => {
@@ -143,6 +144,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
   }, [period])
 
   const isAllMembers = !memberId || memberId === 'all'
+  const unitLabel = chekiType === 'wide' ? 'Wide' : chekiType === 'regular' ? 'Reguler' : 'Cheki'
   const top3 = leaderboard.slice(0, 3)
   const rest = leaderboard.slice(3)
 
@@ -287,6 +289,35 @@ const KSLeaderboardMobile = ({ members = [] }) => {
               </div>
             </div>
 
+            {/* Divider */}
+            <div className="h-px bg-[var(--border)] w-full opacity-60" />
+
+            {/* ROW 3: Cheki Type Filter (Semua / Reguler / Wide) */}
+            <div className="flex items-center justify-center gap-1.5 py-0.5 px-1">
+              {[
+                { id: 'all', label: 'Semua Cheki' },
+                { id: 'regular', label: 'Reguler' },
+                { id: 'wide', label: 'Wide' },
+              ].map(ct => {
+                const isTypeActive = chekiType === ct.id
+                return (
+                  <button
+                    type="button"
+                    key={ct.id}
+                    onClick={() => setChekiType(ct.id)}
+                    className={`flex-1 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                      isTypeActive
+                        ? 'bg-[var(--primary)] text-white shadow-md'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'
+                    }`}
+                  >
+                    <FaCamera size={11} className={isTypeActive ? 'text-white shrink-0' : 'text-[var(--text-secondary)] shrink-0'} />
+                    <span>{ct.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
           </div>
         </div>
 
@@ -417,7 +448,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
                           {/* Cheki Score: Font 11px-12px, single line whitespace-nowrap, clearly legible */}
                           <div className={`mt-auto pt-0.5 pb-0.5 px-1.5 sm:px-2 rounded-full border text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 shrink-0 whitespace-nowrap ${cfg.scoreBg}`}>
                             <FaStar size={8} className="text-yellow-400 shrink-0" />
-                            <span>{chekiValue} Cheki</span>
+                            <span>{chekiValue} {unitLabel}</span>
                           </div>
                         </div>
                       )
@@ -478,7 +509,7 @@ const KSLeaderboardMobile = ({ members = [] }) => {
                             {/* 4. Badge Cheki (Fixed width / shrink-0) */}
                             <div className="flex items-center gap-1 text-xs font-black text-[var(--primary)] bg-[var(--primary)]/10 border border-[var(--primary)]/25 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
                               <FaStar size={10} className="text-yellow-400 shrink-0" />
-                              <span>{chekiVal} Cheki</span>
+                              <span>{chekiVal} {unitLabel}</span>
                             </div>
                           </div>
                         )
