@@ -129,7 +129,9 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
       return clean
         .replace(/\([^)]*\)/g, '')
+        .replace(/[()]/g, '')
         .replace(/\b(regular|reguler|wide|2shot|2-shot|1shot|1-shot|ots|cheki)\b/gi, '')
+        .replace(/^[\s\-–—]+|[\s\-–—]+$/g, '')
         .replace(/\s+/g, ' ')
         .trim() || 'Lainnya'
     }
