@@ -53,19 +53,11 @@ const stripEmoji = (text) => String(text || '').replace(/[^a-zA-Z0-9\s()\-]/gu, 
 
 const detectChekiType = (rawName = '') => {
   const lower = rawName.toLowerCase()
-  const isWide = lower.includes('wide')
-  const is2Shot = lower.includes('2shot') || lower.includes('2-shot') || lower.includes('2 shot')
-  const isRegular = lower.includes('regular') || lower.includes('reguler')
-
-  if (isWide && is2Shot) return 'Wide 2Shot'
-  if (isWide) return 'Wide'
-  if (is2Shot) return '2Shot'
-  if (isRegular) return 'Regular'
-  if (lower.includes('ots') || lower.includes('1shot') || lower.includes('cheki')) return 'Regular'
-  return 'Lainnya'
+  if (lower.includes('wide')) return 'Wide'
+  return 'Regular'
 }
 
-const TYPE_ORDER = ['Regular', 'Wide', '2Shot', 'Wide 2Shot', 'Lainnya']
+const TYPE_ORDER = ['Regular', 'Wide']
 
 const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, setRecapEventFilter }) => {
   const sortedEvents = useMemo(() => sortEventsByNearest(events), [events])
