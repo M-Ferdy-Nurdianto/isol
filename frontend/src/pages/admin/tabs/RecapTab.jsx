@@ -160,9 +160,13 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
         const chekiType = detectChekiType(item.item_name)
 
         if (!map[memberName]) {
+          const matchedMember = knownMembers.find(
+            m => (m.nama || m.name || '').toLowerCase() === memberName.toLowerCase()
+          )
           map[memberName] = {
             name: memberName,
-            imageUrl: null,
+            imageUrl: matchedMember?.image_url || matchedMember?.shop_image_url || null,
+            color: matchedMember?.color || matchedMember?.warna || null,
             totalQty: 0,
             poQty: 0,
             otsQty: 0,
@@ -285,16 +289,15 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {memberCards.map((m, idx) => {
-            const isTop = idx === 0 && m.totalQty > 0
+          {memberCards.map((m) => {
             const isEmpty = m.totalQty === 0
 
             return (
               <div
                 key={m.name}
-                className={`bg-[var(--surface)] border rounded-2xl p-5 flex flex-col gap-4 transition-opacity ${
-                  isTop ? 'border-[var(--primary)]/50' : 'border-[var(--border)]'
-                } ${isEmpty ? 'opacity-50' : ''}`}
+                className={`bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 flex flex-col gap-4 transition-opacity ${
+                  isEmpty ? 'opacity-50' : ''
+                }`}
               >
                 {/* Card Header */}
                 <div className="flex items-center justify-between gap-3">
@@ -317,14 +320,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-black text-[var(--text-primary)] truncate">{m.name}</h4>
-                        {isTop && (
-                          <span className="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[#1A1512] text-[10px] font-black shrink-0">
-                            #1
-                          </span>
-                        )}
-                      </div>
+                      <h4 className="text-sm font-black text-[var(--text-primary)] truncate">{m.name}</h4>
                       <div className="text-xs text-[var(--text-secondary)]">
                         {m.totalQty} cheki terjual
                       </div>
@@ -335,25 +331,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                     <div className="text-sm font-black text-[var(--primary)]">
                       Rp {m.revenue.toLocaleString('id-ID')}
                     </div>
-                  </div>
-                </div>
-
-                {/* Kontribusi terhadap total pemasukan */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[var(--text-secondary)]">Kontribusi pemasukan</span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {totalRevenue > 0 ? Math.round((m.revenue / totalRevenue) * 100) : 0}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-[var(--background)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${totalRevenue > 0 ? Math.min(100, (m.revenue / totalRevenue) * 100) : 0}%`,
-                        backgroundColor: getMemberAccent(m.name, m.color)
-                      }}
-                    />
                   </div>
                 </div>
 
