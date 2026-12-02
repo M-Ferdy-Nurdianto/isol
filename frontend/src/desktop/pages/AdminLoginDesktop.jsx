@@ -50,7 +50,7 @@ const AdminLogin = () => {
         }))
         touchAdminSession()
 
-        kohiToast.success('Login Guest Berhasil! Selamat datang di Mode Tamu. Semua fitur dapat dicoba dengan aman tanpa mengubah database.')
+        kohiToast.success('Login guest berhasil! Semua fitur bisa dicoba aman tanpa ubah database.')
         navigate('/admin')
         return
       } finally {
@@ -59,7 +59,7 @@ const AdminLogin = () => {
     }
 
     if (!turnstileToken) {
-      kohiToast.error('Silakan selesaikan verifikasi Cloudflare Turnstile terlebih dahulu.')
+      kohiToast.error('Selesaikan verifikasi Cloudflare Turnstile dulu ya.')
       return
     }
 
@@ -78,7 +78,7 @@ const AdminLogin = () => {
         localStorage.setItem('admin_user', JSON.stringify(response.data.user))
         touchAdminSession()
         
-        kohiToast.success(`Login Berhasil! Selamat datang, ${response.data.user.full_name || response.data.user.username}`)
+        kohiToast.success(`Login berhasil! Halo, ${response.data.user.full_name || response.data.user.username}`)
         navigate('/admin')
       }
     } catch (error) {
@@ -103,7 +103,7 @@ const AdminLogin = () => {
     }))
     touchAdminSession()
 
-    kohiToast.success('Masuk sebagai Guest (GS123)! Mode simulasi interaktif aktif. Data sensitif disensor dan database aman.')
+    kohiToast.success('Masuk sebagai Guest (GS123). Mode simulasi aktif, database aman.')
     navigate('/admin')
   }
 
@@ -124,7 +124,7 @@ const AdminLogin = () => {
   return (
     <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex">
       {/* Left Panel: Brand Identity */}
-      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col justify-between p-12 overflow-hidden select-none">
+      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center p-12 overflow-hidden select-none">
         {/* Diagonal Repeating Watermark */}
         <div
           aria-hidden="true"
@@ -140,16 +140,8 @@ const AdminLogin = () => {
           ))}
         </div>
 
-        {/* Top Tag */}
-        <div className="relative z-10 flex items-center gap-2.5">
-          <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
-          <span className="text-[11px] font-bold tracking-[0.25em] uppercase text-[var(--text-secondary)]">
-            Internal System
-          </span>
-        </div>
-
         {/* Center Brand (Logo sudah memuat tulisan Kohi Sekai) */}
-        <div className="relative z-10 flex flex-col items-center text-center my-auto">
+        <div className="relative z-10 flex flex-col items-center text-center">
           <div
             onClick={handleLogoClick}
             className="w-72 h-28 mb-6 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
@@ -163,17 +155,17 @@ const AdminLogin = () => {
           </div>
 
           <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11px] font-bold tracking-[0.28em] text-[var(--primary)] uppercase">
-            Administration Portal
+            Panel Admin
           </span>
 
           <p className="text-xs text-[var(--text-secondary)] max-w-xs mt-4 leading-relaxed">
-            Panel pengelolaan event, sesi 2-Shot Cheki, merchandise, dan leaderboard fanbase Kohi Sekai.
+            Kelola sesi 2-Shot Cheki, merch, dan leaderboard fans di sini.
           </p>
         </div>
 
         {/* Bottom Copyright */}
-        <div className="relative z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium">
-          Kohi Sekai Management
+        <div className="absolute bottom-10 left-12 z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium">
+          Kohi Sekai
         </div>
       </div>
 
@@ -181,14 +173,11 @@ const AdminLogin = () => {
       <div className="w-1/2 bg-[var(--background)] flex items-center justify-center p-10">
         <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
           <div className="mb-6">
-            <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-[var(--primary)]">
-              Staff Access
-            </span>
-            <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)] mt-1">
-              Masuk ke Dashboard
+            <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)]">
+              Masuk Admin
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Masukkan username dan password akun admin Anda.
+              Login pakai akun admin kamu.
             </p>
           </div>
 
@@ -204,7 +193,7 @@ const AdminLogin = () => {
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   className="w-full pl-10 pr-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                  placeholder="Masukkan username"
+                  placeholder="Username"
                   required
                 />
               </div>
@@ -221,7 +210,7 @@ const AdminLogin = () => {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="w-full pl-10 pr-11 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                  placeholder="Masukkan password"
+                  placeholder="Password"
                   required
                 />
                 <button
@@ -251,7 +240,7 @@ const AdminLogin = () => {
               {loading ? (
                 <>
                   <FaSpinner className="animate-spin text-base" />
-                  <span>Memproses...</span>
+                  <span>Sebentar...</span>
                 </>
               ) : (
                 <span>Masuk</span>
@@ -265,7 +254,7 @@ const AdminLogin = () => {
               className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium text-xs transition-colors inline-flex items-center gap-2"
             >
               <FaArrowLeft className="text-[11px]" />
-              <span>Kembali ke Website</span>
+              <span>Balik ke website</span>
             </button>
           </div>
         </div>
