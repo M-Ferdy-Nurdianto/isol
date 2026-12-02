@@ -4,7 +4,7 @@ import { kohiToast } from '../../components/ui/KohiToast'
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
 import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
-import { FaSpinner, FaSignInAlt, FaEye, FaEyeSlash, FaArrowLeft } from 'react-icons/fa'
+import { FaSpinner, FaEye, FaEyeSlash, FaArrowLeft, FaUser, FaLock } from 'react-icons/fa'
 import { touchAdminSession } from '../../lib/authSession'
 
 const AdminLogin = () => {
@@ -122,56 +122,74 @@ const AdminLogin = () => {
   }
 
   return (
-    <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Subtle Warm Brand Ambient */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-[var(--primary)]/5 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div className="relative bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl p-8 w-full max-w-md">
-        <div className="text-center mb-8">
-          {/* Logo - Clickable 3x for secret guest login */}
-          <div 
-            onClick={handleLogoClick}
-            className="w-48 h-16 mx-auto mb-4 flex items-center justify-center cursor-pointer select-none transition-transform active:scale-95 group"
-            title="Kohi Sekai"
-          >
-            <img 
-              src={getAssetPath('/images/logos/logo.png')} 
-              alt="Kohi Sekai Logo" 
-              className="w-full h-full object-contain filter group-hover:brightness-110 transition-all"
-            />
-          </div>
-          <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase">
-            Login <span className="text-[var(--primary)]">Staff</span>
-          </h1>
-          <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-widest mt-1">Kohi Sekai Portal</p>
+    <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex">
+      {/* Left Panel: Brand & Watermark */}
+      <div className="relative w-1/2 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center overflow-hidden select-none">
+        {/* Diagonal Repeating Watermark */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-12 gap-y-10 -rotate-12 scale-125 opacity-[0.03] pointer-events-none"
+        >
+          {Array.from({ length: 36 }).map((_, i) => (
+            <span
+              key={i}
+              className="text-xl font-black tracking-[0.25em] uppercase text-[var(--text-primary)] whitespace-nowrap"
+            >
+              KOHI SEKAI
+            </span>
+          ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
-              Username
-            </label>
-            <input
-              type="text"
-              value={formData.username}
-              onChange={(e) => setFormData({...formData, username: e.target.value})}
-              className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-              placeholder="Enter username"
-              required
+        {/* Center Brand */}
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <div
+            onClick={handleLogoClick}
+            className="w-44 h-20 mb-4 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
+            title="Kohi Sekai"
+          >
+            <img
+              src={getAssetPath('/images/logos/logo.png')}
+              alt="Kohi Sekai Logo"
+              className="w-full h-full object-contain group-hover:brightness-110 transition-all"
             />
           </div>
+          <h2 className="text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase">
+            KOHI SEKAI
+          </h2>
+          <p className="text-[11px] font-bold tracking-[0.35em] text-[var(--primary)] uppercase mt-1.5">
+            ADMIN
+          </p>
+        </div>
+      </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
-              Password
-            </label>
+      {/* Right Panel: Login Form */}
+      <div className="w-1/2 bg-[var(--background)] flex items-center justify-center p-8">
+        <div className="w-full max-w-[380px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
+          <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase mb-6">
+            ADMIN
+          </h1>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
+              <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
               <input
-                type={showPassword ? "text" : "password"}
+                type="text"
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                className="w-full pl-10 pr-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
+                placeholder="Username"
+                required
+              />
+            </div>
+
+            <div className="relative">
+              <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
+              <input
+                type={showPassword ? 'text' : 'password'}
                 value={formData.password}
-                onChange={(e) => setFormData({...formData, password: e.target.value})}
-                className="w-full px-4 py-3 pr-12 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                placeholder="Enter password"
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="w-full pl-10 pr-11 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
+                placeholder="Password"
                 required
               />
               <button
@@ -180,46 +198,43 @@ const AdminLogin = () => {
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 tabIndex="-1"
               >
-                {showPassword ? <FaEyeSlash className="text-lg" /> : <FaEye className="text-lg" />}
+                {showPassword ? <FaEyeSlash className="text-base" /> : <FaEye className="text-base" />}
               </button>
             </div>
+
+            {/* Cloudflare Turnstile Verification */}
+            <div className="pt-1">
+              <TurnstileWidget
+                onVerify={(token) => setTurnstileToken(token)}
+                resetKey={turnstileResetKey}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-[var(--primary)] text-[#1A1512] font-black py-3 px-4 rounded-xl hover:bg-[#F0A868] transition-all flex justify-center items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+            >
+              {loading ? (
+                <>
+                  <FaSpinner className="animate-spin text-base" />
+                  <span>Memproses...</span>
+                </>
+              ) : (
+                <span>Masuk</span>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[var(--border)]">
+            <button
+              onClick={() => navigate('/')}
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium text-xs transition-colors inline-flex items-center gap-2"
+            >
+              <FaArrowLeft className="text-[11px]" />
+              <span>Ke website</span>
+            </button>
           </div>
-
-          {/* Cloudflare Turnstile Verification */}
-          <div className="pt-1">
-            <TurnstileWidget
-              onVerify={(token) => setTurnstileToken(token)}
-              resetKey={turnstileResetKey}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[var(--primary)] text-[#1A1512] font-black py-3.5 px-4 rounded-xl hover:bg-[#F0A868] transition-all shadow-[0_4px_16px_rgba(232,148,74,0.25)] flex justify-center items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed mt-2"
-          >
-            {loading ? (
-              <>
-                <FaSpinner className="animate-spin text-lg" />
-                <span>Memproses...</span>
-              </>
-            ) : (
-              <>
-                <FaSignInAlt className="text-lg" />
-                <span>Masuk Ke Dashboard</span>
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <button
-            onClick={() => navigate('/')}
-            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium text-xs transition-colors inline-flex items-center gap-2"
-          >
-            <FaArrowLeft className="text-xs" />
-            <span>Kembali ke Beranda</span>
-          </button>
         </div>
       </div>
     </div>
