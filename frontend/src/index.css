@@ -655,23 +655,23 @@ body.dark-theme .admin-layout {
 
 html.light .admin-layout,
 body.light-theme .admin-layout {
-  --primary:        #E8944A;
-  --secondary:      #F5E6D3;
-  --accent:         #A855F7;
-  --background:     #FFF9F2;
-  --surface:        #FAF2E8;
-  --text-primary:   #2B2420;
-  --text-secondary: #736253;
-  --border:         #EADCCB;
-  --success:        #6FAE73;
-  --danger:         #D65656;
-  --input-bg:          #FFFFFF;
-  --input-bg-focus:    #FFF9F2;
-  --input-border:      #EADCCB;
-  --input-focus:       #E8944A;
-  --input-text:        #2B2420;
-  --input-placeholder: rgba(115, 98, 83, 0.6);
-  --input-disabled-bg: #F5ECE1;
+  --primary:        #D97A2B;
+  --secondary:      #E5D7C6;
+  --accent:         #9333EA;
+  --background:     #EDE4D8;
+  --surface:        #F7F1E8;
+  --text-primary:   #231C17;
+  --text-secondary: #5E5044;
+  --border:         #D9CBB9;
+  --success:        #2F855A;
+  --danger:         #C53030;
+  --input-bg:          #FCF9F4;
+  --input-bg-focus:    #FFFFFF;
+  --input-border:      #D1C1AE;
+  --input-focus:       #D97A2B;
+  --input-text:        #231C17;
+  --input-placeholder: rgba(94, 80, 68, 0.65);
+  --input-disabled-bg: #E5DACB;
   background-color: var(--background) !important;
   color: var(--text-primary) !important;
   color-scheme: light;
@@ -690,8 +690,8 @@ body:has(.admin-layout) {
 
 html.light .admin-layout aside,
 body.light-theme .admin-layout aside {
-  background-color: #FAF2E8 !important;
-  border-color: #EADCCB !important;
+  background-color: #F2EAE0 !important;
+  border-color: #D9CBB9 !important;
 }
 
 .admin-layout main {

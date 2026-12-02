@@ -1083,7 +1083,7 @@ const AdminPage = () => {
 
         <button 
           onClick={handleLogout} 
-          className="mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+          className="mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#C53030] dark:text-[#F87171] bg-[#D65656]/12 border border-[#D65656]/35 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all duration-200 cursor-pointer"
         >
           <FaSignOutAlt /> Logout
         </button>

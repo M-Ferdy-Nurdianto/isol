@@ -121,9 +121,10 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
             loading={isUpdating}
             variant="status"
             options={[
-              { value: 'pending', label: 'Unchecked' },
-              { value: 'checked', label: 'Checked' },
-              { value: 'completed', label: 'Completed' },
+              { value: 'pending', label: 'Belum Dicek' },
+              { value: 'checked', label: 'Sudah Dicek' },
+              { value: 'cupon', label: 'Tiket' },
+              { value: 'completed', label: 'Selesai' },
             ]}
           />
         </div>
@@ -358,9 +359,10 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                         loading={updatingOrderIds?.has(order.id)}
                         variant="status"
                         options={[
-                          { value: 'pending', label: 'Unchecked' },
-                          { value: 'checked', label: 'Checked' },
-                          { value: 'completed', label: 'Completed' },
+                          { value: 'pending', label: 'Belum Dicek' },
+                          { value: 'checked', label: 'Sudah Dicek' },
+                          { value: 'cupon', label: 'Tiket' },
+                          { value: 'completed', label: 'Selesai' },
                         ]}
                       />
                     </td>

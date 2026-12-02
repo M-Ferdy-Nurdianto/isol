@@ -80,16 +80,18 @@ const CustomSelect = ({
   const getStatusStyle = (statusVal) => {
     switch (statusVal) {
       case 'pending':
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+        return 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
       case 'checked':
       case 'paid':
       case 'packing':
       case 'shipped':
-        return 'bg-[#00e5e5]/15 text-[#00e5e5] border-[#00e5e5]/45 hover:bg-[#00e5e5]/25'
+        return 'bg-cyan-500/15 text-cyan-800 dark:text-[#00e5e5] border-cyan-600/40 dark:border-[#00e5e5]/45 hover:bg-cyan-500/25'
+      case 'cupon':
+        return 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/40 hover:bg-purple-500/25'
       case 'completed':
-        return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500/30'
+        return 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-600/45 dark:border-emerald-500/50 hover:bg-emerald-500/30'
       case 'cancelled':
-        return 'bg-red-500/15 text-red-400 border-red-500/40 hover:bg-red-500/25'
+        return 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/40 hover:bg-red-500/25'
       default:
         return 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--primary)]/15'
     }
@@ -98,16 +100,18 @@ const CustomSelect = ({
   const getStatusOptionColor = (statusVal) => {
     switch (statusVal) {
       case 'pending':
-        return { dot: 'bg-amber-300', text: 'text-amber-300', border: 'border-amber-400' }
+        return { dot: 'bg-amber-500 dark:bg-amber-300', text: 'text-amber-800 dark:text-amber-300', border: 'border-amber-500' }
       case 'checked':
       case 'paid':
       case 'packing':
       case 'shipped':
-        return { text: 'text-[#00e5e5]', border: 'border-[#00e5e5]' }
+        return { text: 'text-cyan-800 dark:text-[#00e5e5]', border: 'border-cyan-600 dark:border-[#00e5e5]' }
+      case 'cupon':
+        return { dot: 'bg-purple-500 dark:bg-purple-300', text: 'text-purple-800 dark:text-purple-300', border: 'border-purple-500' }
       case 'completed':
-        return { dot: 'bg-emerald-400', text: 'text-emerald-300', border: 'border-emerald-400' }
+        return { dot: 'bg-emerald-600 dark:bg-emerald-400', text: 'text-emerald-800 dark:text-emerald-300', border: 'border-emerald-500' }
       case 'cancelled':
-        return { dot: 'bg-red-400', text: 'text-red-400', border: 'border-red-400' }
+        return { dot: 'bg-red-600 dark:bg-red-400', text: 'text-red-700 dark:text-red-400', border: 'border-red-500' }
       default:
         return { dot: 'bg-[var(--text-secondary)]', text: 'text-[var(--text-primary)]', border: 'border-[var(--primary)]' }
     }

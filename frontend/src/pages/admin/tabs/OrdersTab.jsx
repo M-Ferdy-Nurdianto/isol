@@ -421,19 +421,19 @@ const OrdersTab = ({
         <div className="flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-amber-500/20 border border-amber-500/50"></span>
-            <span><strong className="text-amber-300">Unchecked:</strong> Order Baru</span>
+            <span><strong className="text-amber-700 dark:text-amber-300">Belum Dicek:</strong> Order Baru</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-[var(--surface)]/20 border border-[#00e5e5]/50"></span>
-            <span><strong className="text-[#00e5e5]">Checked:</strong> Lunas (Valid)</span>
+            <span className="w-3 h-3 rounded-full bg-cyan-500/20 border border-cyan-500/50"></span>
+            <span><strong className="text-cyan-700 dark:text-[#00e5e5]">Sudah Dicek:</strong> Lunas (Valid)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-purple-500/20 border border-purple-500/50"></span>
-            <span><strong className="text-purple-300">Cupon:</strong> Kupon (Diambil)</span>
+            <span><strong className="text-purple-700 dark:text-purple-300">Tiket:</strong> Tiket (Diambil)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-500/20 border border-emerald-500/50"></span>
-            <span><strong className="text-emerald-300">Completed:</strong> Selesai (Diambil)</span>
+            <span><strong className="text-emerald-700 dark:text-emerald-300">Selesai:</strong> Selesai (Diambil)</span>
           </div>
         </div>
       </div>
@@ -487,10 +487,10 @@ const OrdersTab = ({
             onChange={(e) => setStatusFilter(e.target.value)}
             options={[
               { value: 'all', label: 'Semua Status' },
-              { value: 'pending', label: 'Unchecked' },
-              { value: 'checked', label: 'Checked' },
-              { value: 'cupon', label: 'Cupon' },
-              { value: 'completed', label: 'Completed' }
+              { value: 'pending', label: 'Belum Dicek' },
+              { value: 'checked', label: 'Sudah Dicek' },
+              { value: 'cupon', label: 'Tiket' },
+              { value: 'completed', label: 'Selesai' }
             ]}
           />
 
@@ -802,7 +802,7 @@ const OrdersTab = ({
                 { value: 'paid', label: 'Lunas / Checked' },
                 { value: 'packing', label: 'Dikemas' },
                 { value: 'shipped', label: 'Sudah Dikirim' },
-                { value: 'cupon', label: 'Cupon' },
+                { value: 'cupon', label: 'Tiket' },
                 { value: 'completed', label: 'Selesai' },
                 { value: 'cancelled', label: 'Dibatalkan' }
               ]}
@@ -950,7 +950,7 @@ const OrdersTab = ({
                               { value: 'paid', label: 'Lunas' },
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
-                              { value: 'cupon', label: 'Cupon' },
+                              { value: 'cupon', label: 'Tiket' },
                 { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
@@ -1062,7 +1062,7 @@ const OrdersTab = ({
                               { value: 'paid', label: 'Lunas' },
                               { value: 'packing', label: 'Dikemas' },
                               { value: 'shipped', label: 'Sudah Dikirim' },
-                              { value: 'cupon', label: 'Cupon' },
+                              { value: 'cupon', label: 'Tiket' },
                 { value: 'completed', label: 'Selesai' },
                               { value: 'cancelled', label: 'Dibatalkan' }
                             ]}
@@ -1235,7 +1235,7 @@ const OrdersTab = ({
                           { value: 'paid', label: 'Lunas / Terverifikasi' },
                           { value: 'packing', label: 'Sedang Dikemas' },
                           { value: 'shipped', label: 'Sudah Dikirim' },
-                          { value: 'cupon', label: 'Cupon (Kupon Diambil)' },
+                          { value: 'cupon', label: 'Tiket (Diambil)' },
                           { value: 'completed', label: 'Selesai (Konfirmasi Admin)' },
                           { value: 'cancelled', label: 'Dibatalkan' }
                         ]}
