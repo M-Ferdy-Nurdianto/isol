@@ -24,7 +24,7 @@ const PODIUM = [
     cardBg: 'bg-[var(--surface)]',
     cardBorder: 'border-amber-400/50',
     cardGlow: 'shadow-[0_0_32px_rgba(245,158,11,0.2)]',
-    offset: 'md:-translate-y-5',   // lifted
+    offset: 'sm:-translate-y-3',   // lifted
     zIndex: 'z-20',
   },
   // index 1 = rank 2nd (left)
@@ -326,7 +326,7 @@ const KSLeaderboard = ({ members = [] }) => {
               >
 
                 {/* ── PODIUM TOP 3 ── */}
-                <div className="relative rounded-2xl sm:rounded-3xl bg-[var(--surface)] border border-[var(--primary)]/20 shadow-xl overflow-hidden p-3 sm:p-8">
+                <div className="relative rounded-2xl sm:rounded-3xl bg-[var(--surface)] border border-[var(--primary)]/20 shadow-xl overflow-hidden pt-5 pb-4 px-2.5 sm:pt-10 sm:pb-8 sm:px-8">
                   {/* subtle top line */}
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-[var(--primary)]/30" />
 
@@ -357,8 +357,8 @@ const KSLeaderboard = ({ members = [] }) => {
                           transition={{ delay: rankIdx * 0.08, duration: 0.4 }}
                           className={`
                             flex flex-col items-center
-                            w-[31%] sm:w-48
-                            min-h-[160px] sm:min-h-[220px]
+                            w-[32%] sm:w-48
+                            ${rankIdx === 0 ? 'min-h-[184px] sm:min-h-[236px]' : 'min-h-[168px] sm:min-h-[220px]'}
                             p-2 sm:p-5
                             rounded-xl sm:rounded-2xl border
                             ${cfg.cardBg} ${cfg.cardBorder} ${cfg.cardGlow} ${cfg.offset} ${cfg.zIndex}
@@ -392,7 +392,7 @@ const KSLeaderboard = ({ members = [] }) => {
                           )}
 
                           {/* Cheki score */}
-                          <div className={`mt-auto pt-1.5 sm:pt-2 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border text-[9px] sm:text-xs font-black flex items-center gap-1 ${cfg.scoreBg}`}>
+                          <div className={`mt-auto px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border text-[9px] sm:text-xs font-black flex items-center justify-center gap-1 whitespace-nowrap ${cfg.scoreBg}`}>
                             <FaStar size={8} className="text-yellow-400 shrink-0" />
                             <span>{chekiValue} {unitLabel}</span>
                           </div>
