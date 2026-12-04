@@ -280,7 +280,7 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
                 <span className="text-xs font-black tracking-wider text-text-primary uppercase font-space">
-                  MANAGEMENT &amp; BOOKING HELPLINE
+                  OFFICIAL CONTACT PERSON
                 </span>
               </div>
             </div>
@@ -288,13 +288,10 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
             {/* DESKTOP LAYOUT (hidden md:flex) */}
             <div className="hidden md:flex items-center justify-between gap-6">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
+                <div className="flex items-baseline gap-2 flex-wrap mb-1">
                   <h4 className="text-sm font-black text-text-primary uppercase tracking-wide">
                     {cpData.name}
                   </h4>
-                  <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px] shrink-0" title="Terverifikasi">
-                    <FaCheck />
-                  </span>
                   <span className="text-[11px] text-text-secondary font-medium">· Official CP &amp; Manager</span>
                 </div>
                 <p className="text-sm font-mono font-black text-primary tabular-nums">
@@ -328,14 +325,11 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
             {/* MOBILE LAYOUT (md:hidden) */}
             <div className="md:hidden space-y-3.5">
               <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-baseline gap-1.5 flex-wrap">
                   <h4 className="text-sm font-black text-text-primary uppercase">
                     {cpData.name}
                   </h4>
-                  <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px] shrink-0">
-                    <FaCheck />
-                  </span>
-                  <span className="text-[10px] text-text-secondary">· Manager</span>
+                  <span className="text-[10px] text-text-secondary">· Official CP &amp; Manager</span>
                 </div>
                 <p className="text-xs font-mono font-black text-primary tabular-nums mt-0.5">
                   +{cpData.phone.replace(/[^0-9]/g, '')}
