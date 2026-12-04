@@ -1097,8 +1097,8 @@ const AdminPage = () => {
           onClick={handleLogout}
           className={`mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold border active:scale-[0.98] transition-all duration-200 cursor-pointer ${
             adminTheme === 'light'
-              ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626]'
-              : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-white hover:border-[#D65656]'
+              ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-[#FFFFFF] hover:border-[#DC2626]'
+              : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-[#FFFFFF] hover:border-[#D65656]'
           }`}
         >
           <FaSignOutAlt /> Logout
@@ -1729,8 +1729,8 @@ const AdminPage = () => {
                 onClick={() => { setShowMoreDrawer(false); handleLogout() }}
                 className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-bold border active:scale-[0.98] transition-all cursor-pointer ${
                   adminTheme === 'light'
-                    ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626]'
-                    : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-white hover:border-[#D65656]'
+                    ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-[#FFFFFF] hover:border-[#DC2626]'
+                    : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-[#FFFFFF] hover:border-[#D65656]'
                 }`}
               >
                 <FaSignOutAlt /> Logout
