@@ -120,17 +120,17 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
       const cp = typeof config?.faq_cp === 'string' ? JSON.parse(config.faq_cp) : config?.faq_cp
       if (cp && cp.name) name = cp.name
       if (cp && cp.phone) phone = cp.phone
-    } catch (e) {}
+    } catch (e) { }
     return { name, phone }
   }, [config])
 
   const filterOptions = [
-    { id: 'all',     label: 'Semua',     Icon: null },
-    { id: 'tiket',   label: 'Tiket',     Icon: FaTicketAlt },
-    { id: 'cheki',   label: 'Cheki',     Icon: FaCameraRetro },
-    { id: 'merch',   label: 'Merch',     Icon: FaShoppingCart },
-    { id: 'fanbase', label: 'Fanbase',   Icon: FaUsers },
-    { id: 'event',   label: 'Events',    Icon: FaCalendarAlt },
+    { id: 'all', label: 'Semua', Icon: null },
+    { id: 'tiket', label: 'Tiket', Icon: FaTicketAlt },
+    { id: 'cheki', label: 'Cheki', Icon: FaCameraRetro },
+    { id: 'merch', label: 'Merch', Icon: FaShoppingCart },
+    { id: 'fanbase', label: 'Fanbase', Icon: FaUsers },
+    { id: 'event', label: 'Events', Icon: FaCalendarAlt },
   ]
 
   return (
@@ -176,11 +176,10 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-20px' }}
                   transition={{ duration: 0.2, delay: i * 0.03 }}
-                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-                    isOpen
+                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${isOpen
                       ? 'border-primary/60 bg-surface shadow-md'
                       : 'border-border bg-surface hover:border-primary/30'
-                  }`}
+                    }`}
                 >
                   {/* Accordion Toggle Header */}
                   <button
@@ -190,39 +189,35 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
                     aria-expanded={isOpen}
                   >
                     {/* Nomor Urut */}
-                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-mono font-black shrink-0 border transition-all tabular-nums mt-0.5 ${
-                      isOpen
+                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-mono font-black shrink-0 border transition-all tabular-nums mt-0.5 ${isOpen
                         ? 'bg-primary text-white border-primary'
                         : 'bg-background text-text-secondary border-border group-hover:border-primary/40 group-hover:text-primary'
-                    }`}>
+                      }`}>
                       {faq.number}
                     </span>
 
                     <div className="min-w-0 flex-1">
                       {/* Badge Kategori Netral / Soft Coffee */}
                       <div className="flex items-center gap-1.5 mb-1.5">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                          isOpen
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${isOpen
                             ? 'bg-primary/10 text-primary border-primary/25'
                             : 'bg-background text-text-secondary border-border'
-                        }`}>
+                          }`}>
                           {CategoryIcon && <CategoryIcon className="text-[9px]" />}
                           {faq.category.label}
                         </span>
                       </div>
-                      <h3 className={`text-sm sm:text-base font-bold leading-snug transition-colors ${
-                        isOpen ? 'text-text-primary' : 'text-text-primary/90 group-hover:text-text-primary'
-                      }`}>
+                      <h3 className={`text-sm sm:text-base font-bold leading-snug transition-colors ${isOpen ? 'text-text-primary' : 'text-text-primary/90 group-hover:text-text-primary'
+                        }`}>
                         {faq.tanya}
                       </h3>
                     </div>
 
                     {/* Toggle Icon */}
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 mt-0.5 ${
-                      isOpen
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 mt-0.5 ${isOpen
                         ? 'bg-primary text-white border-primary rotate-180'
                         : 'bg-background text-text-secondary border-border group-hover:border-primary/40'
-                    }`}>
+                      }`}>
                       <FaChevronDown className="text-[10px]" />
                     </div>
                   </button>
@@ -281,49 +276,41 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
         >
           <div className="p-5 sm:p-7 rounded-2xl bg-surface border border-border shadow-md">
             {/* Top Bar Header */}
-            <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-border flex-wrap gap-2">
+            <div className="flex items-center pb-3.5 mb-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
                 <span className="text-xs font-black tracking-wider text-text-primary uppercase font-space">
-                  MANAGEMENT & BOOKING HELPLINE
+                  MANAGEMENT &amp; BOOKING HELPLINE
                 </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold font-mono">
-                Official Contact Person
-              </span>
             </div>
 
             {/* DESKTOP LAYOUT (hidden md:flex) */}
             <div className="hidden md:flex items-center justify-between gap-6">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center text-xl shrink-0">
-                  <FaWhatsapp />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h4 className="text-sm font-black text-text-primary uppercase tracking-wide">
+                    {cpData.name}
+                  </h4>
+                  <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px] shrink-0" title="Terverifikasi">
+                    <FaCheck />
+                  </span>
+                  <span className="text-[11px] text-text-secondary font-medium">· Official CP &amp; Manager</span>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <h4 className="text-sm font-black text-text-primary uppercase tracking-wide">
-                      {cpData.name}
-                    </h4>
-                    <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px]" title="Terverifikasi">
-                      <FaCheck />
-                    </span>
-                    <span className="text-[11px] text-text-secondary font-medium">· Official CP & Manager</span>
-                  </div>
-                  <p className="text-sm font-mono font-black text-primary tabular-nums">
-                    +{cpData.phone.replace(/[^0-9]/g, '')}
-                  </p>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Untuk booking, mengisi acara, kolaborasi, sponsorship, atau pertanyaan managerial lainnya.
-                  </p>
-                </div>
+                <p className="text-sm font-mono font-black text-primary tabular-nums">
+                  +{cpData.phone.replace(/[^0-9]/g, '')}
+                </p>
+                <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                  Untuk booking, mengisi acara, kolaborasi, sponsorship, atau pertanyaan managerial lainnya.
+                </p>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex flex-col gap-2 shrink-0 w-44">
                 <a
                   href={`https://wa.me/${cpData.phone.replace(/[^0-9]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-primary hover:opacity-90 text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm active:scale-95"
+                  className="w-full px-4 py-2.5 rounded-xl bg-primary hover:opacity-90 text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm active:scale-95"
                 >
                   <FaWhatsapp className="text-sm" /> Chat WhatsApp
                 </a>
@@ -331,7 +318,7 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
                   href="https://instagram.com/kohisekai"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-background hover:bg-border/30 border border-border hover:border-primary/40 text-text-primary text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 active:scale-95"
+                  className="w-full px-4 py-2.5 rounded-xl bg-background hover:bg-border/30 border border-border hover:border-primary/40 text-text-primary text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 active:scale-95"
                 >
                   <FaInstagram className="text-sm text-primary" /> DM Instagram
                 </a>
@@ -340,46 +327,41 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
 
             {/* MOBILE LAYOUT (md:hidden) */}
             <div className="md:hidden space-y-3.5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center text-lg shrink-0">
-                  <FaWhatsapp />
+              <div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h4 className="text-sm font-black text-text-primary uppercase">
+                    {cpData.name}
+                  </h4>
+                  <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px] shrink-0">
+                    <FaCheck />
+                  </span>
+                  <span className="text-[10px] text-text-secondary">· Manager</span>
                 </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <h4 className="text-sm font-black text-text-primary uppercase">
-                      {cpData.name}
-                    </h4>
-                    <span className="w-3.5 h-3.5 rounded-full bg-primary text-white flex items-center justify-center text-[7px]">
-                      <FaCheck />
-                    </span>
-                    <span className="text-[10px] text-text-secondary">· Manager</span>
-                  </div>
-                  <p className="text-xs font-mono font-black text-primary tabular-nums mt-0.5">
-                    +{cpData.phone.replace(/[^0-9]/g, '')}
-                  </p>
-                </div>
+                <p className="text-xs font-mono font-black text-primary tabular-nums mt-0.5">
+                  +{cpData.phone.replace(/[^0-9]/g, '')}
+                </p>
               </div>
 
               <p className="text-xs text-text-secondary leading-relaxed">
                 Hubungi CP untuk keperluan booking, mengisi acara, kolaborasi, sponsorship, atau pertanyaan managerial lainnya.
               </p>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="flex flex-col gap-2 pt-1">
                 <a
                   href={`https://wa.me/${cpData.phone.replace(/[^0-9]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm active:scale-95 text-center"
+                  className="w-full py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm active:scale-95 text-center"
                 >
-                  <FaWhatsapp className="text-sm" /> WhatsApp
+                  <FaWhatsapp className="text-sm" /> Chat WhatsApp
                 </a>
                 <a
                   href="https://instagram.com/kohisekai"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-2.5 px-3 rounded-xl bg-background border border-border text-text-primary text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 text-center"
+                  className="w-full py-2.5 px-3 rounded-xl bg-background border border-border text-text-primary text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95 text-center"
                 >
-                  <FaInstagram className="text-sm text-primary" /> Instagram
+                  <FaInstagram className="text-sm text-primary" /> DM Instagram
                 </a>
               </div>
             </div>
