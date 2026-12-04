@@ -60,7 +60,7 @@ const resolveMemberShopImage = (url, memberId, stageName) => {
   return getAssetPath('/images/members/placeholder.webp')
 }
 
-const MembersTab = ({ members = [], onRefresh }) => {
+const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
   // View mode: 'list' | 'editor'
   const [viewMode, setViewMode] = useState('list')
   const [editingMember, setEditingMember] = useState(null)
@@ -866,29 +866,51 @@ const MembersTab = ({ members = [], onRefresh }) => {
                   </div>
                 )}
 
-                <div className={`flex items-center gap-3 ${!isGroup ? 'pt-4' : ''}`}>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, hadir: !formData.hadir })}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      formData.hadir ? 'bg-[var(--primary)]' : 'bg-zinc-700'
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        formData.hadir ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
-                  <div>
-                    <span className="text-xs font-bold text-[var(--text-primary)] block">
-                      {formData.hadir ? 'Status Aktif (Tampil)' : 'Nonaktif (Sembunyi)'}
-                    </span>
-                    <span className="text-[10px] text-[var(--text-secondary)]">
-                      {formData.hadir ? 'Member aktif di halaman publik dan shop' : 'Member disembunyikan sementara'}
+                {isGroup ? (
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                    <div>
+                      <span className="text-xs font-bold text-[var(--text-primary)] block">
+                        Status Cheki Grup (Mengikuti Settings)
+                      </span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">
+                        {chekiGrupEnabled
+                          ? 'Paket Cheki Grup sedang aktif di Shop & OTS. Ubah melalui tab Settings.'
+                          : 'Paket Cheki Grup sedang dinonaktifkan di tab Settings.'}
+                      </span>
+                    </div>
+                    <span className={`px-3 py-1 rounded-lg text-[11px] font-bold border shrink-0 ${
+                      chekiGrupEnabled
+                        ? 'bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30'
+                        : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'
+                    }`}>
+                      {chekiGrupEnabled ? 'Aktif' : 'Nonaktif'}
                     </span>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-3 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, hadir: !formData.hadir })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        formData.hadir ? 'bg-[var(--primary)]' : 'bg-zinc-700'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          formData.hadir ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                    <div>
+                      <span className="text-xs font-bold text-[var(--text-primary)] block">
+                        {formData.hadir ? 'Status Aktif (Tampil)' : 'Nonaktif (Sembunyi)'}
+                      </span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">
+                        {formData.hadir ? 'Member aktif di halaman publik dan shop' : 'Member disembunyikan sementara'}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

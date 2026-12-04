@@ -1499,6 +1499,7 @@ const AdminPage = () => {
           <MembersTab
             members={members}
             onRefresh={fetchMembers}
+            chekiGrupEnabled={chekiGrupEnabled}
           />
         )}
 
