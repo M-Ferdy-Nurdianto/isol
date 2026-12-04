@@ -43,10 +43,6 @@ const SortableMusicCard = ({ item, openForm, handleDelete }) => {
             <FaImage size={40} />
           </div>
         )}
-        <div className="absolute top-3 right-3 px-3 py-1 bg-black/80 rounded-full text-xs font-bold border border-[var(--border)] flex items-center gap-1.5 shadow-lg">
-          {item.platform === 'youtube' ? <FaYoutube className="text-red-500" /> : <FaSpotify className="text-[#1DB954]" />}
-          <span className="capitalize">{item.platform}</span>
-        </div>
       </div>
       <div className="p-5">
         <div className="flex items-center justify-between gap-2">
