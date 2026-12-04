@@ -546,39 +546,9 @@ const MembersTab = ({ members = [], onRefresh }) => {
             <div className="h-6 w-px bg-[var(--border)] hidden md:block" />
 
             <div className="flex items-center gap-2.5">
-              <div
-                className="w-4 h-4 rounded-full ring-2 ring-white/30 shadow-md"
-                style={{ backgroundColor: formData.color }}
-              />
-              <div>
-                <h2 className="text-base md:text-xl font-black uppercase tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                  {isEditing ? (isGroup ? 'Edit Profil & Banner Grup' : `Edit Member: ${editingMember.nama_panggung}`) : 'Tambah Member Baru'}
-                </h2>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  {isGroup ? 'Pengaturan visual banner utama & paket Cheki grup' : 'Pengaturan profil, foto, dan identitas idol'}
-                </p>
-
-                {/* Quick-Jump Foto Navigator Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                  <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mr-1">Foto:</span>
-                  <button
-                    type="button"
-                    onClick={() => document.getElementById('card-foto-profil')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--primary)] transition"
-                  >
-                    <FaCamera size={9} className="text-[var(--primary)]" />
-                    <span>Profil (1:1)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => document.getElementById('card-foto-shop')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--primary)] transition"
-                  >
-                    <FaShoppingBag size={9} className="text-[var(--primary)]" />
-                    <span>Shop (3:4)</span>
-                  </button>
-                </div>
-              </div>
+              <h2 className="text-base md:text-xl font-black uppercase tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+                {isEditing ? (isGroup ? 'Edit Profil & Banner Grup' : `Edit Member: ${editingMember.nama_panggung}`) : 'Tambah Member Baru'}
+              </h2>
             </div>
           </div>
 
@@ -602,20 +572,61 @@ const MembersTab = ({ members = [], onRefresh }) => {
           </div>
         </div>
 
-        {isGroup && (
-          <div className="bg-[var(--primary)]/10 border border-[var(--primary)]/30 rounded-2xl p-4 flex items-start gap-3 text-[var(--text-primary)] text-xs">
-            <FaInfoCircle className="mt-0.5 text-base shrink-0 text-[var(--primary)]" />
-            <div>
-              <span className="font-bold block text-sm text-[var(--text-primary)] mb-0.5">Mode Pengaturan Entitas Grup (Kohi Sekai)</span>
-              Foto profil ini digunakan sebagai <strong>Banner Utama</strong> di halaman Member publik (*Meet The Members*) dan foto Cheki Group di halaman Shop.
+        {/* Form Body - Nama & Jiko di atas, 2 Foto sejajar di bawahnya */}
+        <form onSubmit={handleSaveMember} className="space-y-6">
+          {/* Row 1: Identitas Panggung & Jikoshoukai */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
+              <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
+                Identitas Panggung
+              </h3>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                  Nama Panggung <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.nama_panggung}
+                  onChange={(e) => setFormData({ ...formData, nama_panggung: e.target.value })}
+                  placeholder="Contoh: Dea"
+                  required
+                  className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Tagline Member</label>
+                <input
+                  type="text"
+                  value={formData.tagline}
+                  onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
+                  placeholder="Contoh: Sweet Caramel Latte, Warm Espresso"
+                  className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
+                />
+                <span className="text-[10px] text-[var(--text-secondary)] mt-1 block">Konsep aroma dan rasa kopi member (e.g. Sweet Caramel Latte, Warm Espresso).</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg flex flex-col justify-between space-y-3">
+              <div className="space-y-3 flex-1 flex flex-col">
+                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
+                  Jikoshoukai
+                </label>
+                <textarea
+                  rows={5}
+                  value={formData.jikoshoukai}
+                  onChange={(e) => setFormData({ ...formData, jikoshoukai: e.target.value })}
+                  placeholder='"Secangkir kehangatan di setiap senyuman, halo semuanya aku Dea dari Kohi Sekai!"'
+                  className="w-full flex-1 px-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)] leading-relaxed resize-none"
+                />
+              </div>
+              <p className="text-[10px] text-[var(--text-secondary)]">Kalimat ciri khas ikonik member saat menyapa audiens dan fans.</p>
             </div>
           </div>
-        )}
 
-        {/* Form Body - Two Column Spacious Layout */}
-        <form onSubmit={handleSaveMember} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column: Visual Assets (Avatar, Color, 3 Gallery Slots) */}
-          <div className="lg:col-span-5 space-y-6">
+          {/* Row 2: 2 Foto Sejajar di Bawah Nama & Jiko */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Foto Utama Card */}
             <div id="card-foto-profil" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <div>
@@ -812,7 +823,7 @@ const MembersTab = ({ members = [], onRefresh }) => {
                     <button
                       type="button"
                       onClick={() => shopAvatarInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)]/20 hover:bg-[var(--primary)]/30 border border-[var(--primary)]/40 text-xs font-bold text-[var(--primary)] transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] hover:bg-[var(--primary)]/15 border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold text-[var(--primary-text)] transition"
                     >
                       <FaUpload /> Unggah Foto Shop Baru
                     </button>
@@ -823,101 +834,53 @@ const MembersTab = ({ members = [], onRefresh }) => {
                 </div>
               </div>
             </div>
-
-            {/* 3 Gallery Photos Card */}
           </div>
 
-          {/* Right Column: Bio, Identity, and CMS Details */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Identity Card */}
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
-              <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
-                Identitas Panggung
-              </h3>
+          {/* Row 3: Biodata (Hanya Member) & Pengaturan Tampilan */}
+          <div className="space-y-6">
+            {/* Biodata & Social Card — tidak ditampilkan untuk Grup */}
+            {!isGroup && (
+              <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
+                <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
+                  Biodata & Media Sosial
+                </h3>
 
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-                  Nama Panggung <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={formData.nama_panggung}
-                  onChange={(e) => setFormData({ ...formData, nama_panggung: e.target.value })}
-                  placeholder="Contoh: Dea"
-                  required
-                  className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
-                />
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Tanggal Lahir</label>
+                    <input
+                      type="text"
+                      value={formData.tanggal_lahir}
+                      onChange={(e) => setFormData({ ...formData, tanggal_lahir: e.target.value })}
+                      placeholder="e.g. 12 Oktober"
+                      className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Tagline Member</label>
-                <input
-                  type="text"
-                  value={formData.tagline}
-                  onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-                  placeholder="Contoh: Sweet Caramel Latte, Warm Espresso"
-                  className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
-                />
-                <span className="text-[10px] text-[var(--text-secondary)] mt-1 block">Konsep aroma dan rasa kopi member (e.g. Sweet Caramel Latte, Warm Espresso).</span>
-              </div>
-            </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Hobi</label>
+                    <input
+                      type="text"
+                      value={formData.hobi}
+                      onChange={(e) => setFormData({ ...formData, hobi: e.target.value })}
+                      placeholder="e.g. Menyeduh kopi, menyanyi"
+                      className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
 
-            {/* Jikoshoukai Card */}
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-3">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                Jikoshoukai
-              </label>
-              <textarea
-                rows={3}
-                value={formData.jikoshoukai}
-                onChange={(e) => setFormData({ ...formData, jikoshoukai: e.target.value })}
-                placeholder='"Secangkir kehangatan di setiap senyuman, halo semuanya aku Dea dari Kohi Sekai!"'
-                className="w-full px-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)] leading-relaxed"
-              />
-              <p className="text-[10px] text-[var(--text-secondary)]">Kalimat ciri khas ikonik member saat menyapa audiens dan fans.</p>
-            </div>
-
-            {/* Biodata & Social Card */}
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
-              <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
-                Biodata & Media Sosial
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Tanggal Lahir</label>
-                  <input
-                    type="text"
-                    value={formData.tanggal_lahir}
-                    onChange={(e) => setFormData({ ...formData, tanggal_lahir: e.target.value })}
-                    placeholder="e.g. 12 Oktober"
-                    className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Hobi</label>
-                  <input
-                    type="text"
-                    value={formData.hobi}
-                    onChange={(e) => setFormData({ ...formData, hobi: e.target.value })}
-                    placeholder="e.g. Menyeduh kopi, menyanyi"
-                    className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Instagram</label>
-                  <input
-                    type="text"
-                    value={formData.instagram}
-                    onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
-                    placeholder="e.g. @dea.kohisekai"
-                    className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
-                  />
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">Instagram</label>
+                    <input
+                      type="text"
+                      value={formData.instagram}
+                      onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
+                      placeholder="e.g. @dea.kohisekai"
+                      className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/60 text-xs focus:outline-none focus:border-[var(--primary)]"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* CMS Sorting & Status Settings */}
             <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
@@ -925,21 +888,23 @@ const MembersTab = ({ members = [], onRefresh }) => {
                 Pengaturan Tampilan & Status
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-                    Urutan Tampil
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.order_index}
-                    onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) || 0 })}
-                    className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:border-[var(--primary)] focus:outline-none"
-                  />
-                  <span className="text-[10px] text-[var(--text-secondary)] mt-1 block">Urutan kemunculan kartu member di halaman website</span>
-                </div>
+              <div className={`grid grid-cols-1 ${!isGroup ? 'sm:grid-cols-2' : ''} gap-5 items-center`}>
+                {!isGroup && (
+                  <div>
+                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
+                      Urutan Tampil
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.order_index}
+                      onChange={(e) => setFormData({ ...formData, order_index: parseInt(e.target.value) || 0 })}
+                      className="w-full px-4 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl focus:border-[var(--primary)] focus:outline-none"
+                    />
+                    <span className="text-[10px] text-[var(--text-secondary)] mt-1 block">Urutan kemunculan kartu member di halaman website</span>
+                  </div>
+                )}
 
-                <div className="flex items-center gap-3 pt-4">
+                <div className={`flex items-center gap-3 ${!isGroup ? 'pt-4' : ''}`}>
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, hadir: !formData.hadir })}
