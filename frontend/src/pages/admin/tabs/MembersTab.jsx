@@ -572,9 +572,170 @@ const MembersTab = ({ members = [], onRefresh }) => {
           </div>
         </div>
 
-        {/* Form Body - Nama & Jiko di atas, 2 Foto sejajar di bawahnya */}
+        {/* Form Body - 2 Foto di atas, Nama & Jiko di bawahnya */}
         <form onSubmit={handleSaveMember} className="space-y-6">
-          {/* Row 1: Identitas Panggung & Jikoshoukai */}
+          {/* Row 1: 2 Foto Sejajar di Atas */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Foto Profil Card */}
+            <div id="card-foto-profil" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
+              <div>
+                <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                  {isGroup ? 'Foto Banner Utama' : 'Foto Profil'}
+                </label>
+              </div>
+
+              <div
+                onDragOver={handleAvatarDragOver}
+                onDragEnter={handleAvatarDragEnter}
+                onDragLeave={handleAvatarDragLeave}
+                onDrop={handleAvatarDrop}
+                className={`flex flex-col sm:flex-row items-center gap-5 p-4 bg-[var(--background)] border-2 rounded-xl transition-all ${
+                  isDraggingAvatar
+                    ? 'border-dashed border-[var(--primary)] bg-[var(--primary)]/10 ring-2 ring-[var(--primary)]/20'
+                    : 'border-[var(--border)]'
+                }`}
+              >
+                <div
+                  className={`relative w-28 h-36 md:w-32 md:h-40 rounded-2xl overflow-hidden border-2 cursor-pointer group shadow-xl shrink-0 bg-black/50 transition-all ${
+                    isDraggingAvatar ? 'scale-105 border-[var(--primary)]' : 'border-[var(--border)]'
+                  }`}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Preview Avatar"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      onError={(e) => {
+                        e.target.onerror = null
+                        e.target.src = resolveMemberImage('', formData.member_id, formData.nama_panggung)
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--text-secondary)] p-2 text-center">
+                      <FaCamera className="text-3xl mb-1" />
+                      <span className="text-[10px]">Pilih Foto</span>
+                    </div>
+                  )}
+
+                  <div className={`absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5 ${isDraggingAvatar ? 'hidden' : ''}`}>
+                    <FaUpload /> Ganti
+                  </div>
+
+                  {isDraggingAvatar && (
+                    <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-[var(--primary)] text-xs font-bold gap-1 z-20 pointer-events-none">
+                      <FaUpload className="text-2xl animate-bounce" />
+                      <span>Lepas di Sini</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-center sm:text-left flex-1">
+                  <p className="text-xs text-[var(--text-secondary)] font-medium truncate">
+                    {avatarFile ? avatarFile.name : (isGroup ? 'Rasio 16:9' : 'Rasio 3:4')}
+                  </p>
+
+                  <input
+                    type="file"
+                    ref={avatarInputRef}
+                    onChange={handleAvatarChange}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--surface)] hover:bg-[var(--primary)]/15 border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold text-[var(--text-primary)] transition"
+                    >
+                      <FaUpload /> Unggah Foto
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Foto Cheki Card */}
+            <div id="card-foto-shop" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
+              <div>
+                <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
+                  Foto Cheki
+                </label>
+              </div>
+
+              <div
+                onDragOver={handleShopAvatarDragOver}
+                onDragEnter={handleShopAvatarDragEnter}
+                onDragLeave={handleShopAvatarDragLeave}
+                onDrop={handleShopAvatarDrop}
+                className={`flex flex-col sm:flex-row items-center gap-5 p-4 bg-[var(--background)] border-2 rounded-xl transition-all ${
+                  isDraggingShopAvatar
+                    ? 'border-dashed border-[var(--primary)] bg-[var(--primary)]/10 ring-2 ring-[var(--primary)]/20'
+                    : 'border-[var(--border)]'
+                }`}
+              >
+                <div
+                  className={`relative w-28 h-36 md:w-32 md:h-40 rounded-2xl overflow-hidden border-2 cursor-pointer group shadow-xl shrink-0 bg-black/50 transition-all ${
+                    isDraggingShopAvatar ? 'scale-105 border-[var(--primary)]' : 'border-[var(--border)]'
+                  }`}
+                  onClick={() => shopAvatarInputRef.current?.click()}
+                >
+                  {shopAvatarPreview ? (
+                    <img
+                      src={shopAvatarPreview}
+                      alt="Preview Foto Cheki"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      onError={(e) => {
+                        e.target.onerror = null
+                        e.target.src = resolveMemberShopImage('', formData.member_id, formData.nama_panggung)
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--text-secondary)] p-2 text-center">
+                      <FaCamera className="text-3xl mb-1 text-[var(--primary)]/60" />
+                      <span className="text-[10px]">Pilih Foto</span>
+                    </div>
+                  )}
+
+                  <div className={`absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5 text-center p-2 ${isDraggingShopAvatar ? 'hidden' : ''}`}>
+                    <FaUpload /> Ganti
+                  </div>
+
+                  {isDraggingShopAvatar && (
+                    <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-[var(--primary)] text-xs font-bold gap-1 z-20 pointer-events-none">
+                      <FaUpload className="text-2xl animate-bounce" />
+                      <span>Lepas di Sini</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-center sm:text-left flex-1">
+                  <p className="text-xs text-[var(--text-secondary)] font-medium truncate">
+                    {shopAvatarFile ? shopAvatarFile.name : 'Rasio 3:4'}
+                  </p>
+
+                  <input
+                    type="file"
+                    ref={shopAvatarInputRef}
+                    onChange={handleShopAvatarChange}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => shopAvatarInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--surface)] hover:bg-[var(--primary)]/15 border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold text-[var(--primary-text)] transition"
+                    >
+                      <FaUpload /> Unggah Foto
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: Identitas Panggung & Jikoshoukai di Bawah Foto */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
@@ -622,217 +783,6 @@ const MembersTab = ({ members = [], onRefresh }) => {
                 />
               </div>
               <p className="text-[10px] text-[var(--text-secondary)]">Kalimat ciri khas ikonik member saat menyapa audiens dan fans.</p>
-            </div>
-          </div>
-
-          {/* Row 2: 2 Foto Sejajar di Bawah Nama & Jiko */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Foto Utama Card */}
-            <div id="card-foto-profil" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
-              <div>
-                <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                  Foto {isGroup ? 'Banner / Cover Utama' : 'Profil Member'}
-                </label>
-              </div>
-
-              <div
-                onDragOver={handleAvatarDragOver}
-                onDragEnter={handleAvatarDragEnter}
-                onDragLeave={handleAvatarDragLeave}
-                onDrop={handleAvatarDrop}
-                className={`flex flex-col sm:flex-row items-center gap-5 p-4 bg-[var(--background)] border-2 rounded-xl transition-all ${
-                  isDraggingAvatar 
-                    ? 'border-dashed border-[var(--primary)] bg-[var(--primary)]/10 ring-2 ring-[var(--primary)]/20' 
-                    : 'border-[var(--border)]'
-                }`}
-              >
-                <div
-                  className={`relative w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border-2 cursor-pointer group shadow-xl shrink-0 bg-black/50 transition-all ${
-                    isDraggingAvatar ? 'scale-105 border-[var(--primary)]' : ''
-                  }`}
-                  style={{ borderColor: isDraggingAvatar ? undefined : formData.color }}
-                  onClick={() => avatarInputRef.current?.click()}
-                >
-                  {avatarPreview ? (
-                    <img
-                      src={avatarPreview}
-                      alt="Preview Avatar"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      onError={(e) => {
-                        e.target.onerror = null
-                        e.target.src = resolveMemberImage('', formData.member_id, formData.nama_panggung)
-                      }}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--text-secondary)] p-2 text-center">
-                      <FaCamera className="text-3xl mb-1" />
-                      <span className="text-[10px]">Pilih Foto</span>
-                    </div>
-                  )}
-
-                  {/* Normal hover overlay */}
-                  <div className={`absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[var(--text-primary)] text-xs font-semibold gap-1.5 ${isDraggingAvatar ? 'hidden' : ''}`}>
-                    <FaUpload /> Ganti Foto
-                  </div>
-
-                  {/* Dragging active overlay */}
-                  {isDraggingAvatar && (
-                    <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-[var(--primary)] text-xs font-bold gap-1 z-20 pointer-events-none">
-                      <FaUpload className="text-2xl animate-bounce" />
-                      <span>Lepas di Sini</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2 text-center sm:text-left flex-1">
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <p className="text-xs text-[var(--text-secondary)] font-medium">
-                      {avatarFile ? avatarFile.name : (formData.image_url ? 'Foto profil aktif' : 'Belum ada foto yang dipilih')}
-                    </p>
-                    {isDraggingAvatar && (
-                      <span className="px-2 py-0.5 rounded bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary)] text-[10px] font-bold animate-pulse">
-                        Lepas untuk Unggah
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Manual Responsive Desktop / Mobile Hint */}
-                  <p className="hidden md:block text-[11px] text-[var(--text-secondary)]">
-                    {isGroup 
-                      ? 'Drag & drop foto banner ke kotak ini atau klik untuk memilih file. Format JPG, PNG, WEBP (16:9, 1200×675 px).' 
-                      : 'Drag & drop foto ke kotak ini atau klik untuk memilih file. Format JPG, PNG, WEBP (1:1, 800×800 px).'}
-                  </p>
-                  <p className="md:hidden text-[11px] text-[var(--text-secondary)]">
-                    {isGroup 
-                      ? 'Ketuk untuk memilih banner grup (16:9, 1200×675 px).' 
-                      : 'Ketuk untuk memilih foto profil idol (1:1, 800×800 px).'}
-                  </p>
-
-                  <input
-                    type="file"
-                    ref={avatarInputRef}
-                    onChange={handleAvatarChange}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => avatarInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--border)] hover:bg-[var(--primary)]/15 border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] transition"
-                    >
-                      <FaUpload /> Unggah Foto Baru
-                    </button>
-                    <span className="hidden md:inline-block text-[10px] text-[var(--text-secondary)]">
-                      atau seret foto langsung ke area ini
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Foto Pajangan Shop (Tiket Cheki) Card */}
-            <div id="card-foto-shop" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
-              <div>
-                <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
-                  Foto Pajangan Shop (Tiket Cheki)
-                </label>
-              </div>
-
-              <div
-                onDragOver={handleShopAvatarDragOver}
-                onDragEnter={handleShopAvatarDragEnter}
-                onDragLeave={handleShopAvatarDragLeave}
-                onDrop={handleShopAvatarDrop}
-                className={`flex flex-col sm:flex-row items-center gap-5 p-4 bg-[var(--background)] border-2 rounded-xl transition-all ${
-                  isDraggingShopAvatar 
-                    ? 'border-dashed border-[var(--primary)] bg-[var(--primary)]/10 ring-2 ring-[var(--primary)]/20' 
-                    : 'border-[var(--border)]'
-                }`}
-              >
-                <div
-                  className={`relative w-28 h-36 md:w-32 md:h-40 rounded-2xl overflow-hidden border-2 cursor-pointer group shadow-xl shrink-0 bg-black/50 transition-all ${
-                    isDraggingShopAvatar ? 'scale-105 border-[var(--primary)]' : ''
-                  }`}
-                  style={{ borderColor: isDraggingShopAvatar ? undefined : (formData.color || 'var(--border)') }}
-                  onClick={() => shopAvatarInputRef.current?.click()}
-                >
-                  {shopAvatarPreview ? (
-                    <img
-                      src={shopAvatarPreview}
-                      alt="Preview Foto Shop"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      onError={(e) => {
-                        e.target.onerror = null
-                        e.target.src = resolveMemberShopImage('', formData.member_id, formData.nama_panggung)
-                      }}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-[var(--text-secondary)] p-2 text-center">
-                      <FaCamera className="text-3xl mb-1 text-[var(--primary)]/60" />
-                      <span className="text-[10px]">Pilih Foto Shop</span>
-                    </div>
-                  )}
-
-                  {/* Normal hover overlay */}
-                  <div className={`absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[var(--text-primary)] text-xs font-semibold gap-1.5 text-center p-2 ${isDraggingShopAvatar ? 'hidden' : ''}`}>
-                    <FaUpload /> Ganti Foto Shop
-                  </div>
-
-                  {/* Dragging active overlay */}
-                  {isDraggingShopAvatar && (
-                    <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-[var(--primary)] text-xs font-bold gap-1 z-20 pointer-events-none">
-                      <FaUpload className="text-2xl animate-bounce" />
-                      <span>Lepas di Sini</span>
-                    </div>
-                  )}
-
-                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/80 text-[var(--primary)] rounded text-[9px] font-bold">
-                    Tiket Cheki
-                  </span>
-                </div>
-
-                <div className="space-y-2 text-center sm:text-left flex-1">
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <p className="text-xs text-[var(--text-secondary)] font-medium">
-                      {shopAvatarFile ? shopAvatarFile.name : (formData.shop_image_url ? 'Foto tiket shop aktif' : 'Belum ada foto khusus shop')}
-                    </p>
-                    {isDraggingShopAvatar && (
-                      <span className="px-2 py-0.5 rounded bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary)] text-[10px] font-bold animate-pulse">
-                        Lepas untuk Unggah
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Manual Responsive Desktop / Mobile Hint */}
-                  <p className="hidden md:block text-[11px] text-[var(--text-secondary)]">
-                    Foto idol vertikal untuk kartu <strong>Tiket Cheki 2-Shot</strong> di /shop. Drag & drop file ke sini atau klik tombol di bawah (rasio 3:4, 600×800 px).
-                  </p>
-                  <p className="md:hidden text-[11px] text-[var(--text-secondary)]">
-                    Foto idol vertikal untuk kartu Tiket Cheki di /shop (3:4, 600×800 px).
-                  </p>
-
-                  <input
-                    type="file"
-                    ref={shopAvatarInputRef}
-                    onChange={handleShopAvatarChange}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => shopAvatarInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] hover:bg-[var(--primary)]/15 border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold text-[var(--primary-text)] transition"
-                    >
-                      <FaUpload /> Unggah Foto Shop Baru
-                    </button>
-                    <span className="hidden md:inline-block text-[10px] text-[var(--text-secondary)]">
-                      atau seret foto langsung ke area ini
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
