@@ -128,7 +128,9 @@ const AdminPage = () => {
   const [hargaPerMember, setHargaPerMember] = useState('40000')
   const [hargaGrup, setHargaGrup] = useState('70000')
   const [hargaOtsPerMember, setHargaOtsPerMember] = useState('40000')
+  const [hargaOtsNonMember, setHargaOtsNonMember] = useState('40000')
   const [hargaOtsGrup, setHargaOtsGrup] = useState('80000')
+  const [hargaOtsGrupNonMember, setHargaOtsGrupNonMember] = useState('80000')
   const [paymentBank, setPaymentBank] = useState('BCA')
   const [paymentRekening, setPaymentRekening] = useState('0902683273')
   const [paymentAtasNama, setPaymentAtasNama] = useState('Natasya Angelina Putri')
@@ -151,6 +153,7 @@ const AdminPage = () => {
   const [chekiGrupEnabled, setChekiGrupEnabled] = useState(false)
   const [hargaChekiGrupPo, setHargaChekiGrupPo] = useState('150000')
   const [hargaChekiGrupOts, setHargaChekiGrupOts] = useState('170000')
+  const [hargaChekiGrupOtsNonMember, setHargaChekiGrupOtsNonMember] = useState('170000')
 
   const [merch, setMerch] = useState([])
   const [merchOrders, setMerchOrders] = useState([])
@@ -424,7 +427,13 @@ const AdminPage = () => {
       if (configData.harga_cheki_per_member) setHargaPerMember(configData.harga_cheki_per_member)
       if (configData.harga_cheki_grup) setHargaGrup(configData.harga_cheki_grup)
       if (configData.harga_ots_per_member) setHargaOtsPerMember(configData.harga_ots_per_member)
+      if (configData.harga_ots_non_member || configData.harga_ots_per_member) {
+        setHargaOtsNonMember(configData.harga_ots_non_member || configData.harga_ots_per_member)
+      }
       if (configData.harga_ots_grup) setHargaOtsGrup(configData.harga_ots_grup)
+      if (configData.harga_ots_grup_non_member || configData.harga_ots_grup) {
+        setHargaOtsGrupNonMember(configData.harga_ots_grup_non_member || configData.harga_ots_grup)
+      }
       if (configData.payment_bank) setPaymentBank(configData.payment_bank)
       if (configData.payment_rekening) setPaymentRekening(configData.payment_rekening)
       if (configData.payment_atas_nama) setPaymentAtasNama(configData.payment_atas_nama)
@@ -445,6 +454,9 @@ const AdminPage = () => {
       setChekiGrupEnabled(configData.cheki_grup_enabled === 'true' || configData.cheki_grup_enabled === true)
       if (configData.harga_cheki_grup_po) setHargaChekiGrupPo(configData.harga_cheki_grup_po)
       if (configData.harga_cheki_grup_ots) setHargaChekiGrupOts(configData.harga_cheki_grup_ots)
+      if (configData.harga_cheki_grup_ots_non_member || configData.harga_cheki_grup_ots) {
+        setHargaChekiGrupOtsNonMember(configData.harga_cheki_grup_ots_non_member || configData.harga_cheki_grup_ots)
+      }
     } catch (error) {
       console.error(error)
     }
@@ -1081,9 +1093,13 @@ const AdminPage = () => {
           </nav>
         </div>
 
-        <button 
-          onClick={handleLogout} 
-          className="mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold text-[#991B1B] dark:text-[#F87171] bg-[#DC2626]/12 border border-[#DC2626]/40 hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+        <button
+          onClick={handleLogout}
+          className={`mt-8 w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold border active:scale-[0.98] transition-all duration-200 cursor-pointer ${
+            adminTheme === 'light'
+              ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626]'
+              : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-white hover:border-[#D65656]'
+          }`}
         >
           <FaSignOutAlt /> Logout
         </button>
@@ -1385,8 +1401,11 @@ const AdminPage = () => {
             members={members}
             merch={merch}
             hargaOtsPerMember={hargaOtsPerMember}
+            hargaOtsNonMember={hargaOtsNonMember}
             hargaOtsGrup={hargaOtsGrup}
+            hargaOtsGrupNonMember={hargaOtsGrupNonMember}
             hargaChekiGrupOts={hargaChekiGrupOts}
+            hargaChekiGrupOtsNonMember={hargaChekiGrupOtsNonMember}
             regularChekiEnabled={regularChekiEnabled}
             wideChekiEnabled={wideChekiEnabled}
             chekiGrupEnabled={chekiGrupEnabled}
@@ -1464,8 +1483,12 @@ const AdminPage = () => {
             setHargaGrup={setHargaGrup}
             hargaOtsPerMember={hargaOtsPerMember}
             setHargaOtsPerMember={setHargaOtsPerMember}
+            hargaOtsNonMember={hargaOtsNonMember}
+            setHargaOtsNonMember={setHargaOtsNonMember}
             hargaOtsGrup={hargaOtsGrup}
             setHargaOtsGrup={setHargaOtsGrup}
+            hargaOtsGrupNonMember={hargaOtsGrupNonMember}
+            setHargaOtsGrupNonMember={setHargaOtsGrupNonMember}
             paymentBank={paymentBank}
             setPaymentBank={setPaymentBank}
             paymentRekening={paymentRekening}
@@ -1503,6 +1526,8 @@ const AdminPage = () => {
             setHargaChekiGrupPo={setHargaChekiGrupPo}
             hargaChekiGrupOts={hargaChekiGrupOts}
             setHargaChekiGrupOts={setHargaChekiGrupOts}
+            hargaChekiGrupOtsNonMember={hargaChekiGrupOtsNonMember}
+            setHargaChekiGrupOtsNonMember={setHargaChekiGrupOtsNonMember}
           />
         )}
 
@@ -1539,8 +1564,11 @@ const AdminPage = () => {
           members={members}
           events={events}
           hargaOtsPerMember={hargaOtsPerMember}
+          hargaOtsNonMember={hargaOtsNonMember}
           hargaOtsGrup={hargaOtsGrup}
+          hargaOtsGrupNonMember={hargaOtsGrupNonMember}
           hargaChekiGrupOts={hargaChekiGrupOts}
+          hargaChekiGrupOtsNonMember={hargaChekiGrupOtsNonMember}
           regularChekiEnabled={regularChekiEnabled}
           wideChekiEnabled={wideChekiEnabled}
           chekiGrupEnabled={chekiGrupEnabled}
@@ -1699,7 +1727,11 @@ const AdminPage = () => {
               ))}
               <button
                 onClick={() => { setShowMoreDrawer(false); handleLogout() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-bold text-[#D65656] bg-[#D65656]/10 border border-[#D65656]/30 hover:bg-[#D65656] hover:text-white hover:border-[#D65656] active:scale-[0.98] transition-all cursor-pointer"
+                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-bold border active:scale-[0.98] transition-all cursor-pointer ${
+                  adminTheme === 'light'
+                    ? 'text-[#B91C1C] bg-[#DC2626]/15 border-[#DC2626]/50 hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626]'
+                    : 'text-[#F87171] bg-[#D65656]/15 border-[#D65656]/40 hover:bg-[#D65656] hover:text-white hover:border-[#D65656]'
+                }`}
               >
                 <FaSignOutAlt /> Logout
               </button>

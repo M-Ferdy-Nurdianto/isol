@@ -22,8 +22,11 @@ const EditOTSOrderModal = ({
   members = [],
   events = [],
   hargaOtsPerMember = 40000,
+  hargaOtsNonMember = 40000,
   hargaOtsGrup = 80000,
+  hargaOtsGrupNonMember = 80000,
   hargaChekiGrupOts = 170000,
+  hargaChekiGrupOtsNonMember = 170000,
   regularChekiEnabled = true,
   wideChekiEnabled = true,
   chekiGrupEnabled = false,
@@ -78,9 +81,10 @@ const EditOTSOrderModal = ({
   if (!isOpen || !order) return null
 
   const activeMembers = members.filter((m) => m.is_active !== false)
-  const priceRegular = Number(hargaOtsPerMember) || 40000
-  const priceWide = Number(hargaOtsGrup) || 80000
-  const priceGrup = Number(hargaChekiGrupOts) || 170000
+  const isMemberOrder = Boolean(order.user_id)
+  const priceRegular = Number(isMemberOrder ? hargaOtsPerMember : (hargaOtsNonMember || hargaOtsPerMember)) || 40000
+  const priceWide = Number(isMemberOrder ? hargaOtsGrup : (hargaOtsGrupNonMember || hargaOtsGrup)) || 80000
+  const priceGrup = Number(isMemberOrder ? hargaChekiGrupOts : (hargaChekiGrupOtsNonMember || hargaChekiGrupOts)) || 170000
 
   const addChekiItem = (member, type) => {
     const isGrup = type === 'grup'

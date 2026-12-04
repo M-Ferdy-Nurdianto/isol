@@ -30,8 +30,11 @@ const OTSOrderInlineForm = ({
   onSuccess,
   onCartChange,
   hargaOtsPerMember = 25000,
+  hargaOtsNonMember = 25000,
   hargaOtsGrup = 30000,
+  hargaOtsGrupNonMember = 30000,
   hargaChekiGrupOts = 0,
+  hargaChekiGrupOtsNonMember = 0,
   mode = 'admin', // 'admin' | 'user'
   regularChekiEnabled = true,
   wideChekiEnabled = false,
@@ -162,14 +165,46 @@ const OTSOrderInlineForm = ({
     }
   }, [formData.items.length, onCartChange])
 
+  const isMemberBuyer = mode === 'user' ? Boolean(fanUser?.id) : Boolean(selectedFan?.id || formData.user_id)
   const selectedEvent = events.find(e => e.id === formData.event_id)
   const effectiveOtsRegularPrice = (() => {
     if (selectedEvent && (selectedEvent.is_special || selectedEvent.type === 'special')) {
       const sp = Number(selectedEvent.harga_cheki_ots) || Number(selectedEvent.harga_cheki_po)
       if (sp > 0) return sp
     }
-    return parseInt(hargaOtsPerMember, 10)
+    const base = isMemberBuyer ? hargaOtsPerMember : (hargaOtsNonMember || hargaOtsPerMember)
+    return parseInt(base, 10)
   })()
+  const effectiveOtsWidePrice = parseInt(
+    isMemberBuyer ? hargaOtsGrup : (hargaOtsGrupNonMember || hargaOtsGrup),
+    10
+  )
+  const effectiveOtsGrupPrice = parseInt(
+    isMemberBuyer ? hargaChekiGrupOts : (hargaChekiGrupOtsNonMember || hargaChekiGrupOts),
+    10
+  )
+
+  // Sinkronkan harga item cheki di keranjang jika status Member/Non-Member atau event berubah
+  useEffect(() => {
+    setFormData(prev => {
+      if (!prev.items || prev.items.length === 0) return prev
+      let changed = false
+      const updated = prev.items.map(itm => {
+        const t = itm.cheki_type || 'regular'
+        if (t === 'merch') return itm
+        const targetPrice =
+          t === 'grup' ? effectiveOtsGrupPrice
+          : t === 'wide' ? effectiveOtsWidePrice
+          : effectiveOtsRegularPrice
+        if (itm.price !== targetPrice) {
+          changed = true
+          return { ...itm, price: targetPrice }
+        }
+        return itm
+      })
+      return changed ? { ...prev, items: updated } : prev
+    })
+  }, [effectiveOtsRegularPrice, effectiveOtsWidePrice, effectiveOtsGrupPrice])
 
   const isGroupMember = (m) => {
     if (!m) return false
@@ -203,10 +238,10 @@ const OTSOrderInlineForm = ({
       price = effectiveOtsRegularPrice
       displayName = `Regular Cheki ${formatMemberName(member.nama_panggung)}`
     } else if (chekiType === 'wide') {
-      price = parseInt(hargaOtsGrup, 10)
+      price = effectiveOtsWidePrice
       displayName = `Wide Cheki ${formatMemberName(member.nama_panggung)}`
     } else if (chekiType === 'grup') {
-      price = parseInt(hargaChekiGrupOts, 10)
+      price = effectiveOtsGrupPrice
       displayName = 'Cheki Grup (Semua Member)'
     }
 
@@ -370,16 +405,19 @@ const OTSOrderInlineForm = ({
           <FaUsers className="text-[var(--primary)]" /> Lineup member hadir ({individualMembers.length})
         </h4>
         <div className="flex items-center gap-2 text-[10px] text-[var(--text-secondary)] font-mono flex-wrap justify-end">
+          <span className={`px-2 py-0.5 rounded font-sans font-bold border ${isMemberBuyer ? 'bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/30' : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)]'}`}>
+            {isMemberBuyer ? 'Tarif Member' : 'Tarif Non-Member'}
+          </span>
           {regularChekiEnabled && <span>Regular: Rp {effectiveOtsRegularPrice.toLocaleString('id-ID')}</span>}
           {regularChekiEnabled && wideChekiEnabled && <span className="opacity-40">·</span>}
-          {wideChekiEnabled && <span>Wide: Rp {parseInt(hargaOtsGrup, 10).toLocaleString('id-ID')}</span>}
+          {wideChekiEnabled && <span>Wide: Rp {effectiveOtsWidePrice.toLocaleString('id-ID')}</span>}
         </div>
       </div>
 
       <div className="space-y-3">
         {/* ═══ CHEKI GRUP (SEMUA MEMBER) — hanya jika enabled ═══════ */}
         {chekiGrupEnabled && (() => {
-          const grupPrice = parseInt(hargaChekiGrupOts, 10)
+          const grupPrice = effectiveOtsGrupPrice
           const selectedItem = formData.items.find(i => i.member_id === 'grup' && (i.cheki_type || 'grup') === 'grup')
           const selectedCount = selectedItem ? selectedItem.quantity : 0
 
@@ -451,7 +489,7 @@ const OTSOrderInlineForm = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {individualMembers.map((member) => {
                 const regularPrice = effectiveOtsRegularPrice
-                const widePrice = parseInt(hargaOtsGrup, 10)
+                const widePrice = effectiveOtsWidePrice
                 const selectedRegular = formData.items.find(i => i.member_id === member.id && (i.cheki_type || 'regular') === 'regular')
                 const selectedWide = formData.items.find(i => i.member_id === member.id && (i.cheki_type || 'wide') === 'wide')
                 const countRegular = selectedRegular ? selectedRegular.quantity : 0
@@ -641,13 +679,13 @@ const OTSOrderInlineForm = ({
 
     if (selectedFan) {
       return (
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-emerald-500/10 border border-emerald-500/50 rounded-xl">
+        <div className="flex items-center gap-2.5 px-3.5 py-3 bg-emerald-500/15 border-2 border-emerald-500 rounded-xl shadow-sm">
           {renderFanAvatar(selectedFan, 'w-9 h-9', 'text-xs')}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <p className="text-xs font-bold text-[var(--text-primary)] truncate">{selectedFan.nama}</p>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded-md shrink-0">
-                <FaCheckCircle className="text-[9px]" /> Terhubung
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="text-xs font-black text-[var(--text-primary)] truncate">{selectedFan.nama}</p>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-emerald-600 px-2 py-0.5 rounded-md shrink-0">
+                <FaCheckCircle className="text-[9px]" /> Member Terhubung
               </span>
             </div>
             <p className="text-[10px] text-[var(--text-secondary)] truncate mt-0.5">
@@ -667,59 +705,84 @@ const OTSOrderInlineForm = ({
     }
 
     return (
-      <div className="space-y-1.5">
-        <div className="relative" data-fan-search="true">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none">
-            {fanSearchLoading ? (
-              <span className="w-3 h-3 border border-[var(--primary)] border-t-transparent rounded-full animate-spin block" />
-            ) : (
-              <FaSearch className="text-xs" />
+      <div className="space-y-2.5">
+        {/* ── MEMBER (Akun Terdaftar) — Menonjol di Light & Dark Mode ── */}
+        <div className="p-3 rounded-xl bg-[var(--primary)]/12 border-2 border-[var(--primary)]/70 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-[var(--primary)]">
+              <FaUserCheck className="text-sm shrink-0" />
+              Member (Akun Terdaftar)
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-[var(--primary)] text-white text-[10px] font-bold shrink-0">
+              Tarif Member
+            </span>
+          </div>
+
+          <div className="relative" data-fan-search="true">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--primary)] pointer-events-none">
+              {fanSearchLoading ? (
+                <span className="w-3.5 h-3.5 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin block" />
+              ) : (
+                <FaSearch className="text-xs" />
+              )}
+            </span>
+            <input
+              type="text"
+              placeholder="Cari akun fan (nama / Fan ID)..."
+              value={fanSearchQuery}
+              onChange={(e) => handleFanSearch(e.target.value)}
+              onFocus={() => fanSearchResults.length > 0 && setShowFanDropdown(true)}
+              className="w-full pl-8 pr-3 py-2.5 bg-[var(--surface)] border border-[var(--primary)]/50 text-[var(--text-primary)] text-xs font-semibold rounded-xl placeholder-[var(--text-secondary)]/60 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25 focus:outline-none transition"
+            />
+            {showFanDropdown && fanSearchResults.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--surface)] border-2 border-[var(--primary)]/50 rounded-xl shadow-xl z-50 overflow-hidden max-h-52 overflow-y-auto">
+                {fanSearchResults.map((fan) => (
+                  <button
+                    key={fan.id}
+                    type="button"
+                    onClick={() => handleSelectFan(fan)}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--primary)]/15 active:bg-[var(--primary)]/25 transition text-left border-b border-[var(--border)] last:border-0"
+                  >
+                    {renderFanAvatar(fan, 'w-7 h-7', 'text-[10px]')}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-[var(--text-primary)] truncate">{fan.nama}</p>
+                      <p className="text-[10px] text-[var(--text-secondary)] truncate">
+                        Fan #{fan.fan_code}{fan.whatsapp ? ` · ${fan.whatsapp}` : ''}
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-white bg-[var(--primary)] px-2.5 py-1 rounded-lg font-bold shrink-0">Pilih</span>
+                  </button>
+                ))}
+              </div>
             )}
-          </span>
+            {showFanDropdown && !fanSearchLoading && fanSearchQuery.length >= 2 && fanSearchResults.length === 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl z-50 px-3 py-2.5 text-xs text-[var(--text-secondary)]">
+                Akun tidak ditemukan.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── NON-MEMBER / GUEST (Tamu Tanpa Akun) ── */}
+        <div className="p-3 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-secondary)]">
+              <FaUser className="text-[10px] shrink-0" />
+              Non-Member / Tamu (Tanpa Akun)
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] text-[10px] font-semibold shrink-0">
+              Tarif Non-Member
+            </span>
+          </div>
           <input
             type="text"
-            placeholder="Cari akun fan (nama/Fan ID)..."
-            value={fanSearchQuery}
-            onChange={(e) => handleFanSearch(e.target.value)}
-            onFocus={() => fanSearchResults.length > 0 && setShowFanDropdown(true)}
-            className="w-full pl-8 pr-3 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl placeholder-[var(--text-secondary)]/50 focus:border-[var(--primary)] focus:outline-none transition"
+            placeholder="Ketik nama langsung (Contoh: Kiki)"
+            value={formData.nama_lengkap}
+            onChange={(e) => setFormData({ ...formData, nama_lengkap: e.target.value })}
+            className="w-full px-3.5 py-2 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl placeholder-[var(--text-secondary)]/50 focus:border-[var(--text-secondary)] focus:outline-none transition"
+            required
           />
-          {showFanDropdown && fanSearchResults.length > 0 && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl z-50 overflow-hidden max-h-52 overflow-y-auto">
-              {fanSearchResults.map((fan) => (
-                <button
-                  key={fan.id}
-                  type="button"
-                  onClick={() => handleSelectFan(fan)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--primary)]/10 active:bg-[var(--primary)]/20 transition text-left border-b border-[var(--border)] last:border-0"
-                >
-                  {renderFanAvatar(fan, 'w-7 h-7', 'text-[10px]')}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-[var(--text-primary)] truncate">{fan.nama}</p>
-                    <p className="text-[10px] text-[var(--text-secondary)] truncate">
-                      Fan #{fan.fan_code}{fan.whatsapp ? ` · ${fan.whatsapp}` : ''}
-                    </p>
-                  </div>
-                  <span className="text-[10px] text-[var(--primary)] bg-[var(--primary)]/15 border border-[var(--primary)]/30 px-2.5 py-1 rounded-lg font-bold shrink-0">Pilih</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {showFanDropdown && !fanSearchLoading && fanSearchQuery.length >= 2 && fanSearchResults.length === 0 && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-xl z-50 px-3 py-2.5 text-xs text-[var(--text-secondary)]">
-              Akun tidak ditemukan.
-            </div>
-          )}
         </div>
-        <p className="text-[10px] text-[var(--text-secondary)] px-0.5">Atau ketik nama langsung jika fan belum punya akun:</p>
-        <input
-          type="text"
-          placeholder="Contoh: Kiki"
-          value={formData.nama_lengkap}
-          onChange={(e) => setFormData({ ...formData, nama_lengkap: e.target.value })}
-          className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] text-sm rounded-xl placeholder-[var(--text-secondary)]/50 focus:border-[var(--primary)] focus:outline-none transition"
-          required
-        />
       </div>
     )
   }
@@ -868,32 +931,21 @@ const OTSOrderInlineForm = ({
           <div className="lg:col-span-7 flex flex-col justify-between">
             <ItemsCatalog />
 
-            {/* Desktop: Total Tagihan & Tombol Konfirmasi di kolom kanan agar layout seimbang dan tidak kosong */}
+            {/* Desktop: Total & Simpan */}
             <div className="mt-4 bg-[var(--surface)] border border-[var(--border)] p-4 rounded-xl shadow-lg flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] text-lg shrink-0">
-                  <FaMoneyBillWave />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">Total Tagihan</span>
-                    <span className="px-2 py-0.5 rounded-md bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-black border border-[var(--primary)]/30">
-                      {totalQty} Item
-                    </span>
-                  </div>
-                  <div className="text-xl font-black text-[var(--primary)] tracking-tight">
-                    Rp {totalPrice.toLocaleString('id-ID')}
-                  </div>
+              <div>
+                <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block">Total</span>
+                <div className="text-xl font-black text-[var(--primary)] tracking-tight">
+                  Rp {totalPrice.toLocaleString('id-ID')}
                 </div>
               </div>
 
               <button
                 type="submit"
                 disabled={submitting || formData.items.length === 0}
-                className="px-6 py-3.5 bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] rounded-xl text-xs font-black transition shadow-[0_2px_10px_rgba(232,148,74,0.25)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-95 shrink-0"
+                className="px-6 py-3 bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-white rounded-xl text-xs font-black transition shadow-[0_2px_10px_rgba(232,148,74,0.25)] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 shrink-0"
               >
-                <FaCheckCircle className="text-sm" />
-                {submitting ? 'Menyimpan...' : (mode === 'user' ? 'Ajukan Pesanan OTS' : 'Simpan Order OTS')}
+                {submitting ? 'Menyimpan...' : 'Simpan'}
               </button>
             </div>
           </div>

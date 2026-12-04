@@ -86,8 +86,11 @@ const OrdersTab = ({
   members = [],
   merch = [],
   hargaOtsPerMember = 25000,
+  hargaOtsNonMember = 25000,
   hargaOtsGrup = 30000,
+  hargaOtsGrupNonMember = 30000,
   hargaChekiGrupOts = 0,
+  hargaChekiGrupOtsNonMember = 0,
   regularChekiEnabled = true,
   wideChekiEnabled = false,
   chekiGrupEnabled = false,
@@ -354,8 +357,11 @@ const OrdersTab = ({
             if (onOtsCartActiveChange) onOtsCartActiveChange(count > 0)
           }}
           hargaOtsPerMember={hargaOtsPerMember}
+          hargaOtsNonMember={hargaOtsNonMember}
           hargaOtsGrup={hargaOtsGrup}
+          hargaOtsGrupNonMember={hargaOtsGrupNonMember}
           hargaChekiGrupOts={hargaChekiGrupOts}
+          hargaChekiGrupOtsNonMember={hargaChekiGrupOtsNonMember}
           regularChekiEnabled={regularChekiEnabled}
           wideChekiEnabled={wideChekiEnabled}
           chekiGrupEnabled={chekiGrupEnabled}

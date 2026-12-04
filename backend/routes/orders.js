@@ -291,15 +291,20 @@ router.post('/ots', authMiddleware, async (req, res) => {
       .select('key, value')
       .in('key', [
         'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
-        'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots'
+        'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots',
+        'harga_ots_non_member', 'harga_ots_grup_non_member', 'harga_cheki_grup_ots_non_member'
       ])
     const cfgMap = new Map((configs || []).map(c => [c.key, c.value]))
+    const isMemberOts         = Boolean(user_id)
     const regularChekiEnabled = cfgMap.get('regular_cheki_enabled') !== 'false'
     const wideChekiEnabled    = cfgMap.get('wide_cheki_enabled')    !== 'false'
     const chekiGrupEnabled    = cfgMap.get('cheki_grup_enabled')    === 'true'
-    const hargaOtsRegular     = Number(cfgMap.get('harga_ots_per_member')) || 40000
-    const hargaOtsWide        = Number(cfgMap.get('harga_ots_grup'))        || 80000
-    const hargaOtsChekiGrup   = Number(cfgMap.get('harga_cheki_grup_ots')) || 170000
+    const memberOtsRegular    = Number(cfgMap.get('harga_ots_per_member')) || 40000
+    const memberOtsWide       = Number(cfgMap.get('harga_ots_grup'))       || 80000
+    const memberOtsGrup       = Number(cfgMap.get('harga_cheki_grup_ots')) || 170000
+    const hargaOtsRegular     = isMemberOts ? memberOtsRegular : (Number(cfgMap.get('harga_ots_non_member')) || memberOtsRegular)
+    const hargaOtsWide        = isMemberOts ? memberOtsWide    : (Number(cfgMap.get('harga_ots_grup_non_member')) || memberOtsWide)
+    const hargaOtsChekiGrup   = isMemberOts ? memberOtsGrup    : (Number(cfgMap.get('harga_cheki_grup_ots_non_member')) || memberOtsGrup)
 
     // ── 2. Validasi event ─────────────────────────────────────────────
     if (!event_id) {
@@ -647,7 +652,7 @@ router.put('/:id/ots', authMiddleware, async (req, res) => {
 
     const { data: existingOrder, error: findErr } = await supabase
       .from('orders')
-      .select('id, is_ots, event_id')
+      .select('id, is_ots, event_id, user_id')
       .eq('id', id)
       .maybeSingle()
 
@@ -669,12 +674,19 @@ router.put('/:id/ots', authMiddleware, async (req, res) => {
     const { data: configs } = await supabase
       .from('config')
       .select('key, value')
-      .in('key', ['harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots'])
+      .in('key', [
+        'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots',
+        'harga_ots_non_member', 'harga_ots_grup_non_member', 'harga_cheki_grup_ots_non_member'
+      ])
 
     const cfgMap = new Map((configs || []).map(c => [c.key, c.value]))
-    const hargaOtsRegular = Number(cfgMap.get('harga_ots_per_member')) || 40000
-    const hargaOtsWide = Number(cfgMap.get('harga_ots_grup')) || 80000
-    const hargaOtsChekiGrup = Number(cfgMap.get('harga_cheki_grup_ots')) || 170000
+    const isMemberOts = Boolean(existingOrder.user_id)
+    const memberOtsRegular = Number(cfgMap.get('harga_ots_per_member')) || 40000
+    const memberOtsWide = Number(cfgMap.get('harga_ots_grup')) || 80000
+    const memberOtsGrup = Number(cfgMap.get('harga_cheki_grup_ots')) || 170000
+    const hargaOtsRegular = isMemberOts ? memberOtsRegular : (Number(cfgMap.get('harga_ots_non_member')) || memberOtsRegular)
+    const hargaOtsWide = isMemberOts ? memberOtsWide : (Number(cfgMap.get('harga_ots_grup_non_member')) || memberOtsWide)
+    const hargaOtsChekiGrup = isMemberOts ? memberOtsGrup : (Number(cfgMap.get('harga_cheki_grup_ots_non_member')) || memberOtsGrup)
 
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     let total_harga = 0
