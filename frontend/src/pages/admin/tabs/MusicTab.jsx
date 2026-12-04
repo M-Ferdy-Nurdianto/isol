@@ -126,7 +126,7 @@ const MusicTab = () => {
 
     try {
       const payload = newArray.map((item, idx) => ({ id: item.id, order: idx }))
-      await api.patch('/music/bulk/reorder', { items: payload })
+      await api.patch('/music/bulk/reorder', { items: payload }, { skipGlobalLoading: true })
     } catch (error) {
       showToast.error('Gagal menyimpan urutan baru')
       fetchMusic()
