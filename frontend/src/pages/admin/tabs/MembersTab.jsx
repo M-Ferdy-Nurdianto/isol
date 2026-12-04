@@ -630,9 +630,15 @@ const MembersTab = ({ members = [], onRefresh }) => {
                   )}
                 </div>
 
-                <div className="space-y-3 text-center sm:text-left flex-1">
-                  <p className="text-xs text-[var(--text-secondary)] font-medium truncate">
-                    {avatarFile ? avatarFile.name : (isGroup ? 'Rasio 16:9' : 'Rasio 3:4')}
+                <div className="space-y-2 text-center sm:text-left flex-1">
+                  <p className="text-xs text-[var(--text-primary)] font-bold truncate">
+                    {avatarFile ? avatarFile.name : (isGroup ? 'Masukkan foto banner (16:9)' : 'Masukkan foto 3:4')}
+                  </p>
+                  <p className="hidden md:block text-[11px] text-[var(--text-secondary)]">
+                    Pilih file atau seret & drop foto langsung ke area ini.
+                  </p>
+                  <p className="md:hidden text-[11px] text-[var(--text-secondary)]">
+                    Ketuk untuk memilih file foto.
                   </p>
 
                   <input
@@ -709,9 +715,15 @@ const MembersTab = ({ members = [], onRefresh }) => {
                   )}
                 </div>
 
-                <div className="space-y-3 text-center sm:text-left flex-1">
-                  <p className="text-xs text-[var(--text-secondary)] font-medium truncate">
-                    {shopAvatarFile ? shopAvatarFile.name : 'Rasio 3:4'}
+                <div className="space-y-2 text-center sm:text-left flex-1">
+                  <p className="text-xs text-[var(--text-primary)] font-bold truncate">
+                    {shopAvatarFile ? shopAvatarFile.name : 'Masukkan foto 3:4'}
+                  </p>
+                  <p className="hidden md:block text-[11px] text-[var(--text-secondary)]">
+                    Pilih file atau seret & drop foto langsung ke area ini.
+                  </p>
+                  <p className="md:hidden text-[11px] text-[var(--text-secondary)]">
+                    Ketuk untuk memilih file foto.
                   </p>
 
                   <input
