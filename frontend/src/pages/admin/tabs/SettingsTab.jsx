@@ -168,25 +168,22 @@ const SettingsTab = ({
 
           <div className={`grid grid-cols-1 md:grid-cols-3 gap-5 ${dimIf(!regularChekiEnabled)}`}>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO — Priority Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO - Regular</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaPerMember)} onChange={handleNumInput(setHargaPerMember)} disabled={!regularChekiEnabled} className={`${inputCls} pl-11`} placeholder="40.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">Pre-Order akun terdaftar · 1x 2-Shot per member</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS — Regular Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS - Regular</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaOtsPerMember)} onChange={handleNumInput(setHargaOtsPerMember)} disabled={!regularChekiEnabled} className={`${inputCls} pl-11`} placeholder="40.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot akun terdaftar · 1x 2-Shot per member</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS — Tamu</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS - Regular</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaOtsNonMember)} onChange={handleNumInput(setHargaOtsNonMember)} disabled={!regularChekiEnabled} className={`${inputCls} pl-11`} placeholder="40.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot tanpa akun · 1x 2-Shot per member</p>
             </div>
           </div>
         </div>
@@ -202,25 +199,22 @@ const SettingsTab = ({
 
           <div className={`grid grid-cols-1 md:grid-cols-3 gap-5 ${dimIf(!wideChekiEnabled)}`}>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO — VIP Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO - Wide</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaGrup)} onChange={handleNumInput(setHargaGrup)} disabled={!wideChekiEnabled} className={`${inputCls} pl-11`} placeholder="70.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">Pre-Order akun terdaftar · 1x Wide Cheki</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS — VIP Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS - Wide</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaOtsGrup)} onChange={handleNumInput(setHargaOtsGrup)} disabled={!wideChekiEnabled} className={`${inputCls} pl-11`} placeholder="80.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot akun terdaftar · 1x Wide Cheki</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS — Tamu</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS - Wide</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaOtsGrupNonMember)} onChange={handleNumInput(setHargaOtsGrupNonMember)} disabled={!wideChekiEnabled} className={`${inputCls} pl-11`} placeholder="80.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot tanpa akun · 1x Wide Cheki</p>
             </div>
           </div>
         </div>
@@ -236,25 +230,22 @@ const SettingsTab = ({
 
           <div className={`grid grid-cols-1 md:grid-cols-3 gap-5 ${dimIf(!chekiGrupEnabled)}`}>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO — Exclusive Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member PO - Grup</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaChekiGrupPo)} onChange={handleNumInput(setHargaChekiGrupPo)} disabled={!chekiGrupEnabled} className={`${inputCls} pl-11`} placeholder="150.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">Pre-Order akun terdaftar · foto semua member</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS — Exclusive Line</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Member OTS - Grup</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaChekiGrupOts)} onChange={handleNumInput(setHargaChekiGrupOts)} disabled={!chekiGrupEnabled} className={`${inputCls} pl-11`} placeholder="170.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot akun terdaftar · foto semua member</p>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS — Tamu</label>
+              <label className="block text-xs text-[var(--text-secondary)] font-medium">Non-Member OTS - Grup</label>
               <div className="relative"><span className={rp}>Rp</span>
                 <input type="text" value={fmt(hargaChekiGrupOtsNonMember)} onChange={handleNumInput(setHargaChekiGrupOtsNonMember)} disabled={!chekiGrupEnabled} className={`${inputCls} pl-11`} placeholder="170.000" />
               </div>
-              <p className="text-[10px] text-[var(--text-secondary)]">On The Spot tanpa akun · foto semua member</p>
             </div>
           </div>
         </div>
