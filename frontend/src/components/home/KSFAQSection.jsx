@@ -157,31 +157,6 @@ const KSFAQSection = ({ faqs = [], config = {} }) => {
           <p className="text-text-secondary text-xs sm:text-sm mt-2 max-w-lg mx-auto leading-relaxed">
             {config?.description || 'Jawaban lengkap seputar tiket, sesi 2-Shot Cheki, official merchandise, hingga fanbase Kohi Sekai.'}
           </p>
-
-          {/* Filter Bar Kapsul Selaras Halaman Shop */}
-          <div className="mt-6 flex items-center justify-center">
-            <div className="p-1 rounded-2xl bg-surface border border-border inline-flex gap-1 overflow-x-auto no-scrollbar max-w-full shadow-md">
-              {filterOptions.map((opt) => {
-                const isActive = activeFilter === opt.id
-                const Icon = opt.Icon
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setActiveFilter(opt.id)}
-                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-                      isActive
-                        ? 'bg-primary text-white shadow-sm font-black'
-                        : 'text-text-secondary hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    {Icon && <Icon className="text-[10px] shrink-0" />}
-                    <span>{opt.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
         </motion.div>
 
         {/* ==================== FAQ ACCORDION LIST ==================== */}
