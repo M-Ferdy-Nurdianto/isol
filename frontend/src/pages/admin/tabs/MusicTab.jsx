@@ -68,9 +68,11 @@ const SortableMusicCard = ({ item, openForm, handleDelete }) => {
   )
 }
 
+let cachedMusicList = null
+
 const MusicTab = () => {
-  const [music, setMusic] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [music, setMusic] = useState(cachedMusicList || [])
+  const [loading, setLoading] = useState(!cachedMusicList)
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   
@@ -116,6 +118,7 @@ const MusicTab = () => {
       }
 
       newArray = [...spotifyList, ...youtubeList]
+      cachedMusicList = newArray
       return newArray
     })
 
@@ -137,19 +140,21 @@ const MusicTab = () => {
   const fileInputRef = useRef(null)
 
   useEffect(() => {
-    fetchMusic()
+    fetchMusic({ silent: Boolean(cachedMusicList) })
   }, [])
 
-  const fetchMusic = async () => {
+  const fetchMusic = async ({ silent = false } = {}) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const res = await api.get('/music?isAdmin=true')
-      setMusic(res.data.data || [])
+      const list = res.data.data || []
+      cachedMusicList = list
+      setMusic(list)
     } catch (error) {
       console.error(error)
-      showToast.error('Gagal mengambil data musik')
+      if (!silent) showToast.error('Gagal mengambil data musik')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 

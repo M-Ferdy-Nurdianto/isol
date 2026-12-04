@@ -274,9 +274,9 @@ const AdminPage = () => {
   useEffect(() => {
     localStorage.setItem('admin_active_tab', activeTab)
     if (activeTab === 'orders') {
-      fetchOrders()
+      fetchOrders({ silent: orders.length > 0 })
       if (orderSubTab === 'merch') {
-        fetchMerchOrders()
+        fetchMerchOrders({ silent: merchOrders.length > 0 })
       }
     } else if (activeTab === 'events') {
       fetchEvents()
@@ -292,7 +292,7 @@ const AdminPage = () => {
 
   useEffect(() => {
     if (activeTab === 'orders' && orderSubTab === 'merch') {
-      fetchMerchOrders()
+      fetchMerchOrders({ silent: merchOrders.length > 0 })
     }
   }, [merchOrderStatusFilter])
 

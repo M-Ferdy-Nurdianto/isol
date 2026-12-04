@@ -32,15 +32,19 @@ const DEFAULT_FAN_BANNERS = [
   { id: 'opt-banner-default-crema', title: 'Warm Crema Roast', url: '/images/banners/default-crema.svg' }
 ]
 
+let cachedUsersList = null
+let cachedUsersTotal = 0
+
 const UsersTab = () => {
-  const [users, setUsers] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [users, setUsers] = useState(cachedUsersList || [])
+  const [loading, setLoading] = useState(!cachedUsersList)
+  const [refreshing, setRefreshing] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState(null)
   const [showDetailModal, setShowDetailModal] = useState(false)
   const [showOTSForm, setShowOTSForm] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
-  const [totalCount, setTotalCount] = useState(0)
+  const [totalCount, setTotalCount] = useState(cachedUsersTotal)
   const [view, setView] = useState('users') // 'users' | 'banners'
 
   // Fan Profile Banner Catalog (16:9)
@@ -161,27 +165,37 @@ const UsersTab = () => {
     }
   }
 
-  const fetchUsers = useCallback(async (query = '') => {
-    setLoading(true)
+  const fetchUsers = useCallback(async (query = '', { silent = false } = {}) => {
+    if (silent || cachedUsersList) {
+      setRefreshing(true)
+    } else {
+      setLoading(true)
+    }
     try {
       const res = await api.get('/users', {
         params: { search: query, limit: 50 }
       })
       const list = res.data?.data || []
+      const total = res.data?.total || list.length
+      if (!query) {
+        cachedUsersList = list
+        cachedUsersTotal = total
+      }
       setUsers(list)
-      setTotalCount(res.data?.total || list.length)
+      setTotalCount(total)
     } catch (err) {
       console.error('[UsersTab] Failed to fetch users:', err)
-      setUsers([])
+      if (!silent && !cachedUsersList) setUsers([])
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchUsers(search)
-    }, 300)
+      fetchUsers(search, { silent: Boolean(cachedUsersList) })
+    }, search ? 300 : 0)
     return () => clearTimeout(timer)
   }, [search, fetchUsers])
 
@@ -244,12 +258,12 @@ const UsersTab = () => {
             {totalCount} Akun Terdaftar
           </span>
           <button
-            onClick={() => fetchUsers(search)}
-            disabled={loading}
+            onClick={() => fetchUsers(search, { silent: true })}
+            disabled={loading || refreshing}
             className="p-2.5 rounded-xl bg-[var(--border)] hover:bg-[var(--primary)]/15 border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition disabled:opacity-50"
             title="Muat Ulang"
           >
-            <FaSync className={`text-xs ${loading ? 'animate-spin text-[var(--primary)]' : ''}`} />
+            <FaSync className={`text-xs ${loading || refreshing ? 'animate-spin text-[var(--primary)]' : ''}`} />
           </button>
         </div>
       </div>

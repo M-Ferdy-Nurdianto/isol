@@ -6,9 +6,11 @@ import { FaSave, FaUpload, FaTrash, FaPlus, FaCrop } from 'react-icons/fa'
 import ImageCropperModal from '../modals/ImageCropperModal'
 import DragDropZone from '../components/DragDropZone'
 
+let cachedHomeConfig = null
+
 const HomeCmsTab = () => {
   const [subTab, setSubTab] = useState('hero')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(!cachedHomeConfig)
   const [saving, setSaving] = useState(false)
   const [config, setConfig] = useState({})
   const [uploadingGroupPhoto, setUploadingGroupPhoto] = useState(false)
@@ -67,14 +69,14 @@ const HomeCmsTab = () => {
   })
 
   useEffect(() => {
-    fetchConfig()
+    if (cachedHomeConfig) {
+      applyConfigData(cachedHomeConfig)
+    }
+    fetchConfig({ silent: Boolean(cachedHomeConfig) })
   }, [])
 
-  const fetchConfig = async () => {
-    try {
-      setLoading(true)
-      const res = await api.get('/config')
-      const configData = res.data?.data || {}
+  const applyConfigData = async (configData) => {
+    if (!configData) return
       
       const parseJson = (val) => {
         if (!val) return {}
@@ -160,10 +162,19 @@ const HomeCmsTab = () => {
       })
 
       setConfig(configData)
+  }
+
+  const fetchConfig = async ({ silent = false } = {}) => {
+    try {
+      if (!silent) setLoading(true)
+      const res = await api.get('/config')
+      const configData = res.data?.data || {}
+      cachedHomeConfig = configData
+      applyConfigData(configData)
     } catch (err) {
       console.error(err)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
