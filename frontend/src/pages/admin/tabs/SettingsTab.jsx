@@ -402,7 +402,7 @@ const SettingsTab = ({
               <div className="flex items-center gap-2 mb-2"><span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span><h4 className="text-sm font-bold text-[var(--text-primary)]">Auto-Purge Bukti Bayar (&gt; 1 Bulan)</h4></div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">Hapus foto bukti transfer lama dari Supabase Storage untuk menghemat kuota.</p>
             </div>
-            <button type="button" onClick={onPurgeOldPayments} className="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 active:scale-95">
+            <button type="button" onClick={onPurgeOldPayments} className="w-full bg-[var(--warning)]/15 hover:bg-[var(--warning)]/25 border border-[var(--warning)]/40 text-[var(--warning)] py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 active:scale-95">
               <FaWrench /> Bersihkan &gt; 1 Bulan
             </button>
           </div>
@@ -434,7 +434,7 @@ const SettingsTab = ({
               <button
                 type="button"
                 onClick={onShowWipeModal}
-                className="shrink-0 bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-300 px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 active:scale-95"
+                className="shrink-0 bg-[var(--danger)]/15 hover:bg-[var(--danger)]/25 border border-[var(--danger)]/40 text-[var(--danger)] px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 active:scale-95"
               >
                 <FaExclamationTriangle /> Reset Data Dummy
               </button>

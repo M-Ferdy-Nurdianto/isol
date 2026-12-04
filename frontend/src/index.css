@@ -654,6 +654,7 @@ body.dark-theme .admin-layout {
   --text-secondary: #B0A599;
   --border:         #3A2E24;
   --success:        #6FAE73;
+  --warning:        #E5A93C;
   --danger:         #D65656;
   --input-bg:          #201912;
   --input-bg-focus:    #2A2018;
@@ -680,6 +681,7 @@ body.light-theme .admin-layout {
   --text-secondary: #574A3E;
   --border:         #C2B6A4;
   --success:        #2F855A;
+  --warning:        #B45309;
   --danger:         #B91C1C;
   --input-bg:          #F8F4EC;
   --input-bg-focus:    #FBF8F2;
