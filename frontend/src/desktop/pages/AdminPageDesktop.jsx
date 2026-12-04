@@ -419,20 +419,25 @@ const AdminPage = () => {
 
   const fetchEvents = async () => {
     try {
-      const res = await api.get('/events')
+      const res = await api.get('/events', {
+        params: { _t: Date.now() },
+        skipCache: true
+      })
       const eventList = res.data.data || []
       setEvents(eventList)
 
-      // Otomatis pilih event aktif jika belum ada event spesifik yang dipilih
-      if (eventList.length > 0) {
-        setEventFilter(prev => {
-          if (prev === null || prev === undefined || prev === '') {
-            const activeEvent = eventList.find(e => !e.is_past) || eventList[0]
-            return activeEvent ? String(activeEvent.id) : 'all'
-          }
-          return prev
-        })
-      }
+      // Otomatis pilih event aktif jika belum ada atau jika eventFilter sebelumnya sudah dihapus
+      setEventFilter(prev => {
+        if (eventList.length === 0) return 'all'
+        if (prev === null || prev === undefined || prev === '') {
+          const activeEvent = eventList.find(e => !e.is_past) || eventList[0]
+          return activeEvent ? String(activeEvent.id) : 'all'
+        }
+        if (prev !== 'all' && !eventList.some(e => String(e.id) === String(prev))) {
+          return 'all'
+        }
+        return prev
+      })
     } catch (error) {
       console.error(error)
     }
@@ -660,6 +665,9 @@ const AdminPage = () => {
 
     try {
       await api.delete(`/events/${eventId}`)
+      setEvents(prev => prev.filter(e => String(e.id) !== String(eventId)))
+      setEventFilter(prev => (String(prev) === String(eventId) ? 'all' : prev))
+      setRecapEventFilter(prev => (String(prev) === String(eventId) ? '' : prev))
       showToast.success('Event berhasil dihapus')
       fetchEvents()
     } catch (error) {
