@@ -426,20 +426,20 @@ const OrdersTab = ({
         <span className="font-bold uppercase tracking-wider text-[var(--primary-text)]">Panduan Status:</span>
         <div className="flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-amber-600 dark:bg-amber-400"></span>
-            <span><strong className="text-amber-800 dark:text-amber-300">Belum Dicek:</strong> Order baru masuk</span>
+            <span className="w-3 h-3 rounded-full bg-[var(--warning)]"></span>
+            <span><strong className="text-[var(--warning)]">Belum Dicek:</strong> Order baru masuk</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-cyan-600 dark:bg-[#00e5e5]"></span>
-            <span><strong className="text-cyan-800 dark:text-[#00e5e5]">Sudah Dicek:</strong> Lunas, siap diproses</span>
+            <span className="w-3 h-3 rounded-full bg-[var(--primary)]"></span>
+            <span><strong className="text-[var(--primary-text)]">Sudah Dicek:</strong> Lunas, siap diproses</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-purple-600 dark:bg-purple-400"></span>
-            <span><strong className="text-purple-800 dark:text-purple-300">Tiket:</strong> Tiket sudah diambil</span>
+            <span className="w-3 h-3 rounded-full bg-[var(--accent)]"></span>
+            <span><strong className="text-[var(--accent)]">Tiket:</strong> Tiket sudah diambil</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-            <span><strong className="text-emerald-800 dark:text-emerald-300">Selesai:</strong> Pesanan selesai</span>
+            <span className="w-3 h-3 rounded-full bg-[var(--success)]"></span>
+            <span><strong className="text-[var(--success)]">Selesai:</strong> Pesanan selesai</span>
           </div>
         </div>
       </div>
