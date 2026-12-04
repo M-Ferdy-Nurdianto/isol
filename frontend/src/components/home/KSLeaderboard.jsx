@@ -296,22 +296,6 @@ const KSLeaderboard = ({ members = [] }) => {
                   <FaHeart className="text-sm" />
                   <span>Dukung & Pesan Cheki Sekarang</span>
                 </Link>
-
-                {/* Micro Perks / Incentives */}
-                <div className="mt-8 pt-6 border-t border-[var(--border)] w-full max-w-lg flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[11px] font-bold text-[var(--text-secondary)]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />
-                    <span>Peringkat Realtime</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />
-                    <span>Digital Receipt Eksklusif</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />
-                    <span>Apresiasi Resmi Member</span>
-                  </div>
-                </div>
               </motion.div>
             )}
 
