@@ -736,8 +736,11 @@ body.light-theme .admin-layout aside {
   border-color: #3A2E24 !important;
 }
 
-/* ---- text-white → krem terang ---- */
-.admin-layout [class*="text-white"] {
+/* ---- text-white → krem terang (hanya kelas text-white langsung atau saat hover) ---- */
+.admin-layout .text-white {
+  color: #F5E6D3 !important;
+}
+.admin-layout .hover\:text-white:hover {
   color: #F5E6D3 !important;
 }
 
@@ -750,6 +753,56 @@ body.light-theme .admin-layout aside {
 .admin-layout [class*="text-zinc-300"],
 .admin-layout [class*="text-zinc-200"] {
   color: #D4C5B8 !important;
+}
+
+/* ---- Light Mode contrast overrides untuk .admin-layout ---- */
+html.light .admin-layout [class*="text-zinc-400"],
+html.light .admin-layout [class*="text-zinc-500"],
+html.light .admin-layout [class*="text-zinc-600"],
+html.light .admin-layout [class*="text-zinc-300"],
+html.light .admin-layout [class*="text-zinc-200"],
+body.light-theme .admin-layout [class*="text-zinc-400"],
+body.light-theme .admin-layout [class*="text-zinc-500"],
+body.light-theme .admin-layout [class*="text-zinc-600"],
+body.light-theme .admin-layout [class*="text-zinc-300"],
+body.light-theme .admin-layout [class*="text-zinc-200"] {
+  color: #574A3E !important;
+}
+
+html.light .admin-layout .text-amber-300,
+html.light .admin-layout .text-amber-400,
+html.light .admin-layout .text-yellow-300,
+html.light .admin-layout .text-yellow-400,
+body.light-theme .admin-layout .text-amber-300,
+body.light-theme .admin-layout .text-amber-400,
+body.light-theme .admin-layout .text-yellow-300,
+body.light-theme .admin-layout .text-yellow-400 {
+  color: #B45309 !important;
+}
+
+html.light .admin-layout .text-emerald-300,
+html.light .admin-layout .text-emerald-400,
+html.light .admin-layout .text-green-300,
+html.light .admin-layout .text-green-400,
+body.light-theme .admin-layout .text-emerald-300,
+body.light-theme .admin-layout .text-emerald-400,
+body.light-theme .admin-layout .text-green-300,
+body.light-theme .admin-layout .text-green-400 {
+  color: #2F855A !important;
+}
+
+html.light .admin-layout .text-red-300,
+html.light .admin-layout .text-red-400,
+body.light-theme .admin-layout .text-red-300,
+body.light-theme .admin-layout .text-red-400 {
+  color: #B91C1C !important;
+}
+
+html.light .admin-layout .text-purple-300,
+html.light .admin-layout .text-purple-400,
+body.light-theme .admin-layout .text-purple-300,
+body.light-theme .admin-layout .text-purple-400 {
+  color: #7E22CE !important;
 }
 
 /* ---- bg-white/5, bg-white/10, bg-white/[0.04] → coklat muted ---- */

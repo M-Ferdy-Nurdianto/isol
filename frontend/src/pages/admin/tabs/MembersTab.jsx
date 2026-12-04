@@ -1066,7 +1066,7 @@ const MembersTab = ({ members = [], onRefresh }) => {
                 </p>
                 <div className="flex items-center gap-3 mt-2 text-[11px] text-[var(--text-secondary)]">
                   <span>Urutan: #{groupEntity.order_index}</span>
-                  <span>â€¢</span>
+                  <span>·</span>
                   <span>Total Member Aktif: {individualMembers.filter(m => m.hadir !== false).length}</span>
                 </div>
               </div>
@@ -1192,12 +1192,6 @@ const MembersTab = ({ members = [], onRefresh }) => {
                             {member.nama_panggung}
                           </h4>
                         </div>
-                        <span
-                          className="px-2 py-0.5 rounded-full text-[10px] font-bold text-[var(--text-primary)] uppercase tracking-wider shrink-0 shadow-sm"
-                          style={{ backgroundColor: memberColor }}
-                        >
-                          {memberColor}
-                        </span>
                       </div>
 
                       <p className="text-[11px] text-[var(--text-secondary)] font-mono">@{member.member_id}</p>
