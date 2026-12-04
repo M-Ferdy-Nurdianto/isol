@@ -35,7 +35,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
   const [eventType, setEventType] = useState('regular')
   const [formData, setFormData] = useState(emptyForm)
   const [submitting, setSubmitting] = useState(false)
-  const [hideOlderThanMonth, setHideOlderThanMonth] = useState(true)
 
   const checkEventDate = (event) => {
     const months = {
@@ -53,21 +52,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
     return checkEventDate(event)
   }
 
-  const isEventOlderThanMonth = (event) => {
-    if (event.is_older_than_month !== undefined) return event.is_older_than_month
-    const months = {
-      'Januari': 0, 'Februari': 1, 'Maret': 2, 'April': 3, 'Mei': 4, 'Juni': 5,
-      'Juli': 6, 'Agustus': 7, 'September': 8, 'Oktober': 9, 'November': 10, 'Desember': 11
-    }
-    const eventDate = new Date(event.tahun, months[event.bulan] || 0, event.tanggal)
-    const oneMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    return eventDate < oneMonthAgo
-  }
-
-  const displayedEvents = events.filter(e => {
-    if (hideOlderThanMonth && isEventOlderThanMonth(e)) return false
-    return true
-  })
+  const displayedEvents = events
 
   const openCreateForm = () => {
     setEditingEvent(null)
@@ -464,17 +449,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setHideOlderThanMonth(prev => !prev)}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
-              hideOlderThanMonth
-                ? 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/30 hover:bg-[var(--primary)]/20'
-                : 'bg-[var(--border)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--primary)]/10 hover:text-[var(--text-primary)]'
-            }`}
-            title="Event yang sudah lebih dari 1 bulan disembunyikan otomatis untuk menjaga performa"
-          >
-            <span>{hideOlderThanMonth ? 'Sembunyikan > 1 Bln: Aktif' : 'Tampilkan Semua Event'}</span>
-          </button>
-          <button
             onClick={openCreateForm}
             className="bg-[var(--primary)] text-[var(--text-primary)] px-5 py-2.5 rounded-xl font-bold hover:bg-[var(--primary)]/85 transition-all flex items-center gap-2 text-xs shadow-[0_2px_10px_rgba(232,148,74,0.25)] active:scale-95"
           >
@@ -487,9 +461,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
       <div className="md:hidden space-y-3">
         {displayedEvents.length === 0 ? (
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-8 text-center text-[var(--text-secondary)] text-xs">
-            {events.length > 0 && hideOlderThanMonth
-              ? 'Semua event tersimpan sudah lebih dari 1 bulan dan disembunyikan. Klik tombol di atas untuk menampilkan.'
-              : 'Belum ada event'}
+            Belum ada event
           </div>
         ) : (
           displayedEvents.map((event) => {
@@ -607,9 +579,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
               {displayedEvents.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="text-center py-12 text-[var(--text-secondary)]">
-                    {events.length > 0 && hideOlderThanMonth
-                      ? 'Semua event tersimpan sudah lebih dari 1 bulan dan disembunyikan. Klik tombol "Tampilkan Semua Event" di atas untuk melihat.'
-                      : 'Belum ada event'}
+                    Belum ada event
                   </td>
                 </tr>
               ) : (
