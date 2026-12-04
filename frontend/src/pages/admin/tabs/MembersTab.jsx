@@ -1075,9 +1075,9 @@ const MembersTab = ({ members = [], onRefresh }) => {
             <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
               <button
                 onClick={() => handleOpenEditor(groupEntity)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[var(--primary)]/20 hover:bg-[var(--primary)]/30 text-[var(--text-primary)] border border-[var(--primary)]/40 rounded-xl text-xs font-bold uppercase tracking-wider transition"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[var(--background)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] border border-[var(--border)] hover:border-[var(--primary)] rounded-xl text-xs font-bold uppercase tracking-wider transition"
               >
-                <FaEdit /> Edit Banner & Grup
+                <FaEdit className="text-[var(--primary-text)]" /> Edit Banner & Grup
               </button>
             </div>
           </div>
@@ -1265,7 +1265,7 @@ const MembersTab = ({ members = [], onRefresh }) => {
                           handleOpenEditor(member)
                           setTimeout(() => document.getElementById('card-banner-landscape')?.scrollIntoView({ behavior: 'smooth' }), 120)
                         }}
-                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[var(--primary)]/50 bg-[var(--primary)]/5 hover:bg-[var(--primary)]/15 text-center transition flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--primary)] group/bannerbtn"
+                        className="w-full py-2 px-3 rounded-xl border border-dashed border-[var(--border)] hover:border-[var(--primary)] bg-[var(--background)] hover:bg-[var(--surface)] text-center transition flex items-center justify-center gap-1.5 text-[11px] font-bold text-[var(--primary-text)] group/bannerbtn"
                         title="Klik untuk unggah banner landscape 16:9"
                       >
                         <FaImage className="text-xs group-hover/bannerbtn:scale-110 transition-transform" />
