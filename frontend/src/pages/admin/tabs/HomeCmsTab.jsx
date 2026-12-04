@@ -6,11 +6,11 @@ import { FaSave, FaUpload, FaTrash, FaPlus, FaCrop } from 'react-icons/fa'
 import ImageCropperModal from '../modals/ImageCropperModal'
 import DragDropZone from '../components/DragDropZone'
 
-let cachedHomeConfig = null
+import { adminTabCache } from '../adminTabCache'
 
 const HomeCmsTab = () => {
   const [subTab, setSubTab] = useState('hero')
-  const [loading, setLoading] = useState(!cachedHomeConfig)
+  const [loading, setLoading] = useState(!adminTabCache.homeConfig)
   const [saving, setSaving] = useState(false)
   const [config, setConfig] = useState({})
   const [uploadingGroupPhoto, setUploadingGroupPhoto] = useState(false)
@@ -69,10 +69,10 @@ const HomeCmsTab = () => {
   })
 
   useEffect(() => {
-    if (cachedHomeConfig) {
-      applyConfigData(cachedHomeConfig)
+    if (adminTabCache.homeConfig) {
+      applyConfigData(adminTabCache.homeConfig)
     }
-    fetchConfig({ silent: Boolean(cachedHomeConfig) })
+    fetchConfig({ silent: Boolean(adminTabCache.homeConfig) })
   }, [])
 
   const applyConfigData = async (configData) => {
@@ -169,7 +169,7 @@ const HomeCmsTab = () => {
       if (!silent) setLoading(true)
       const res = await api.get('/config')
       const configData = res.data?.data || {}
-      cachedHomeConfig = configData
+      adminTabCache.homeConfig = configData
       applyConfigData(configData)
     } catch (err) {
       console.error(err)

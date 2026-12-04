@@ -32,19 +32,18 @@ const DEFAULT_FAN_BANNERS = [
   { id: 'opt-banner-default-crema', title: 'Warm Crema Roast', url: '/images/banners/default-crema.svg' }
 ]
 
-let cachedUsersList = null
-let cachedUsersTotal = 0
+import { adminTabCache } from '../adminTabCache'
 
 const UsersTab = () => {
-  const [users, setUsers] = useState(cachedUsersList || [])
-  const [loading, setLoading] = useState(!cachedUsersList)
+  const [users, setUsers] = useState(adminTabCache.usersList || [])
+  const [loading, setLoading] = useState(!adminTabCache.usersList)
   const [refreshing, setRefreshing] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedUser, setSelectedUser] = useState(null)
   const [showDetailModal, setShowDetailModal] = useState(false)
   const [showOTSForm, setShowOTSForm] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
-  const [totalCount, setTotalCount] = useState(cachedUsersTotal)
+  const [totalCount, setTotalCount] = useState(adminTabCache.usersTotal)
   const [view, setView] = useState('users') // 'users' | 'banners'
 
   // Fan Profile Banner Catalog (16:9)
@@ -166,7 +165,7 @@ const UsersTab = () => {
   }
 
   const fetchUsers = useCallback(async (query = '', { silent = false } = {}) => {
-    if (silent || cachedUsersList) {
+    if (silent || adminTabCache.usersList) {
       setRefreshing(true)
     } else {
       setLoading(true)
@@ -178,14 +177,14 @@ const UsersTab = () => {
       const list = res.data?.data || []
       const total = res.data?.total || list.length
       if (!query) {
-        cachedUsersList = list
-        cachedUsersTotal = total
+        adminTabCache.usersList = list
+        adminTabCache.usersTotal = total
       }
       setUsers(list)
       setTotalCount(total)
     } catch (err) {
       console.error('[UsersTab] Failed to fetch users:', err)
-      if (!silent && !cachedUsersList) setUsers([])
+      if (!silent && !adminTabCache.usersList) setUsers([])
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -194,7 +193,7 @@ const UsersTab = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchUsers(search, { silent: Boolean(cachedUsersList) })
+      fetchUsers(search, { silent: Boolean(adminTabCache.usersList) })
     }, search ? 300 : 0)
     return () => clearTimeout(timer)
   }, [search, fetchUsers])

@@ -68,11 +68,11 @@ const SortableMusicCard = ({ item, openForm, handleDelete }) => {
   )
 }
 
-let cachedMusicList = null
+import { adminTabCache } from '../adminTabCache'
 
 const MusicTab = () => {
-  const [music, setMusic] = useState(cachedMusicList || [])
-  const [loading, setLoading] = useState(!cachedMusicList)
+  const [music, setMusic] = useState(adminTabCache.musicList || [])
+  const [loading, setLoading] = useState(!adminTabCache.musicList)
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   
@@ -118,7 +118,7 @@ const MusicTab = () => {
       }
 
       newArray = [...spotifyList, ...youtubeList]
-      cachedMusicList = newArray
+      adminTabCache.musicList = newArray
       return newArray
     })
 
@@ -140,7 +140,7 @@ const MusicTab = () => {
   const fileInputRef = useRef(null)
 
   useEffect(() => {
-    fetchMusic({ silent: Boolean(cachedMusicList) })
+    fetchMusic({ silent: Boolean(adminTabCache.musicList) })
   }, [])
 
   const fetchMusic = async ({ silent = false } = {}) => {
@@ -148,7 +148,7 @@ const MusicTab = () => {
       if (!silent) setLoading(true)
       const res = await api.get('/music?isAdmin=true')
       const list = res.data.data || []
-      cachedMusicList = list
+      adminTabCache.musicList = list
       setMusic(list)
     } catch (error) {
       console.error(error)

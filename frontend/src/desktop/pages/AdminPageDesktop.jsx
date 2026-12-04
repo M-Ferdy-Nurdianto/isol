@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../lib/api'
 import { supabase } from '../../lib/supabase'
 import { showToast, webAlert } from '../../lib/toast'
+import { adminTabCache } from '../../pages/admin/adminTabCache'
 import Swal from 'sweetalert2'
 
 import OrdersTab from '../../pages/admin/tabs/OrdersTab'
@@ -319,6 +320,22 @@ const AdminPage = () => {
     }
   }
 
+  const preloadSecondaryTabs = () => {
+    api.get('/users', { params: { search: '', limit: 50 } })
+      .then((res) => {
+        const list = res.data?.data || []
+        adminTabCache.usersList = list
+        adminTabCache.usersTotal = res.data?.total || list.length
+      })
+      .catch(() => {})
+
+    api.get('/music?isAdmin=true')
+      .then((res) => {
+        adminTabCache.musicList = res.data?.data || []
+      })
+      .catch(() => {})
+  }
+
   const fetchAll = () => {
     fetchOrders()
     fetchMembers()
@@ -327,6 +344,7 @@ const AdminPage = () => {
     fetchMerch()
     fetchMerchOrders()
     fetchPendingNotifications()
+    preloadSecondaryTabs()
   }
 
   const fetchPendingNotifications = async () => {
@@ -424,6 +442,7 @@ const AdminPage = () => {
     try {
       const res = await api.get('/config')
       const configData = res.data.data || {}
+      adminTabCache.homeConfig = configData
       if (configData.harga_cheki_per_member) setHargaPerMember(configData.harga_cheki_per_member)
       if (configData.harga_cheki_grup) setHargaGrup(configData.harga_cheki_grup)
       if (configData.harga_ots_per_member) setHargaOtsPerMember(configData.harga_ots_per_member)
