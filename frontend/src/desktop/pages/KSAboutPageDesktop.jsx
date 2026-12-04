@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { FaHeart, FaBirthdayCake, FaInstagram, FaTwitter, FaLock, FaArrowLeft, FaArrowRight, FaUsers, FaCalendarAlt, FaMusic, FaHistory } from 'react-icons/fa'
 import KSHeader from '../../components/KSHeader'
 import KSFooter from '../../components/KSFooter'
+import KSNewsSection from '../../components/home/KSNewsSection'
 import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
 import { useInView, animate } from 'framer-motion'
@@ -339,6 +340,7 @@ const KSAboutPage = () => {
   const [groupInfo, setGroupInfo] = useState(() => cachedAboutData?.groupInfo || null)
   const [selectedMember, setSelectedMember] = useState(null)
   const [aboutUs, setAboutUs] = useState(() => cachedAboutData?.aboutUs || { title: '', subtitle: '', description: '', images: [], since: '2026' })
+  const [newsConfig, setNewsConfig] = useState(() => cachedAboutData?.newsConfig || { news_items: [], news_title: 'News' })
   const [stats, setStats] = useState(() => cachedAboutData?.stats || { members: 0, events: 0, music: 0 })
   const [loading, setLoading] = useState(() => !cachedAboutData)
 
@@ -359,14 +361,27 @@ const KSAboutPage = () => {
       }
 
       let parsedAboutUs = { title: '', subtitle: '', description: '', images: [], since: '2026' }
+      let parsedNewsConfig = { news_items: [], news_title: 'News' }
       if (configRes.status === 'fulfilled' && configRes.value.data?.success) {
-        const configStr = configRes.value.data.data?.about_us
+        const rawData = configRes.value.data.data || {}
+        const configStr = rawData.about_us
         if (configStr) {
           try {
             parsedAboutUs = JSON.parse(configStr)
             setAboutUs(parsedAboutUs)
           } catch (e) { }
         }
+        let parsedNewsItems = []
+        if (rawData.news_items) {
+          try {
+            parsedNewsItems = typeof rawData.news_items === 'string' ? JSON.parse(rawData.news_items) : rawData.news_items
+          } catch (e) { }
+        }
+        parsedNewsConfig = {
+          news_items: Array.isArray(parsedNewsItems) ? parsedNewsItems : [],
+          news_title: rawData.news_title || 'News',
+        }
+        setNewsConfig(parsedNewsConfig)
       }
 
       let statsData = { members: 0, events: 0, music: 0 }
@@ -379,6 +394,7 @@ const KSAboutPage = () => {
         members: allMembers,
         groupInfo: group,
         aboutUs: parsedAboutUs,
+        newsConfig: parsedNewsConfig,
         stats: statsData,
       }
     }).catch(console.error).finally(() => setLoading(false))
@@ -535,6 +551,9 @@ const KSAboutPage = () => {
             )}
           </div>
         </section>
+
+        {/* === NEWS SECTION === */}
+        <KSNewsSection config={newsConfig} />
       </main>
 
       <KSFooter />
