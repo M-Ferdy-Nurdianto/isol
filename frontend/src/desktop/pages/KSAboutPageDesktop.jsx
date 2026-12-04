@@ -446,13 +446,11 @@ const KSAboutPage = () => {
           <div className="container mx-auto max-w-6xl">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
               {[
-                { label: 'Member', value: stats.members, icon: FaUsers, sub: 'Talenta Aktif' },
-                { label: 'Event', value: stats.events, icon: FaCalendarAlt, sub: 'Panggung & Live' },
-                { label: 'Lagu', value: stats.music, icon: FaMusic, sub: 'Rilisan Single' },
-                { label: 'Since', value: aboutUs.since || '2026', icon: FaHistory, sub: 'Yogyakarta', isString: true },
-              ].map((stat, i) => {
-                const IconComponent = stat.icon
-                return (
+                { label: 'Member', value: stats.members, sub: 'Talenta Aktif' },
+                { label: 'Event', value: stats.events, sub: 'Panggung & Live' },
+                { label: 'Lagu', value: stats.music, sub: 'Rilisan Single' },
+                { label: 'Since', value: aboutUs.since || '2026', sub: 'Yogyakarta', isString: true },
+              ].map((stat, i) => (
                   <motion.div
                     key={stat.label}
                     initial={{ opacity: 0, y: 20 }}
@@ -463,11 +461,6 @@ const KSAboutPage = () => {
                   >
                     {/* Top subtle highlight */}
                     <div className="absolute top-0 inset-x-4 h-px bg-primary/20 group-hover:bg-primary/50 transition-colors" />
-
-                    {/* Icon Badge */}
-                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-background border border-border flex items-center justify-center text-primary mb-3 shadow-inner group-hover:border-primary/40 transition-colors shrink-0">
-                      <IconComponent className="text-sm sm:text-base" />
-                    </div>
 
                     {/* Number / Value */}
                     <p className="text-2xl sm:text-4xl md:text-5xl font-black text-primary leading-none tracking-tight">
@@ -484,8 +477,7 @@ const KSAboutPage = () => {
                       {stat.sub}
                     </p>
                   </motion.div>
-                )
-              })}
+              ))}
             </div>
           </div>
         </section>
