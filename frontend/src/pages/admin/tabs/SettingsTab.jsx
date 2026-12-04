@@ -162,7 +162,7 @@ const SettingsTab = ({
         <div className="space-y-4">
           {/* Toggle header */}
           <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-            <p className="text-sm font-bold text-[var(--text-primary)]">Regular Cheki (2-Shot per Member)</p>
+            <p className="text-sm font-bold text-[var(--text-primary)]">Regular Cheki</p>
             <Toggle checked={regularChekiEnabled} onChange={() => setRegularChekiEnabled(p => !p)} />
           </div>
 
