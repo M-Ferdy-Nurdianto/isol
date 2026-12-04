@@ -648,9 +648,9 @@ const HomeCmsTab = () => {
               </div>
               <p className="text-xs text-[var(--text-secondary)] mb-3">Setiap foto dapat disesuaikan crop & zoom-nya agar posisi di carousel About Us selalu pas.</p>
               
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {(aboutUs.images || []).map((imgUrl, i) => (
-                  <div key={i} className="relative group aspect-video rounded-lg overflow-hidden border border-border bg-[var(--background)]">
+                  <div key={i} className="relative group aspect-video rounded-xl overflow-hidden border border-border bg-[var(--background)]">
                     <img src={getAssetPath(imgUrl)} alt={`Foto Grup ${i+1}`} className="w-full h-full object-cover" />
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                       <button 
@@ -672,16 +672,22 @@ const HomeCmsTab = () => {
                     </div>
                   </div>
                 ))}
+
+                {(aboutUs.images || []).length < 3 && (
+                  <DragDropZone onFileDrop={handleAboutFileSelect} className="w-full">
+                    <label className="aspect-video w-full flex flex-col items-center justify-center gap-2 p-4 bg-[var(--background)] border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--primary)]/10 rounded-xl cursor-pointer text-center transition-colors">
+                      <FaUpload className="text-xl text-[var(--primary)]" />
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        Upload &amp; Crop Foto ({(aboutUs.images || []).length}/3)
+                      </span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">
+                        Pilih file atau seret foto (16:9)
+                      </span>
+                      <input type="file" className="hidden" accept="image/*" onChange={handleAboutFileSelect} />
+                    </label>
+                  </DragDropZone>
+                )}
               </div>
-              
-              {(aboutUs.images || []).length < 3 && (
-                <DragDropZone onFileDrop={handleAboutFileSelect} className="w-full">
-                  <label className="inline-flex items-center gap-2 px-3 py-3 bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl cursor-pointer w-full justify-center transition-colors">
-                    <FaUpload /> Upload & Crop Foto Grup Baru ({(aboutUs.images || []).length}/3)
-                    <input type="file" className="hidden" accept="image/*" onChange={handleAboutFileSelect} />
-                  </label>
-                </DragDropZone>
-              )}
             </div>
           </div>
         </div>
