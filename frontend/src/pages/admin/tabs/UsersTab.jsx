@@ -15,7 +15,8 @@ import {
   FaChevronDown,
   FaImage,
   FaUpload,
-  FaTrash
+  FaTrash,
+  FaArrowLeft
 } from 'react-icons/fa'
 import api from '../../../lib/api'
 import { showToast, webAlert } from '../../../lib/toast'
@@ -40,6 +41,7 @@ const UsersTab = () => {
   const [showOTSForm, setShowOTSForm] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
   const [totalCount, setTotalCount] = useState(0)
+  const [view, setView] = useState('users') // 'users' | 'banners'
 
   // Fan Profile Banner Catalog (16:9)
   const [fanBanners, setFanBanners] = useState([])
@@ -190,36 +192,45 @@ const UsersTab = () => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase flex items-center gap-2.5">
-            Akun Fan & <span className="text-[var(--primary)]">Keamanan</span>
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">
-            Kelola data akun member fan, reset password via email, dan generate kode OTP admin.
-          </p>
-        </div>
+      {view === 'users' ? (
+        <>
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase flex items-center gap-2.5">
+                Akun Fan & <span className="text-[var(--primary)]">Keamanan</span>
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">
+                Kelola data akun member fan, reset password via email, dan generate kode OTP admin.
+              </p>
+            </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowOTSForm(prev => !prev)}
-            className={`px-4 py-2 rounded-xl text-[var(--text-primary)] text-xs font-bold transition flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${
-              showOTSForm
-                ? 'bg-[var(--primary)]/70 hover:bg-[var(--primary)]/60'
-                : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85'
-            }`}
-          >
-            {showOTSForm ? (
-              <>
-                <FaChevronDown className="rotate-180" /> Sembunyikan Form
-              </>
-            ) : (
-              <>
-                <FaUserPlus /> Register OTS
-              </>
-            )}
-          </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setView('banners')}
+                className="px-4 py-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] border border-[var(--border)] text-xs font-bold transition flex items-center gap-2"
+              >
+                <FaImage className="text-[var(--primary)]" /> Banner Profil
+              </button>
+              <button
+                onClick={() => setShowOTSForm(prev => !prev)}
+                className={`px-4 py-2 rounded-xl text-[var(--text-primary)] text-xs font-bold transition flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${
+                  showOTSForm
+                    ? 'bg-[var(--primary)]/70 hover:bg-[var(--primary)]/60'
+                    : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85'
+                }`}
+              >
+                {showOTSForm ? (
+                  <>
+                    <FaChevronDown className="rotate-180" /> Sembunyikan Form
+                  </>
+                ) : (
+                  <>
+                    <FaUserPlus /> Register OTS
+                  </>
+                )}
+              </button>
           {/* Tombol Reset Dummy dinonaktifkan sementara (disimpan jika sewaktu-waktu dibutuhkan):
           <button
             onClick={() => setShowWipeModal(true)}
@@ -424,19 +435,40 @@ const UsersTab = () => {
           </>
         )}
       </div>
-
-      {/* Katalog Banner Profil Fan (16:9) */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
-          <div>
-            <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <FaImage className="text-[var(--primary)]" />
-              <span>Banner Profil Fan</span>
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Unggah banner landscape (16:9) agar dapat dipilih oleh fan di halaman profil mereka.
-            </p>
+        </>
+      ) : (
+        <>
+          {/* Header Banner View */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setView('users')}
+                className="p-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] border border-[var(--border)] transition flex items-center justify-center shrink-0"
+                title="Kembali ke Daftar Fan"
+              >
+                <FaArrowLeft className="text-sm" />
+              </button>
+              <div>
+                <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase">
+                  Banner <span className="text-[var(--primary)]">Profil Fan</span>
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">
+                  Unggah banner landscape (3:1) agar dapat dipilih oleh fan di halaman profil mereka.
+                </p>
+              </div>
+            </div>
           </div>
+
+          {/* Katalog Banner Profil Fan */}
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <FaImage className="text-[var(--primary)]" />
+                  <span>Katalog Banner ({fanBanners.length})</span>
+                </h3>
+              </div>
           <div className="flex items-center gap-2 flex-wrap">
             <input
               type="text"
@@ -523,6 +555,8 @@ const UsersTab = () => {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* User Detail & Security Modal */}
       {showDetailModal && selectedUser && (
