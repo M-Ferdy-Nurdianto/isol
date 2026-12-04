@@ -120,10 +120,6 @@ const KSSocialSection = ({ config = {} }) => {
                     <h3 className="text-xs font-black text-text-primary leading-tight truncate">{s.name}</h3>
                     <p className="text-[10px] font-bold text-primary truncate leading-tight mt-0.5">{s.handle}</p>
                   </div>
-
-                  <p className="text-[9px] text-text-secondary leading-tight line-clamp-2">
-                    {s.desc}
-                  </p>
                 </div>
               </motion.a>
             )
@@ -165,8 +161,6 @@ const KSSocialSection = ({ config = {} }) => {
                     <h3 className="text-sm font-black text-text-primary">{s.name}</h3>
                     <p className="text-xs font-bold text-primary mt-0.5">{s.handle}</p>
                   </div>
-
-                  <p className="text-xs text-text-secondary leading-relaxed">{s.desc}</p>
                 </div>
               </motion.a>
             )
