@@ -5,6 +5,7 @@ import api from '../../../lib/api'
 import { showToast } from '../../../lib/toast'
 import { decodeQrisFromFile } from '../../../utils/qris'
 import ImageUploadDropzone from '../../../components/ui/ImageUploadDropzone'
+import ImageCropperModal from '../modals/ImageCropperModal'
 import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
 
 const fmt = formatPriceDisplay
@@ -55,6 +56,7 @@ const SettingsTab = ({
   const qrisFileRef = useRef(null)
   const [qrisUploading, setQrisUploading] = useState(false)
   const [qrisPreview, setQrisPreview] = useState(paymentQrisImageUrl || '')
+  const [qrisCropSrc, setQrisCropSrc] = useState('')
   const [copied, setCopied] = useState(false)
 
   const handleNumInput = (setter) => (e) => setter(parsePriceInput(e.target.value))
@@ -320,24 +322,8 @@ const SettingsTab = ({
                 <ImageUploadDropzone
                   label="Gambar QR Code *"
                   previewUrl={qrisPreview || paymentQrisImageUrl}
-                  onImageChange={async (compressedWebpFile, blobUrl) => {
-                    try {
-                      setQrisUploading(true)
-                      const decodedPayload = await decodeQrisFromFile(compressedWebpFile)
-                      setQrisPreview(blobUrl)
-                      const fd = new FormData()
-                      fd.append('file', compressedWebpFile)
-                      const res = await api.post('/upload/qris-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-                      const url = res.data?.data?.url
-                      setPaymentQrisImageUrl(url)
-                      setPaymentQrisPayload(decodedPayload)
-                      showToast.success('QRIS berhasil diupload & mode dinamis aktif')
-                    } catch (err) {
-                      showToast.error(err.response?.data?.error || err.message || 'Gagal upload QRIS')
-                      setQrisPreview(paymentQrisImageUrl || '')
-                    } finally {
-                      setQrisUploading(false)
-                    }
+                  onImageChange={(_compressedWebpFile, blobUrl) => {
+                    setQrisCropSrc(blobUrl)
                   }}
                   onRemove={() => {
                     setQrisPreview('')
@@ -448,6 +434,35 @@ const SettingsTab = ({
           </div>
         </div>
       </div>
+      <ImageCropperModal
+        isOpen={Boolean(qrisCropSrc)}
+        onClose={() => setQrisCropSrc('')}
+        imageSrc={qrisCropSrc}
+        aspect={1}
+        onCropComplete={async (croppedBlob) => {
+          const croppedFile = new File([croppedBlob], 'qris.webp', { type: 'image/webp' })
+          const croppedUrl = URL.createObjectURL(croppedFile)
+          setQrisCropSrc('')
+          try {
+            setQrisUploading(true)
+            const decodedPayload = await decodeQrisFromFile(croppedFile)
+            setQrisPreview(croppedUrl)
+            const fd = new FormData()
+            fd.append('file', croppedFile)
+            const res = await api.post('/upload/qris-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+            const url = res.data?.data?.url
+            setPaymentQrisImageUrl(url)
+            setPaymentQrisPayload(decodedPayload)
+            showToast.success('QRIS berhasil dicrop, diupload & mode dinamis aktif')
+          } catch (err) {
+            URL.revokeObjectURL(croppedUrl)
+            showToast.error(err.response?.data?.error || err.message || 'Gagal upload QRIS')
+            setQrisPreview(paymentQrisImageUrl || '')
+          } finally {
+            setQrisUploading(false)
+          }
+        }}
+      />
     </div>
   )
 }
