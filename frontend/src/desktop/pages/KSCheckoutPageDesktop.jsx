@@ -28,7 +28,7 @@ import {
 import KSHeader from '../../components/KSHeader'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
-import { downloadDynamicQrisPng } from '../../utils/qris'
+import { downloadQrisPng } from '../../utils/qris'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 
@@ -826,6 +826,12 @@ const KSCheckoutPageDesktop = () => {
                                     amount={grandTotal}
                                     size={160}
                                   />
+                                ) : qrisPayload ? (
+                                  <QrisDynamicCode
+                                    payload={qrisPayload}
+                                    mode="static"
+                                    size={160}
+                                  />
                                 ) : (
                                   <img
                                     src={qrisImageUrl}
@@ -859,20 +865,13 @@ const KSCheckoutPageDesktop = () => {
                                   onClick={async () => {
                                     try {
                                       setDownloadingQris(true)
-                                      if (showDynamicQris && grandTotal > 0) {
-                                        await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
-                                      } else if (qrisImageUrl) {
-                                        const res = await fetch(qrisImageUrl)
-                                        const blob = await res.blob()
-                                        const blobUrl = URL.createObjectURL(blob)
-                                        const a = document.createElement('a')
-                                        a.href = blobUrl
-                                        a.download = `QRIS-Kohi-Sekai.png`
-                                        document.body.appendChild(a)
-                                        a.click()
-                                        a.remove()
-                                        URL.revokeObjectURL(blobUrl)
-                                      }
+                                      await downloadQrisPng(qrisPayload, {
+                                        mode: showDynamicQris ? 'dynamic' : 'static',
+                                        amount: grandTotal,
+                                        merchantName: qrisMerchantName,
+                                        fallbackImageUrl: qrisImageUrl,
+                                        filename: `QRIS-Kohi-Sekai-${grandTotal}.png`,
+                                      })
                                     } catch {
                                       if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                                     } finally {
@@ -986,6 +985,12 @@ const KSCheckoutPageDesktop = () => {
                   amount={grandTotal}
                   size={280}
                 />
+              ) : qrisPayload ? (
+                <QrisDynamicCode
+                  payload={qrisPayload}
+                  mode="static"
+                  size={280}
+                />
               ) : (
                 <img
                   src={qrisImageUrl}
@@ -1017,20 +1022,13 @@ const KSCheckoutPageDesktop = () => {
                 onClick={async () => {
                   try {
                     setDownloadingQris(true)
-                    if (showDynamicQris && grandTotal > 0) {
-                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
-                    } else if (qrisImageUrl) {
-                      const res = await fetch(qrisImageUrl)
-                      const blob = await res.blob()
-                      const blobUrl = URL.createObjectURL(blob)
-                      const a = document.createElement('a')
-                      a.href = blobUrl
-                      a.download = `QRIS-Kohi-Sekai.png`
-                      document.body.appendChild(a)
-                      a.click()
-                      a.remove()
-                      URL.revokeObjectURL(blobUrl)
-                    }
+                    await downloadQrisPng(qrisPayload, {
+                      mode: showDynamicQris ? 'dynamic' : 'static',
+                      amount: grandTotal,
+                      merchantName: qrisMerchantName,
+                      fallbackImageUrl: qrisImageUrl,
+                      filename: `QRIS-Kohi-Sekai-${grandTotal}.png`,
+                    })
                   } catch {
                     if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                   } finally {

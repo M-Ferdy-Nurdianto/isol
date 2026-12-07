@@ -28,7 +28,7 @@ import {
 } from 'react-icons/fa'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
-import { downloadDynamicQrisPng } from '../../utils/qris'
+import { downloadQrisPng } from '../../utils/qris'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 import { webAlert } from '../../lib/webAlert'
@@ -822,6 +822,13 @@ export default function KSCheckoutPageMobile() {
                               size={144}
                               className="mx-auto border border-border"
                             />
+                          ) : qrisPayload ? (
+                            <QrisDynamicCode
+                              payload={qrisPayload}
+                              mode="static"
+                              size={144}
+                              className="mx-auto border border-border"
+                            />
                           ) : (
                             <img
                               src={qrisImageUrl}
@@ -844,11 +851,13 @@ export default function KSCheckoutPageMobile() {
                               type="button"
                               onClick={async () => {
                                 try {
-                                  if (showDynamicQris && grandTotal > 0) {
-                                    await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
-                                  } else if (qrisImageUrl) {
-                                    window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
-                                  }
+                                  await downloadQrisPng(qrisPayload, {
+                                    mode: showDynamicQris ? 'dynamic' : 'static',
+                                    amount: grandTotal,
+                                    merchantName: qrisMerchantName,
+                                    fallbackImageUrl: qrisImageUrl,
+                                    filename: `QRIS-Kohi-Sekai-${grandTotal}.png`,
+                                  })
                                 } catch {
                                   if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                                 }
@@ -1148,6 +1157,8 @@ export default function KSCheckoutPageMobile() {
             <div className="bg-white rounded-xl p-3 border border-border flex items-center justify-center">
               {showDynamicQris ? (
                 <QrisDynamicCode payload={qrisPayload} amount={grandTotal} size={260} />
+              ) : qrisPayload ? (
+                <QrisDynamicCode payload={qrisPayload} mode="static" size={260} />
               ) : (
                 <img src={qrisImageUrl} alt="QRIS Statis" className="max-h-[55vh] w-auto object-contain" />
               )}
@@ -1165,11 +1176,13 @@ export default function KSCheckoutPageMobile() {
                 type="button"
                 onClick={async () => {
                   try {
-                    if (showDynamicQris && grandTotal > 0) {
-                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
-                    } else if (qrisImageUrl) {
-                      window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
-                    }
+                    await downloadQrisPng(qrisPayload, {
+                      mode: showDynamicQris ? 'dynamic' : 'static',
+                      amount: grandTotal,
+                      merchantName: qrisMerchantName,
+                      fallbackImageUrl: qrisImageUrl,
+                      filename: `QRIS-Kohi-Sekai-${grandTotal}.png`,
+                    })
                   } catch {
                     if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                   }

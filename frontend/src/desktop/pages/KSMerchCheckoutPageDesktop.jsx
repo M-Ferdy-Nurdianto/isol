@@ -25,7 +25,7 @@ import KSHeader from '../../components/KSHeader'
 import KSFooter from '../../components/KSFooter'
 import Price from '../../components/ui/Price'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
-import { downloadDynamicQrisPng } from '../../utils/qris'
+import { downloadQrisPng } from '../../utils/qris'
 import { useMerchCart } from '../../context/MerchCartContext'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { kohiToast } from '../../components/ui/KohiToast'
@@ -145,21 +145,13 @@ const KSMerchCheckoutPage = () => {
     const resolvedUrl = qrisImageUrl ? getAssetPath(qrisImageUrl) : ''
     try {
       setDownloadingQris(true)
-      if (showDynamicQris && subtotalPrice > 0) {
-        await downloadDynamicQrisPng(qrisPayload, subtotalPrice, `QRIS-Kohi-Sekai-${subtotalPrice}.png`, { merchantName: qrisMerchantName })
-        return
-      }
-      if (!resolvedUrl) return
-      const res = await fetch(resolvedUrl)
-      const blob = await res.blob()
-      const blobUrl = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = blobUrl
-      a.download = 'QRIS-Kohi-Sekai.png'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(blobUrl)
+      await downloadQrisPng(qrisPayload, {
+        mode: showDynamicQris ? 'dynamic' : 'static',
+        amount: subtotalPrice,
+        merchantName: qrisMerchantName,
+        fallbackImageUrl: resolvedUrl,
+        filename: `QRIS-Kohi-Sekai-${subtotalPrice}.png`,
+      })
     } catch {
       if (resolvedUrl) window.open(resolvedUrl, '_blank', 'noopener,noreferrer')
     } finally {
@@ -810,6 +802,12 @@ const KSMerchCheckoutPage = () => {
                                       amount={subtotalPrice}
                                       size={160}
                                     />
+                                  ) : qrisPayload ? (
+                                    <QrisDynamicCode
+                                      payload={qrisPayload}
+                                      mode="static"
+                                      size={160}
+                                    />
                                   ) : (
                                     <img
                                       src={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
@@ -1247,6 +1245,8 @@ const KSMerchCheckoutPage = () => {
                             >
                               {showDynamicQris ? (
                                 <QrisDynamicCode payload={qrisPayload} amount={subtotalPrice} size={160} />
+                              ) : qrisPayload ? (
+                                <QrisDynamicCode payload={qrisPayload} mode="static" size={160} />
                               ) : (
                                 <img
                                   src={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
@@ -1381,6 +1381,12 @@ const KSMerchCheckoutPage = () => {
                 <QrisDynamicCode
                   payload={qrisPayload}
                   amount={subtotalPrice}
+                  size={256}
+                />
+              ) : qrisPayload ? (
+                <QrisDynamicCode
+                  payload={qrisPayload}
+                  mode="static"
                   size={256}
                 />
               ) : (

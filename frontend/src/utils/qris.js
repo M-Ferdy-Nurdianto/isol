@@ -115,16 +115,27 @@ function toStaticBody(rawPayload) {
 }
 
 /**
- * Normalize a QRIS string into a canonical STATIC payload ready for storage.
- * Handles static (010211) and dynamic (010212 with Tag 54) inputs alike, and
- * always returns a payload with a fresh CRC-16/CCITT-FALSE checksum.
+ * Build a crisp, canonical STATIC QRIS payload from any scanned/pasted QRIS
+ * string. Trims whitespace, validates the 000201 prefix, strips any Tag 54
+ * transaction amount, forces point-of-initiation to "11" and recalculates a
+ * valid CRC-16/CCITT-FALSE checksum.
+ * @param {string} rawPayload - Any valid QRIS string (static or dynamic)
+ * @returns {string} clean static QRIS string (with CRC16)
+ */
+export function buildStaticQris(rawPayload) {
+  const body = toStaticBody(rawPayload)
+  const withCrcTag = body + '6304'
+  return withCrcTag + crc16(withCrcTag)
+}
+
+/**
+ * Backwards-compatible alias for buildStaticQris.
+ * Handles static (010211) and dynamic (010212 with Tag 54) inputs alike.
  * @param {string} rawPayload - Any valid QRIS string pasted by the admin
  * @returns {string} normalized static QRIS string (with CRC16)
  */
 export function normalizeStaticQris(rawPayload) {
-  const body = toStaticBody(rawPayload)
-  const withCrcTag = body + '6304'
-  return withCrcTag + crc16(withCrcTag)
+  return buildStaticQris(rawPayload)
 }
 
 /**
@@ -469,14 +480,71 @@ function loadImage(src) {
 }
 
 /**
- * Generate and trigger download of a dynamic QRIS PNG image.
- * Renders a high-res QR with white quiet zone and amount label so scanners can read it reliably.
+ * Trigger a browser download for a Blob/object URL.
  */
-export async function downloadDynamicQrisPng(staticPayload, amount, filename = 'QRIS-Kohi-Sekai.png', options = {}) {
-  const merchantName = String(options?.merchantName || 'Kohi Sekai').trim() || 'Kohi Sekai'
-  const dynamicPayload = buildDynamicQris(staticPayload, amount)
-  const intAmount = normalizeAmount(amount)
-  const qrDataUrl = await QRCode.toDataURL(dynamicPayload, {
+function triggerDownload(href, filename) {
+  const a = document.createElement('a')
+  a.href = href
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+/**
+ * Download the uploaded QRIS image when no raw payload is available.
+ */
+async function downloadFallbackImage(url, filename) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error('Gagal mengunduh gambar QRIS')
+  const blob = await res.blob()
+  const blobUrl = URL.createObjectURL(blob)
+  try {
+    triggerDownload(blobUrl, filename)
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+  }
+}
+
+/**
+ * Generate and download a high-res QRIS PNG.
+ *
+ * Static mode renders the clean static QR (no locked amount) with an
+ * "INPUT NOMINAL MANUAL" label. Dynamic mode locks the amount into the QR.
+ * When `payload` is empty, falls back to downloading `fallbackImageUrl`.
+ *
+ * @param {string} payload - Raw QRIS payload (static or dynamic).
+ * @param {object} [options]
+ * @param {'static'|'dynamic'} [options.mode='dynamic']
+ * @param {number|string} [options.amount] - Required for dynamic mode.
+ * @param {string} [options.merchantName]
+ * @param {string} [options.filename]
+ * @param {string} [options.fallbackImageUrl] - Used only when payload is empty.
+ */
+export async function downloadQrisPng(payload, options = {}) {
+  const mode = options.mode === 'static' ? 'static' : 'dynamic'
+  const merchantName = String(options.merchantName || 'Kohi Sekai').trim() || 'Kohi Sekai'
+  const intAmount = normalizeAmount(options.amount)
+  const defaultName = mode === 'static'
+    ? 'QRIS-Statis-Kohi-Sekai.png'
+    : `QRIS-Kohi-Sekai-${Number.isFinite(intAmount) ? intAmount : 'Dinamis'}.png`
+  const filename = options.filename || defaultName
+
+  const hasPayload = typeof payload === 'string' && payload.trim().length > 0
+
+  if (!hasPayload) {
+    if (options.fallbackImageUrl) {
+      await downloadFallbackImage(options.fallbackImageUrl, filename)
+      return
+    }
+    throw new Error('Kode QRIS tidak tersedia untuk diunduh')
+  }
+
+  const qrPayload = mode === 'static'
+    ? buildStaticQris(payload)
+    : buildDynamicQris(payload, options.amount)
+
+  const qrDataUrl = await QRCode.toDataURL(qrPayload, {
     width: 900,
     margin: 4, // quiet zone
     color: { dark: '#000000', light: '#FFFFFF' },
@@ -502,20 +570,32 @@ export async function downloadDynamicQrisPng(staticPayload, amount, filename = '
   ctx.drawImage(qrImg, padding, padding)
 
   // Labels
-  const amountText = `Nominal: Rp ${intAmount.toLocaleString('id-ID')}`
-  ctx.fillStyle = '#111111'
   ctx.textAlign = 'center'
+  ctx.fillStyle = '#111111'
   ctx.font = 'bold 28px Arial, sans-serif'
-  ctx.fillText(`QRIS DINAMIS - ${merchantName.toUpperCase()}`, width / 2, qrImg.height + padding + 42)
+  const title = mode === 'static'
+    ? `QRIS STATIS - ${merchantName.toUpperCase()}`
+    : `QRIS DINAMIS - ${merchantName.toUpperCase()}`
+  ctx.fillText(title, width / 2, qrImg.height + padding + 42)
+
   ctx.font = 'bold 24px Arial, sans-serif'
   ctx.fillStyle = '#333333'
-  ctx.fillText(amountText, width / 2, qrImg.height + padding + 76)
+  const subtitle = mode === 'static'
+    ? 'INPUT NOMINAL MANUAL'
+    : `Nominal: Rp ${intAmount.toLocaleString('id-ID')}`
+  ctx.fillText(subtitle, width / 2, qrImg.height + padding + 76)
 
-  const outUrl = canvas.toDataURL('image/png')
-  const a = document.createElement('a')
-  a.href = outUrl
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+  triggerDownload(canvas.toDataURL('image/png'), filename)
+}
+
+/**
+ * Backwards-compatible helper for dynamic QRIS downloads.
+ */
+export async function downloadDynamicQrisPng(staticPayload, amount, filename = 'QRIS-Kohi-Sekai.png', options = {}) {
+  return downloadQrisPng(staticPayload, {
+    ...options,
+    mode: 'dynamic',
+    amount,
+    filename,
+  })
 }
