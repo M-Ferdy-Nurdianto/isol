@@ -28,6 +28,7 @@ import {
 import KSHeader from '../../components/KSHeader'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
+import { downloadDynamicQrisPng } from '../../utils/qris'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 
@@ -978,18 +979,22 @@ const KSCheckoutPageDesktop = () => {
                 onClick={async () => {
                   try {
                     setDownloadingQris(true)
-                    const res = await fetch(qrisImageUrl)
-                    const blob = await res.blob()
-                    const blobUrl = URL.createObjectURL(blob)
-                    const a = document.createElement('a')
-                    a.href = blobUrl
-                    a.download = `QRIS-Kohi-Sekai.png`
-                    document.body.appendChild(a)
-                    a.click()
-                    a.remove()
-                    URL.revokeObjectURL(blobUrl)
+                    if (qrisPayload && grandTotal > 0) {
+                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                    } else {
+                      const res = await fetch(qrisImageUrl)
+                      const blob = await res.blob()
+                      const blobUrl = URL.createObjectURL(blob)
+                      const a = document.createElement('a')
+                      a.href = blobUrl
+                      a.download = `QRIS-Kohi-Sekai.png`
+                      document.body.appendChild(a)
+                      a.click()
+                      a.remove()
+                      URL.revokeObjectURL(blobUrl)
+                    }
                   } catch {
-                    window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                    if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                   } finally {
                     setDownloadingQris(false)
                   }

@@ -1,4 +1,5 @@
 import jsQR from 'jsqr'
+import QRCode from 'qrcode'
 
 /**
  * Compute CRC-16/CCITT-FALSE checksum for EMVCo QRIS payload.
@@ -122,4 +123,23 @@ export function decodeQrisFromFile(file) {
     }
     img.src = url
   })
+}
+
+/**
+ * Generate and trigger download of a dynamic QRIS PNG image.
+ */
+export async function downloadDynamicQrisPng(staticPayload, amount, filename = 'QRIS-Kohi-Sekai.png') {
+  const dynamicPayload = buildDynamicQris(staticPayload, amount)
+  const dataUrl = await QRCode.toDataURL(dynamicPayload, {
+    width: 600,
+    margin: 2,
+    color: { dark: '#000000', light: '#FFFFFF' },
+    errorCorrectionLevel: 'M',
+  })
+  const a = document.createElement('a')
+  a.href = dataUrl
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
 }
