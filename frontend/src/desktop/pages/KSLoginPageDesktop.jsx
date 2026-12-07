@@ -35,17 +35,30 @@ const KSLoginPage = () => {
 
   const initialRegister = new URLSearchParams(location.search).get('mode') === 'register'
 
+  const savedDraft = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('ks_register_draft') || 'null')
+    } catch {
+      return null
+    }
+  })()
+
   // Mode: 'quick' (Login) vs 'register' (Sign Up)
-  const [authMode, setAuthMode] = useState(initialRegister ? 'register' : 'quick')
+  const [authMode, setAuthMode] = useState(
+    initialRegister ? 'register' : (savedDraft?.authMode || 'quick')
+  )
 
   // Active Instruction Tab in Left Panel: 'register-guide' | 'login-guide' | 'tips'
-  const [activeGuideTab, setActiveGuideTab] = useState(initialRegister ? 'register-guide' : 'login-guide')
+  const [activeGuideTab, setActiveGuideTab] = useState(
+    (initialRegister || savedDraft?.authMode === 'register') ? 'register-guide' : 'login-guide'
+  )
 
   // Redirect if logged in
   useEffect(() => {
     const token = localStorage.getItem('ks_fan_token')
     const saved = localStorage.getItem('ks_fan_user')
     if (isLoggedIn || (token && saved)) {
+      sessionStorage.removeItem('ks_register_draft')
       navigate(location.state?.from || '/profile', { replace: true })
     }
   }, [isLoggedIn, navigate, location.state])
@@ -82,16 +95,28 @@ const KSLoginPage = () => {
   const [loginTurnstileResetKey, setLoginTurnstileResetKey] = useState(0)
 
   // Register Form State
-  const [registerStep, setRegisterStep] = useState(1)
+  const [registerStep, setRegisterStep] = useState(savedDraft?.registerStep || 1)
   const [registerForm, setRegisterForm] = useState({
-    nama: fanUser?.nama || '',
-    email: fanUser?.email || '',
-    password: '',
-    confirmPassword: '',
-    otp: '',
-    whatsapp: fanUser?.whatsapp || '',
-    instagram: fanUser?.instagram || '',
+    nama: savedDraft?.registerForm?.nama ?? (fanUser?.nama || ''),
+    email: savedDraft?.registerForm?.email ?? (fanUser?.email || ''),
+    password: savedDraft?.registerForm?.password ?? '',
+    confirmPassword: savedDraft?.registerForm?.confirmPassword ?? '',
+    otp: savedDraft?.registerForm?.otp ?? '',
+    whatsapp: savedDraft?.registerForm?.whatsapp ?? (fanUser?.whatsapp || ''),
+    instagram: savedDraft?.registerForm?.instagram ?? (fanUser?.instagram || ''),
   })
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ks_register_draft', JSON.stringify({
+        authMode,
+        registerStep,
+        registerForm,
+      }))
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [authMode, registerStep, registerForm])
   const [registerTurnstileToken, setRegisterTurnstileToken] = useState(null)
   const [registerTurnstileResetKey, setRegisterTurnstileResetKey] = useState(0)
   const [showRegisterPassword, setShowRegisterPassword] = useState(false)
