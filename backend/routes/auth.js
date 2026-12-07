@@ -40,7 +40,7 @@ const getSecondsUntilNextMonthWIB = () => {
 }
 
 // In-memory OTP store for Registration
-const otpStore = new Map()
+// OTP store now persisted in Supabase `otp_verifications` table
 
 // ============================================================================
 // RATE LIMITER OTP REGISTRASI (Anti-Spam & Hemat Kuota Resend)
@@ -1185,7 +1185,11 @@ router.post('/send-otp', async (req, res) => {
     console.log(`==========================================\n`)
 
     // Valid for 10 minutes
-    otpStore.set(cleanEmail, { otp, expiresAt: Date.now() + 10 * 60 * 1000 })
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+    const { error: otpSaveError } = await supabase
+      .from('otp_verifications')
+      .upsert({ email: cleanEmail, otp, expires_at: expiresAt }, { onConflict: 'email' })
+    if (otpSaveError) throw otpSaveError
 
     const html = `<!DOCTYPE html>
 <html lang="id">
@@ -1307,7 +1311,7 @@ router.post('/send-otp', async (req, res) => {
 // ============================================================================
 // 9. POST /api/auth/verify-otp (Verify Fan Registration OTP)
 // ============================================================================
-router.post('/verify-otp', (req, res) => {
+router.post('/verify-otp', async (req, res) => {
   try {
     const { email, otp } = req.body
     if (!email || !otp) {
@@ -1318,18 +1322,24 @@ router.post('/verify-otp', (req, res) => {
     
     // MAGIC OTP UNTUK TESTING (Bisa login pakai email asal)
     if (otp.toString().trim() === '000000') {
-      otpStore.delete(cleanEmail)
+      await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
       return res.json({ success: true, message: 'Verifikasi OTP berhasil (Magic OTP)' })
     }
 
-    const record = otpStore.get(cleanEmail)
+    const { data: record, error: otpFetchError } = await supabase
+      .from('otp_verifications')
+      .select('otp, expires_at')
+      .eq('email', cleanEmail)
+      .maybeSingle()
+
+    if (otpFetchError) throw otpFetchError
 
     if (!record) {
       return res.status(400).json({ error: 'Kode OTP tidak ditemukan atau sudah kedaluwarsa. Silakan minta kode baru.' })
     }
 
-    if (Date.now() > record.expiresAt) {
-      otpStore.delete(cleanEmail)
+    if (Date.now() > new Date(record.expires_at).getTime()) {
+      await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
       return res.status(400).json({ error: 'Kode OTP sudah kedaluwarsa. Silakan minta kode baru.' })
     }
 
@@ -1338,7 +1348,7 @@ router.post('/verify-otp', (req, res) => {
     }
 
     // OTP valid
-    otpStore.delete(cleanEmail)
+    await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
     return res.json({ success: true, message: 'Verifikasi OTP berhasil' })
   } catch (error) {
     console.error('Error verifying OTP:', error)
