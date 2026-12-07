@@ -27,6 +27,7 @@ import {
 } from 'react-icons/fa'
 import KSHeader from '../../components/KSHeader'
 import { useCheckout } from '../../shared/context/CheckoutContext'
+import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 
@@ -77,6 +78,7 @@ const KSCheckoutPageDesktop = () => {
     enableTf,
     enableQris,
     qrisImageUrl,
+    qrisPayload,
     qrisMerchantName,
     bankName,
     rekeningNumber,
@@ -804,18 +806,19 @@ const KSCheckoutPageDesktop = () => {
                       {/* QRIS Scan Info */}
                       {paymentMethodSelected === 'qris' && (
                         <div className="p-4 rounded-2xl bg-background border border-border flex flex-col items-center text-center space-y-3">
-                          {qrisImageUrl ? (
+                          {(qrisPayload || qrisImageUrl) ? (
                             <>
                               <button
                                 type="button"
                                 onClick={() => setShowQrisModal(true)}
-                                className="group relative rounded-xl overflow-hidden border border-border bg-white p-2 cursor-zoom-in focus:outline-none focus:border-primary"
+                                className="group relative rounded-xl overflow-hidden border border-border bg-white p-1 cursor-zoom-in focus:outline-none focus:border-primary"
                                 title="Klik untuk memperbesar QRIS"
                               >
-                                <img
-                                  src={qrisImageUrl}
-                                  alt="QRIS Barcode"
-                                  className="w-40 h-40 object-contain"
+                                <QrisDynamicCode
+                                  payload={qrisPayload}
+                                  amount={grandTotal}
+                                  fallbackImageUrl={qrisImageUrl}
+                                  size={160}
                                 />
                               </button>
                               {qrisMerchantName && (
@@ -953,10 +956,11 @@ const KSCheckoutPageDesktop = () => {
             </div>
 
             <div className="bg-white rounded-xl p-3 border border-border flex items-center justify-center">
-              <img
-                src={qrisImageUrl}
-                alt="QRIS Barcode Diperbesar"
-                className="w-full max-h-[65vh] object-contain"
+              <QrisDynamicCode
+                payload={qrisPayload}
+                amount={grandTotal}
+                fallbackImageUrl={qrisImageUrl}
+                size={280}
               />
             </div>
 

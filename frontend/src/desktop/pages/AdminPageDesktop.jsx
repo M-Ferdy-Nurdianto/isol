@@ -146,6 +146,7 @@ const AdminPage = () => {
   const [paymentEnableQris, setPaymentEnableQris] = useState(false)
   const [paymentQrisImageUrl, setPaymentQrisImageUrl] = useState('')
   const [paymentQrisMerchantName, setPaymentQrisMerchantName] = useState('')
+  const [paymentQrisPayload, setPaymentQrisPayload] = useState('')
   const [maintenanceMode, setMaintenanceMode] = useState(false)
   const [maintenanceMessage, setMaintenanceMessage] = useState('')
   const [maintenanceEstimatedEnd, setMaintenanceEstimatedEnd] = useState('')
@@ -471,6 +472,7 @@ const AdminPage = () => {
       setPaymentEnableQris(configData.payment_enable_qris === 'true' || configData.payment_enable_qris === true)
       if (configData.payment_qris_image_url !== undefined) setPaymentQrisImageUrl(configData.payment_qris_image_url || '')
       if (configData.payment_qris_merchant_name !== undefined) setPaymentQrisMerchantName(configData.payment_qris_merchant_name || '')
+      if (configData.payment_qris_payload !== undefined) setPaymentQrisPayload(configData.payment_qris_payload || '')
       setMaintenanceMode(configData.maintenance_mode === 'true' || configData.maintenance_mode === true)
       if (configData.maintenance_message !== undefined) setMaintenanceMessage(configData.maintenance_message || '')
       if (configData.maintenance_estimated_end !== undefined) setMaintenanceEstimatedEnd(configData.maintenance_estimated_end || '')
@@ -1537,6 +1539,8 @@ const AdminPage = () => {
             setPaymentQrisImageUrl={setPaymentQrisImageUrl}
             paymentQrisMerchantName={paymentQrisMerchantName}
             setPaymentQrisMerchantName={setPaymentQrisMerchantName}
+            paymentQrisPayload={paymentQrisPayload}
+            setPaymentQrisPayload={setPaymentQrisPayload}
             maintenanceMode={maintenanceMode}
             setMaintenanceMode={setMaintenanceMode}
             maintenanceMessage={maintenanceMessage}

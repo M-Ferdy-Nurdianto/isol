@@ -25,6 +25,7 @@ import {
   FaTimes
 } from 'react-icons/fa'
 import { useCheckout } from '../../shared/context/CheckoutContext'
+import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 import { webAlert } from '../../lib/webAlert'
@@ -77,6 +78,7 @@ export default function KSCheckoutPageMobile() {
     enableTf,
     enableQris,
     qrisImageUrl,
+    qrisPayload,
     qrisMerchantName,
     bankName,
     rekeningNumber,
@@ -802,11 +804,13 @@ export default function KSCheckoutPageMobile() {
                   {/* QRIS */}
                   {paymentMethodSelected === 'qris' && (
                     <div className="p-3 rounded-xl bg-background border border-border text-center space-y-2">
-                      {qrisImageUrl ? (
-                        <img
-                          src={qrisImageUrl}
-                          alt="QRIS"
-                          className="w-36 h-36 object-contain rounded-lg border border-border bg-white mx-auto p-1"
+                      {(qrisPayload || qrisImageUrl) ? (
+                        <QrisDynamicCode
+                          payload={qrisPayload}
+                          amount={grandTotal}
+                          fallbackImageUrl={qrisImageUrl}
+                          size={144}
+                          className="mx-auto border border-border"
                         />
                       ) : (
                         <div className="w-36 h-36 flex flex-col items-center justify-center bg-surface rounded-lg mx-auto border border-dashed border-border text-text-secondary">

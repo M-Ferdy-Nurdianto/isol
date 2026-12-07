@@ -280,6 +280,7 @@ export function CheckoutProvider({ children }) {
   const enableTf = config ? (config.payment_enable_tf !== 'false' && config.payment_enable_tf !== false) : true
   const enableQris = config ? (config.payment_enable_qris === 'true' || config.payment_enable_qris === true) : false
   const qrisImageUrl = config?.payment_qris_image_url || ''
+  const qrisPayload = config?.payment_qris_payload || ''
   const qrisMerchantName = config?.payment_qris_merchant_name || 'Kohi Sekai Official'
   const bankName = config?.payment_bank || 'BCA'
   const rekeningNumber = config?.payment_rekening || '0902683273'
@@ -473,6 +474,7 @@ export function CheckoutProvider({ children }) {
     enableTf,
     enableQris,
     qrisImageUrl,
+    qrisPayload,
     qrisMerchantName,
     bankName,
     rekeningNumber,

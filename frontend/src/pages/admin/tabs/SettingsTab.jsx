@@ -3,6 +3,7 @@ import { FaSave, FaTrash, FaWrench, FaQrcode, FaUniversity, FaUpload, FaTimes, F
 import { motion, AnimatePresence } from 'framer-motion'
 import api from '../../../lib/api'
 import { showToast } from '../../../lib/toast'
+import { decodeQrisFromFile } from '../../../utils/qris'
 import ImageUploadDropzone from '../../../components/ui/ImageUploadDropzone'
 import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
 
@@ -39,6 +40,7 @@ const SettingsTab = ({
   paymentEnableQris, setPaymentEnableQris,
   paymentQrisImageUrl, setPaymentQrisImageUrl,
   paymentQrisMerchantName, setPaymentQrisMerchantName,
+  paymentQrisPayload, setPaymentQrisPayload,
   maintenanceMode, setMaintenanceMode,
   maintenanceMessage, setMaintenanceMessage,
   maintenanceEstimatedEnd, setMaintenanceEstimatedEnd,
@@ -85,6 +87,7 @@ const SettingsTab = ({
       payment_enable_qris: paymentEnableQris ? 'true' : 'false',
       payment_qris_image_url: paymentQrisImageUrl || '',
       payment_qris_merchant_name: paymentQrisMerchantName || '',
+      payment_qris_payload: paymentQrisPayload || '',
       payment_bank: paymentBank || '',
       payment_rekening: paymentRekening || '',
       payment_atas_nama: paymentAtasNama || '',
@@ -320,15 +323,17 @@ const SettingsTab = ({
                   onImageChange={async (compressedWebpFile, blobUrl) => {
                     try {
                       setQrisUploading(true)
+                      const decodedPayload = await decodeQrisFromFile(compressedWebpFile)
                       setQrisPreview(blobUrl)
                       const fd = new FormData()
                       fd.append('file', compressedWebpFile)
                       const res = await api.post('/upload/qris-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
                       const url = res.data?.data?.url
                       setPaymentQrisImageUrl(url)
-                      showToast.success('Gambar QRIS berhasil diupload')
+                      setPaymentQrisPayload(decodedPayload)
+                      showToast.success('QRIS berhasil diupload & mode dinamis aktif')
                     } catch (err) {
-                      showToast.error(err.response?.data?.error || 'Gagal upload QRIS')
+                      showToast.error(err.response?.data?.error || err.message || 'Gagal upload QRIS')
                       setQrisPreview(paymentQrisImageUrl || '')
                     } finally {
                       setQrisUploading(false)
@@ -337,11 +342,21 @@ const SettingsTab = ({
                   onRemove={() => {
                     setQrisPreview('')
                     setPaymentQrisImageUrl('')
+                    setPaymentQrisPayload('')
                   }}
                   disabled={!paymentEnableQris || qrisUploading}
-                  hint="Drag & drop QRIS (Auto WebP). Klik kotak untuk perbesar."
+                  hint="Drag & drop QRIS (Auto WebP & Auto Decode Dinamis). Klik kotak untuk perbesar."
                   compact={true}
                 />
+                {paymentQrisPayload ? (
+                  <p className="mt-2 text-xs text-emerald-400 flex items-center gap-1.5">
+                    <FaCheck className="shrink-0" /> QRIS Dinamis aktif — nominal otomatis terkunci saat checkout.
+                  </p>
+                ) : paymentQrisImageUrl ? (
+                  <p className="mt-2 text-xs text-amber-300">
+                    Upload ulang gambar QRIS untuk mengaktifkan mode dinamis otomatis.
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>

@@ -194,8 +194,8 @@ const OTSOrderInlineForm = ({
         if (t === 'merch') return itm
         const targetPrice =
           t === 'grup' ? effectiveOtsGrupPrice
-          : t === 'wide' ? effectiveOtsWidePrice
-          : effectiveOtsRegularPrice
+            : t === 'wide' ? effectiveOtsWidePrice
+              : effectiveOtsRegularPrice
         if (itm.price !== targetPrice) {
           changed = true
           return { ...itm, price: targetPrice }
@@ -430,18 +430,16 @@ const OTSOrderInlineForm = ({
               <button
                 type="button"
                 onClick={() => addItem(groupMember || { id: 'grup' }, 'grup')}
-                className={`w-full p-3 rounded-xl border transition-all text-left flex items-center justify-between relative overflow-hidden group ${
-                  selectedCount > 0
-                    ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--text-primary)] shadow-sm ring-1 ring-[var(--primary)]/40'
-                    : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]/60 hover:bg-[var(--primary)]/10'
-                }`}
+                className={`w-full p-3 rounded-xl border transition-all text-left flex items-center justify-between relative overflow-hidden group ${selectedCount > 0
+                  ? 'bg-[var(--primary)]/15 border-[var(--primary)] text-[var(--text-primary)] shadow-sm ring-1 ring-[var(--primary)]/40'
+                  : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--primary)]/60 hover:bg-[var(--primary)]/10'
+                  }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center border transition-all shrink-0 ${
-                    selectedCount > 0
-                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] font-black'
-                      : 'bg-[var(--primary)]/20 text-[var(--primary)] border-[var(--primary)]/40 group-hover:bg-[var(--primary)] group-hover:text-white'
-                  }`}>
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center border transition-all shrink-0 ${selectedCount > 0
+                    ? 'bg-[var(--primary)] text-white border-[var(--primary)] font-black'
+                    : 'bg-[var(--primary)]/20 text-[var(--primary)] border-[var(--primary)]/40 group-hover:bg-[var(--primary)] group-hover:text-white'
+                    }`}>
                     <FaUsers className="text-base" />
                   </div>
                   <div>
@@ -499,11 +497,10 @@ const OTSOrderInlineForm = ({
                 return (
                   <div
                     key={member.id}
-                    className={`relative p-3 rounded-xl border transition-all flex flex-col gap-2 min-h-[110px] ${
-                      totalThisMember > 0
-                        ? 'bg-[var(--primary)]/10 border-[var(--primary)] shadow-[0_0_10px_rgba(232,148,74,0.2)] ring-1 ring-[var(--primary)]/30'
-                        : 'bg-[var(--background)] border-[var(--border)]'
-                    }`}
+                    className={`relative p-3 rounded-xl border transition-all flex flex-col gap-2 min-h-[110px] ${totalThisMember > 0
+                      ? 'bg-[var(--primary)]/10 border-[var(--primary)] shadow-[0_0_10px_rgba(232,148,74,0.2)] ring-1 ring-[var(--primary)]/30'
+                      : 'bg-[var(--background)] border-[var(--border)]'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-2 min-w-0">
@@ -532,11 +529,10 @@ const OTSOrderInlineForm = ({
                         <button
                           type="button"
                           onClick={() => addItem(member, 'regular')}
-                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border transition-all group ${
-                            countRegular > 0
-                              ? 'bg-[var(--primary)]/20 border-[var(--primary)]/60'
-                              : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--primary)]/50 hover:bg-[var(--primary)]/10'
-                          }`}
+                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border transition-all group ${countRegular > 0
+                            ? 'bg-[var(--primary)]/20 border-[var(--primary)]/60'
+                            : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--primary)]/50 hover:bg-[var(--primary)]/10'
+                            }`}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
                             <FaImage className={`text-[10px] shrink-0 ${countRegular > 0 ? 'text-[var(--primary)]' : 'text-[var(--text-secondary)]'}`} />
@@ -560,11 +556,10 @@ const OTSOrderInlineForm = ({
                         <button
                           type="button"
                           onClick={() => addItem(member, 'wide')}
-                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border transition-all group ${
-                            countWide > 0
-                              ? 'bg-amber-500/20 border-amber-400/60'
-                              : 'bg-[var(--surface)] border-[var(--border)] hover:border-amber-400/50 hover:bg-amber-500/10'
-                          }`}
+                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg border transition-all group ${countWide > 0
+                            ? 'bg-amber-500/20 border-amber-400/60'
+                            : 'bg-[var(--surface)] border-[var(--border)] hover:border-amber-400/50 hover:bg-amber-500/10'
+                            }`}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
                             <FaImage className={`text-[10px] shrink-0 ${countWide > 0 ? 'text-amber-400' : 'text-[var(--text-secondary)]'}`} />
@@ -612,9 +607,8 @@ const OTSOrderInlineForm = ({
           <button
             type="button"
             onClick={() => setFormData({ ...formData, payment_method: 'Cash' })}
-            className={`py-2.5 px-3 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 transition-all ${
-              formData.payment_method === 'Cash' ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]' : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
-            }`}
+            className={`py-2.5 px-3 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 transition-all ${formData.payment_method === 'Cash' ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]' : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
+              }`}
           >
             <FaMoneyBillWave /> Cash / Tunai
           </button>
@@ -623,9 +617,8 @@ const OTSOrderInlineForm = ({
           <button
             type="button"
             onClick={() => setFormData({ ...formData, payment_method: 'QR' })}
-            className={`py-2.5 px-3 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 transition-all ${
-              formData.payment_method === 'QR' ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]' : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
-            }`}
+            className={`py-2.5 px-3 rounded-xl font-bold text-xs border flex items-center justify-center gap-2 transition-all ${formData.payment_method === 'QR' ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]' : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
+              }`}
           >
             <FaQrcode /> QRIS
           </button>
@@ -993,9 +986,8 @@ const OTSOrderInlineForm = ({
             </div>
             <span
               onClick={(e) => { e.stopPropagation(); handleSubmit(e) }}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${
-                submitting ? 'bg-[var(--primary)]/50 text-white' : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]'
-              }`}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${submitting ? 'bg-[var(--primary)]/50 text-white' : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] shadow-[0_2px_8px_rgba(232,148,74,0.3)]'
+                }`}
             >
               <FaCheckCircle />
               {submitting ? 'Menyimpan...' : 'Simpan'}
