@@ -84,12 +84,17 @@ export default function KSCheckoutPageMobile() {
     qrisImageUrl,
     qrisPayload,
     qrisMerchantName,
+    qrisMode,
     bankName,
     rekeningNumber,
     rekeningName,
     handleSubmitOrder,
     loading
   } = useCheckout()
+
+  // QRIS rendering mode: dynamic locks the nominal, static asks the buyer to type it.
+  const hasQris = Boolean(qrisPayload || qrisImageUrl)
+  const showDynamicQris = qrisMode === 'dynamic' && Boolean(qrisPayload)
 
   // Wizard Step: 1 (Member) -> 2 (Sesi) -> 3 (Bayar)
   const [step, setStep] = useState(1)
@@ -808,24 +813,38 @@ export default function KSCheckoutPageMobile() {
                   {/* QRIS */}
                   {paymentMethodSelected === 'qris' && (
                     <div className="p-3 rounded-xl bg-background border border-border text-center space-y-2.5">
-                      {(qrisPayload || qrisImageUrl) ? (
+                      {hasQris ? (
                         <>
-                          <QrisDynamicCode
-                            payload={qrisPayload}
-                            amount={grandTotal}
-                            fallbackImageUrl={qrisImageUrl}
-                            size={144}
-                            className="mx-auto border border-border"
-                          />
+                          {showDynamicQris ? (
+                            <QrisDynamicCode
+                              payload={qrisPayload}
+                              amount={grandTotal}
+                              size={144}
+                              className="mx-auto border border-border"
+                            />
+                          ) : (
+                            <img
+                              src={qrisImageUrl}
+                              alt="QRIS Statis"
+                              className="w-36 h-36 object-contain bg-white rounded-lg mx-auto border border-border"
+                            />
+                          )}
                           {qrisMerchantName && (
                             <p className="text-[10px] font-black text-text-primary uppercase">{qrisMerchantName}</p>
+                          )}
+                          {!showDynamicQris && (
+                            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-left">
+                              <p className="text-[10px] font-bold text-amber-300 leading-relaxed">
+                                QRIS Statis — masukkan nominal tepat Rp {Number(grandTotal || 0).toLocaleString('id-ID')} secara manual di aplikasi pembayaran Anda.
+                              </p>
+                            </div>
                           )}
                           <div className="grid grid-cols-2 gap-2 w-full">
                             <button
                               type="button"
                               onClick={async () => {
                                 try {
-                                  if (qrisPayload && grandTotal > 0) {
+                                  if (showDynamicQris && grandTotal > 0) {
                                     await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                                   } else if (qrisImageUrl) {
                                     window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
@@ -841,21 +860,16 @@ export default function KSCheckoutPageMobile() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
-                                if (qrisPayload && grandTotal > 0) {
-                                  // open generated dynamic QR in a new tab for "perbesar" equivalent on mobile
-                                  downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName }).catch(() => {})
-                                } else if (qrisImageUrl) {
-                                  window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
-                                }
-                              }}
+                              onClick={() => setShowQrisModal(true)}
                               className="min-h-[40px] px-3 rounded-xl bg-surface border border-border text-xs font-bold text-text-primary flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <FaSearchPlus size={11} />
                               <span>Perbesar</span>
                             </button>
                           </div>
-                          <p className="text-[10px] text-text-secondary">QR dinamis terkunci ke nominal tagihan.</p>
+                          <p className="text-[10px] text-text-secondary">
+                            {showDynamicQris ? 'QR dinamis terkunci ke nominal tagihan.' : 'QR statis — isi nominal manual.'}
+                          </p>
                         </>
                       ) : (
                         <div className="w-36 h-36 flex flex-col items-center justify-center bg-surface rounded-lg mx-auto border border-dashed border-border text-text-secondary">
@@ -1113,7 +1127,7 @@ export default function KSCheckoutPageMobile() {
       </AnimatePresence>
 
       {/* QRIS Modal (mobile) */}
-      {showQrisModal && (qrisPayload || qrisImageUrl) && (
+      {showQrisModal && hasQris && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setShowQrisModal(false)}
@@ -1124,7 +1138,7 @@ export default function KSCheckoutPageMobile() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">Scan QRIS</h3>
+                <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">Scan QRIS {showDynamicQris ? 'Dinamis' : 'Statis'}</h3>
                 {qrisMerchantName && <p className="text-[11px] text-text-secondary mt-0.5">{qrisMerchantName}</p>}
               </div>
               <button type="button" onClick={() => setShowQrisModal(false)} className="p-2 rounded-xl bg-background border border-border text-text-secondary">
@@ -1132,15 +1146,26 @@ export default function KSCheckoutPageMobile() {
               </button>
             </div>
             <div className="bg-white rounded-xl p-3 border border-border flex items-center justify-center">
-              <QrisDynamicCode payload={qrisPayload} amount={grandTotal} fallbackImageUrl={qrisImageUrl} size={260} />
+              {showDynamicQris ? (
+                <QrisDynamicCode payload={qrisPayload} amount={grandTotal} size={260} />
+              ) : (
+                <img src={qrisImageUrl} alt="QRIS Statis" className="max-h-[55vh] w-auto object-contain" />
+              )}
             </div>
+            {!showDynamicQris && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5">
+                <p className="text-[11px] font-bold text-amber-300 leading-relaxed">
+                  Masukkan nominal tepat Rp {Number(grandTotal || 0).toLocaleString('id-ID')} secara manual di aplikasi pembayaran Anda.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setShowQrisModal(false)} className="py-2.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary">Tutup</button>
               <button
                 type="button"
                 onClick={async () => {
                   try {
-                    if (qrisPayload && grandTotal > 0) {
+                    if (showDynamicQris && grandTotal > 0) {
                       await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                     } else if (qrisImageUrl) {
                       window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')

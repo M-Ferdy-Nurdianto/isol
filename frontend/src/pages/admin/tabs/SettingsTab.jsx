@@ -2,8 +2,11 @@
 import { FaSave, FaTrash, FaWrench, FaQrcode, FaUniversity, FaUpload, FaExclamationTriangle, FaCopy, FaCheck, FaInfoCircle } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
 import { showToast } from '../../../lib/toast'
-import { decodeQrisFromFile, parseQrisInfo, isValidStaticQris, normalizeStaticQris } from '../../../utils/qris'
+import { decodeQrisFromFile, parseQrisInfo, isValidStaticQris, normalizeStaticQris, checkDynamicQrisSupport } from '../../../utils/qris'
 import { QrisDynamicCode } from '../../../components/ui/QrisDynamicCode'
+import ImageUploadDropzone from '../../../components/ui/ImageUploadDropzone'
+import ImageCropperModal from '../modals/ImageCropperModal'
+import api from '../../../lib/api'
 import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
 
 const fmt = formatPriceDisplay
@@ -38,7 +41,9 @@ const SettingsTab = ({
   paymentEnableTf, setPaymentEnableTf,
   paymentEnableQris, setPaymentEnableQris,
   paymentQrisMerchantName, setPaymentQrisMerchantName,
+  paymentQrisImageUrl, setPaymentQrisImageUrl,
   paymentQrisPayload, setPaymentQrisPayload,
+  paymentQrisMode = 'dynamic', setPaymentQrisMode,
   maintenanceMode, setMaintenanceMode,
   maintenanceMessage, setMaintenanceMessage,
   maintenanceEstimatedEnd, setMaintenanceEstimatedEnd,
@@ -52,8 +57,15 @@ const SettingsTab = ({
 }) => {
   const qrisFileRef = useRef(null)
   const [qrisScanning, setQrisScanning] = useState(false)
+  const [qrisUploading, setQrisUploading] = useState(false)
+  const [qrisCropSrc, setQrisCropSrc] = useState('')
+  const [qrisPreview, setQrisPreview] = useState(paymentQrisImageUrl || '')
   const [copied, setCopied] = useState(false)
   const [qrisDecodeError, setQrisDecodeError] = useState('')
+  const pendingQrisPayloadRef = useRef('')
+  const previousQrisPayloadRef = useRef(paymentQrisPayload || '')
+  const previousQrisModeRef = useRef(paymentQrisMode || 'dynamic')
+  const cropCompletedRef = useRef(false)
 
   // Primary QRIS source of truth: the raw payload string (drives dynamic QRIS).
   const rawQrisPayload = String(paymentQrisPayload || '').trim()
@@ -62,6 +74,12 @@ const SettingsTab = ({
     () => (rawQrisPayload ? isValidStaticQris(rawQrisPayload) : false),
     [rawQrisPayload]
   )
+  // Auto-detect whether this payload can safely be converted to a dynamic QR.
+  const qrisSupport = useMemo(
+    () => (rawQrisPayload ? checkDynamicQrisSupport(rawQrisPayload) : null),
+    [rawQrisPayload]
+  )
+  const qrisMode = paymentQrisMode === 'static' ? 'static' : 'dynamic'
 
   const handleNumInput = (setter) => (e) => setter(parsePriceInput(e.target.value))
 
@@ -89,10 +107,11 @@ const SettingsTab = ({
       return
     }
 
-    // Normalize the pasted QRIS string (static OR dynamic) into a canonical
+    // Normalize the pasted/decoded QRIS string (static OR dynamic) into a canonical
     // static payload with a fresh CRC so checkout can rebuild the dynamic one.
-    let normalizedPayload = ''
-    if (rawQrisPayload) {
+    // When QRIS is disabled, keep the existing payload untouched.
+    let normalizedPayload = String(paymentQrisPayload || '').trim()
+    if (paymentEnableQris && rawQrisPayload) {
       try {
         normalizedPayload = normalizeStaticQris(rawQrisPayload)
       } catch {
@@ -104,14 +123,34 @@ const SettingsTab = ({
       }
     }
 
+    const modeToSave = paymentQrisMode === 'static' ? 'static' : 'dynamic'
+
+    if (paymentEnableQris) {
+      if (modeToSave === 'dynamic' && !normalizedPayload) {
+        showToast.error('Mode QRIS Dinamis membutuhkan kode QRIS valid. Upload gambar QRIS atau paste kodenya.')
+        return
+      }
+      if (modeToSave === 'dynamic' && normalizedPayload) {
+        // Never save a dynamic mode for an acquirer that rejects client-side amounts.
+        const support = checkDynamicQrisSupport(normalizedPayload)
+        if (!support.supported) {
+          showToast.error(support.reason)
+          return
+        }
+      }
+      if (modeToSave === 'static' && !normalizedPayload && !paymentQrisImageUrl) {
+        showToast.error('Mode QRIS Statis membutuhkan gambar QRIS. Upload gambar QRIS terlebih dahulu.')
+        return
+      }
+    }
+
     updateConfig({
       payment_enable_tf: paymentEnableTf ? 'true' : 'false',
       payment_enable_qris: paymentEnableQris ? 'true' : 'false',
-      // Code-only mode: clear the stored image URL so checkout never references
-      // a stale QR image from Supabase Storage.
-      payment_qris_image_url: '',
+      payment_qris_image_url: paymentQrisImageUrl || '',
       payment_qris_merchant_name: paymentQrisMerchantName || '',
       payment_qris_payload: normalizedPayload,
+      payment_qris_mode: modeToSave,
       payment_bank: paymentBank || '',
       payment_rekening: paymentRekening || '',
       payment_atas_nama: paymentAtasNama || '',
@@ -129,6 +168,157 @@ const SettingsTab = ({
     await updateConfig({ maintenance_message: maintenanceMessage || '', maintenance_estimated_end: maintenanceEstimatedEnd || '' }, true)
   }
 
+  // Apply a freshly decoded/pasted QRIS string: auto-detect acquirer support and
+  // switch mode accordingly (supported -> Dinamis, unsupported -> Statis).
+  const applyDetectedPayload = (decoded, { autoSwitch = true } = {}) => {
+    const clean = String(decoded || '').trim()
+    if (!clean) return null
+    const support = checkDynamicQrisSupport(clean)
+    setPaymentQrisPayload(clean)
+    setQrisDecodeError('')
+    if (support.info?.merchantName && !String(paymentQrisMerchantName || '').trim()) {
+      setPaymentQrisMerchantName(support.info.merchantName)
+    }
+    if (autoSwitch) {
+      setPaymentQrisMode(support.supported ? 'dynamic' : 'static')
+    }
+    return support
+  }
+
+  // Image selected via drag & drop / file picker. Decode from the ORIGINAL file
+  // before any crop/compression, auto-detect the acquirer, then open the cropper.
+  const handleQrisImageChange = async (_compressedWebpFile, blobUrl, originalFile) => {
+    previousQrisPayloadRef.current = paymentQrisPayload || ''
+    previousQrisModeRef.current = paymentQrisMode || 'dynamic'
+    cropCompletedRef.current = false
+    pendingQrisPayloadRef.current = ''
+    setPaymentQrisPayload('')
+    setQrisDecodeError('')
+
+    const sourceForDecode = originalFile || _compressedWebpFile
+    let decoded = ''
+
+    if (sourceForDecode) {
+      try {
+        decoded = String(await decodeQrisFromFile(sourceForDecode) || '').trim()
+      } catch (err) {
+        setQrisDecodeError('Gagal membaca kode QRIS dari gambar ini, silakan upload gambar QR yang lebih jelas atau paste kode mentahnya di bawah.')
+        showToast.error(err?.message || 'Gagal membaca kode QRIS dari gambar ini.')
+      }
+    } else {
+      setQrisDecodeError('File gambar QRIS tidak valid. Silakan upload ulang.')
+    }
+
+    if (decoded) {
+      pendingQrisPayloadRef.current = decoded
+      const support = applyDetectedPayload(decoded)
+      if (support && !support.supported) {
+        showToast.warning(support.reason)
+      } else if (support?.supported) {
+        showToast.success('QRIS valid - mode Dinamis aktif.')
+      }
+    } else {
+      // Undecodable image can still be used as a static QRIS fallback.
+      setPaymentQrisMode('static')
+    }
+
+    setQrisCropSrc(blobUrl)
+  }
+
+  // Crop finished: upload the cropped 1:1 image (always available as static fallback)
+  // and store the payload that was decoded from the new image.
+  const handleQrisCropComplete = async (croppedBlob) => {
+    const croppedFile = new File([croppedBlob], 'qris.webp', { type: 'image/webp' })
+    const croppedUrl = URL.createObjectURL(croppedFile)
+    setQrisCropSrc('')
+    cropCompletedRef.current = true
+
+    try {
+      setQrisUploading(true)
+
+      let decodedPayload = String(pendingQrisPayloadRef.current || '').trim()
+      if (!decodedPayload) {
+        try {
+          decodedPayload = String(await decodeQrisFromFile(croppedFile) || '').trim()
+        } catch {
+          decodedPayload = ''
+        }
+      }
+
+      let storedPayload = ''
+      if (decodedPayload) {
+        try {
+          storedPayload = normalizeStaticQris(decodedPayload)
+        } catch {
+          storedPayload = ''
+        }
+        if (storedPayload && !isValidStaticQris(storedPayload)) storedPayload = ''
+      }
+
+      const fd = new FormData()
+      fd.append('file', croppedFile)
+      const res = await api.post('/upload/qris-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+      const url = res.data?.data?.url
+      if (!url) throw new Error('URL gambar QRIS tidak diterima dari server')
+
+      setQrisPreview(croppedUrl)
+      setPaymentQrisImageUrl(url)
+
+      if (storedPayload) {
+        const support = checkDynamicQrisSupport(storedPayload)
+        setPaymentQrisPayload(storedPayload)
+        pendingQrisPayloadRef.current = storedPayload
+        setPaymentQrisMode(support.supported ? 'dynamic' : 'static')
+        if (support.info?.merchantName && !String(paymentQrisMerchantName || '').trim()) {
+          setPaymentQrisMerchantName(support.info.merchantName)
+        }
+        setQrisDecodeError('')
+        if (support.supported) {
+          showToast.success('QRIS berhasil diupload - mode Dinamis aktif.')
+        } else {
+          showToast.warning(support.reason)
+        }
+      } else {
+        // CRITICAL: never pair a new image with an old payload.
+        setPaymentQrisPayload('')
+        pendingQrisPayloadRef.current = ''
+        setPaymentQrisMode('static')
+        setQrisDecodeError('Gagal membaca kode QRIS dari gambar ini, silakan upload gambar QR yang lebih jelas atau paste kode mentahnya di bawah.')
+        showToast.error('Gagal membaca kode QRIS. Gambar terupload, silakan paste kode mentah QRIS secara manual.')
+      }
+    } catch (err) {
+      URL.revokeObjectURL(croppedUrl)
+      showToast.error(err.response?.data?.error || err.message || 'Gagal upload QRIS')
+      // Upload failed: restore the previously saved pair.
+      setPaymentQrisPayload(previousQrisPayloadRef.current || '')
+      setPaymentQrisMode(previousQrisModeRef.current || 'dynamic')
+      setQrisPreview(paymentQrisImageUrl || '')
+    } finally {
+      setQrisUploading(false)
+    }
+  }
+
+  const handleRemoveQrisImage = () => {
+    setQrisPreview('')
+    setPaymentQrisImageUrl('')
+    setPaymentQrisPayload('')
+    pendingQrisPayloadRef.current = ''
+    setQrisDecodeError('')
+    setPaymentQrisMode('static')
+  }
+
+  // Manual mode switch. Dinamis is only allowed when the payload supports it.
+  const handleSelectQrisMode = (mode) => {
+    if (mode === 'dynamic') {
+      const support = rawQrisPayload ? checkDynamicQrisSupport(rawQrisPayload) : null
+      if (!rawQrisPayload || !qrisIsValid || !support?.supported) {
+        showToast.error(support?.reason || 'Kode QRIS belum ada/tidak valid. Upload QRIS atau paste kodenya dulu.')
+        return
+      }
+    }
+    setPaymentQrisMode(mode === 'static' ? 'static' : 'dynamic')
+  }
+
   // Decode a QRIS string locally from an uploaded image (never uploaded/stored).
   const handleScanQrisFile = async (e) => {
     const file = e.target.files?.[0]
@@ -140,9 +330,12 @@ const SettingsTab = ({
       setQrisScanning(true)
       const decoded = String(await decodeQrisFromFile(file) || '').trim()
       if (!decoded) throw new Error('Kode QRIS tidak terbaca dari gambar.')
-      setPaymentQrisPayload(decoded)
-      setQrisDecodeError('')
-      showToast.success('Kode QRIS berhasil dipindai dari gambar')
+      const support = applyDetectedPayload(decoded)
+      if (support?.supported) {
+        showToast.success('Kode QRIS berhasil dipindai - mode Dinamis aktif')
+      } else {
+        showToast.warning(support?.reason || 'Kode QRIS dipindai, mode Statis diaktifkan.')
+      }
     } catch (err) {
       const message = err?.message || 'Gagal memindai kode QRIS dari gambar.'
       setQrisDecodeError(message)
@@ -153,6 +346,7 @@ const SettingsTab = ({
   const handleClearQrisPayload = () => {
     setPaymentQrisPayload('')
     setQrisDecodeError('')
+    setPaymentQrisMode('static')
   }
 
   const handleCopyRekening = () => {
@@ -342,106 +536,233 @@ const SettingsTab = ({
               </div>
               <Toggle checked={paymentEnableQris} onChange={() => setPaymentEnableQris(p => !p)} />
             </div>
+
+            {/* Mode switcher: Statis (manual nominal) vs Dinamis (locked nominal) */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectQrisMode('static')}
+                disabled={!paymentEnableQris}
+                className={`rounded-xl border p-3 text-left transition disabled:opacity-50 ${qrisMode === 'static' ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--primary)]/40'}`}
+              >
+                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--text-primary)]">
+                  <FaQrcode /> QRIS Statis
+                </span>
+                <span className="block text-[10px] text-[var(--text-secondary)] mt-0.5">Pembeli mengetik nominal manual</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectQrisMode('dynamic')}
+                disabled={!paymentEnableQris}
+                className={`rounded-xl border p-3 text-left transition disabled:opacity-50 ${qrisMode === 'dynamic' ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--primary)]/40'}`}
+              >
+                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--text-primary)]">
+                  <FaQrcode /> QRIS Dinamis
+                </span>
+                <span className="block text-[10px] text-[var(--text-secondary)] mt-0.5">Nominal terkunci otomatis</span>
+              </button>
+            </div>
+            <p className="text-[10px] text-[var(--text-secondary)]">
+              Mode aktif: <strong className="text-[var(--text-primary)]">{qrisMode === 'static' ? 'QRIS Statis' : 'QRIS Dinamis'}</strong>
+              {qrisMode === 'static' ? ' - checkout menampilkan gambar QRIS, pembeli mengisi nominal sendiri.' : ' - checkout membuat QR dengan nominal terkunci.'}
+            </p>
+
             <div className="space-y-3">
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Nama Merchant</label>
                 <input type="text" value={paymentQrisMerchantName} onChange={e => setPaymentQrisMerchantName(e.target.value)} disabled={!paymentEnableQris} placeholder="Kohi Sekai Official" className={inputCls} />
               </div>
+
+              {/* Image upload works in BOTH modes. Decoded from the original file, then cropped 1:1. */}
               <div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs text-[var(--text-secondary)] font-medium">Kode QRIS (Raw String)</label>
-                    <button
-                      type="button"
-                      onClick={handleClearQrisPayload}
-                      disabled={!paymentQrisPayload}
-                      className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--danger)] transition disabled:opacity-40"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                  <textarea
-                    rows={4}
-                    value={paymentQrisPayload}
-                    onChange={(e) => { setPaymentQrisPayload(e.target.value); setQrisDecodeError('') }}
-                    disabled={!paymentEnableQris}
-                    placeholder="Paste kode QRIS di sini (diawali 000201...)"
-                    spellCheck={false}
-                    className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:border-[var(--primary)] focus:outline-none transition text-[var(--text-primary)] font-mono text-[11px] resize-none leading-relaxed"
-                  />
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Gambar QRIS</label>
+                <ImageUploadDropzone
+                  label="Upload / Drag & Drop QRIS"
+                  previewUrl={qrisPreview || paymentQrisImageUrl}
+                  onImageChange={handleQrisImageChange}
+                  onRemove={handleRemoveQrisImage}
+                  disabled={!paymentEnableQris || qrisUploading}
+                  hint="Drag & drop atau klik. Kode QRIS dibaca otomatis dari file asli sebelum crop."
+                  compact={true}
+                />
+                <p className="text-[10px] text-[var(--text-secondary)] mt-1">
+                  Gambar dipakai untuk mode Statis. Mode Dinamis memakai kode mentah di bawah.
+                </p>
+              </div>
 
-                  <div className="flex items-center justify-between gap-3 mt-2">
-                    <button
-                      type="button"
-                      onClick={() => qrisFileRef.current?.click()}
-                      disabled={!paymentEnableQris || qrisScanning}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline disabled:opacity-40"
-                    >
-                      <FaUpload className="text-[10px]" /> {qrisScanning ? 'Memindai...' : 'Scan Kode dari Gambar QR'}
-                    </button>
-                    <span className="text-[10px] font-mono text-[var(--text-secondary)]">{rawQrisPayload.length} karakter</span>
-                  </div>
-                  {/* Hidden input: decodes locally with jsQR, never uploaded to storage. */}
-                  <input ref={qrisFileRef} type="file" accept="image/*" className="hidden" onChange={handleScanQrisFile} />
-                  <p className="text-[10px] text-[var(--text-secondary)] mt-1">
-                    Tempel kode QRIS statis maupun dinamis (diawali 000201). Kode inilah yang dipakai untuk membuat QRIS dinamis saat checkout.
-                  </p>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs text-[var(--text-secondary)] font-medium">Kode QRIS (Raw String)</label>
+                  <button
+                    type="button"
+                    onClick={handleClearQrisPayload}
+                    disabled={!paymentQrisPayload}
+                    className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--danger)] transition disabled:opacity-40"
+                  >
+                    Clear
+                  </button>
                 </div>
+                <textarea
+                  rows={4}
+                  value={paymentQrisPayload}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setPaymentQrisPayload(val)
+                    setQrisDecodeError('')
+                    const clean = val.trim()
+                    if (clean.startsWith('000201') && isValidStaticQris(clean)) {
+                      const info = parseQrisInfo(clean)
+                      if (info.merchantName && !String(paymentQrisMerchantName || '').trim()) {
+                        setPaymentQrisMerchantName(info.merchantName)
+                      }
+                    }
+                  }}
+                  disabled={!paymentEnableQris}
+                  placeholder="Paste kode QRIS di sini (diawali 000201...)"
+                  spellCheck={false}
+                  className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:border-[var(--primary)] focus:outline-none transition text-[var(--text-primary)] font-mono text-[11px] resize-none leading-relaxed"
+                />
 
-                {qrisDecodeError && (
-                  <div className="mt-2 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
-                    <FaExclamationTriangle className="text-red-400 shrink-0 mt-0.5" />
-                    <p className="text-[11px] font-bold text-red-400 leading-relaxed">{qrisDecodeError}</p>
+                <div className="flex items-center justify-between gap-3 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => qrisFileRef.current?.click()}
+                    disabled={!paymentEnableQris || qrisScanning}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline disabled:opacity-40"
+                  >
+                    <FaUpload className="text-[10px]" /> {qrisScanning ? 'Memindai...' : 'Scan Kode dari Gambar QR'}
+                  </button>
+                  <span className="text-[10px] font-mono text-[var(--text-secondary)]">{rawQrisPayload.length} karakter</span>
+                </div>
+                {/* Hidden input: decodes locally with jsQR, never uploaded to storage. */}
+                <input ref={qrisFileRef} type="file" accept="image/*" className="hidden" onChange={handleScanQrisFile} />
+                <p className="text-[10px] text-[var(--text-secondary)] mt-1">
+                  Tempel kode QRIS statis maupun dinamis (diawali 000201). Mode Dinamis membangun ulang kode dengan nominal terkunci saat checkout.
+                </p>
+              </div>
+
+              {qrisDecodeError && (
+                <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+                  <FaExclamationTriangle className="text-red-400 shrink-0 mt-0.5" />
+                  <p className="text-[11px] font-bold text-red-400 leading-relaxed">{qrisDecodeError}</p>
+                </div>
+              )}
+
+              {qrisSupport && !qrisSupport.supported && qrisIsValid && (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+                  <p className="text-[11px] font-black text-amber-300 uppercase tracking-wider">QRIS otomatis dialihkan ke mode Statis</p>
+                  <p className="text-[11px] text-amber-200/90 leading-relaxed">{qrisSupport.reason}</p>
+                  {qrisMode !== 'static' && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectQrisMode('static')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 transition"
+                    >
+                      Alihkan ke QRIS Statis
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {qrisSupport && qrisSupport.supported && (
+                qrisMode === 'dynamic' ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--success)]/10 p-2.5">
+                    <FaCheck className="text-[var(--success)] shrink-0" />
+                    <p className="text-[11px] font-bold text-[var(--success)]">Kode QRIS Valid - Siap dipakai dinamis</p>
                   </div>
-                )}
-
-                {rawQrisPayload && (
-                  <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-3">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
-                      <FaInfoCircle className="text-[var(--primary)]" /> Pratinjau Live QRIS
+                ) : (
+                  <div className="rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 p-3 space-y-2">
+                    <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
+                      QRIS ini mendukung mode Dinamis dengan nominal terkunci. Saat ini mode Statis dipilih.
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectQrisMode('dynamic')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)]/20 border border-[var(--primary)]/40 px-3 py-1.5 text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary)]/30 transition"
+                    >
+                      Aktifkan QRIS Dinamis
+                    </button>
+                  </div>
+                )
+              )}
 
-                    <div className="flex items-start gap-3">
-                      {qrisIsValid && (
-                        <div className="shrink-0">
-                          <QrisDynamicCode payload={rawQrisPayload} amount={1000} size={112} />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0 space-y-2 text-xs">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">Merchant (Tag 59)</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantName || '-'}</strong>
-                        </div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">NMID</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all font-mono">{qrisInfo.nmid || '-'}</strong>
-                        </div>
+              {rawQrisPayload && (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-3">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <FaInfoCircle className="text-[var(--primary)]" /> Pratinjau Live QRIS
+                  </p>
+
+                  <div className="flex items-start gap-3">
+                    {qrisMode === 'dynamic' && qrisIsValid && qrisSupport?.supported && (
+                      <div className="shrink-0">
+                        <QrisDynamicCode payload={rawQrisPayload} amount={1000} size={112} />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[var(--text-secondary)] shrink-0">Merchant (Tag 59)</span>
+                        <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantName || '-'}</strong>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[var(--text-secondary)] shrink-0">NMID</span>
+                        <strong className="text-[var(--text-primary)] text-right break-all font-mono">{qrisInfo.nmid || '-'}</strong>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[var(--text-secondary)] shrink-0">Penerbit (Acquirer)</span>
+                        <strong className="text-[var(--text-primary)] text-right break-all font-mono text-[11px]">{qrisInfo.acquirer || '-'}</strong>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[var(--text-secondary)] shrink-0">Kota (Tag 60)</span>
+                        <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantCity || '-'}</strong>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-[var(--text-secondary)] shrink-0">Tipe / CRC</span>
+                        <strong className="text-right">
+                          <span className={qrisInfo.isDynamic ? 'text-emerald-400' : 'text-amber-300'}>
+                            {qrisInfo.isDynamic ? 'Dinamis' : 'Statis'}
+                          </span>
+                          <span className="text-[var(--text-secondary)]"> / </span>
+                          <span className={qrisInfo.crcValid ? 'text-emerald-400' : 'text-red-400'}>
+                            {qrisInfo.crc ? (qrisInfo.crcValid ? 'CRC valid' : 'CRC salah') : 'CRC tidak ada'}
+                          </span>
+                        </strong>
+                      </div>
+                      {qrisMode === 'dynamic' && qrisIsValid && qrisSupport?.supported && (
                         <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
                           Pratinjau dinamis memakai contoh nominal Rp 1.000.
                         </p>
-                      </div>
+                      )}
                     </div>
-
-                    {qrisIsValid ? (
-                      <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--success)]/10 p-2.5">
-                        <FaCheck className="text-[var(--success)] shrink-0" />
-                        <p className="text-[11px] font-bold text-[var(--success)]">Kode QRIS Valid — Siap dipakai dinamis</p>
-                      </div>
-                    ) : (
-                      <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-2.5">
-                        <FaExclamationTriangle className="text-red-400 shrink-0 mt-0.5" />
-                        <p className="text-[11px] font-bold text-red-400 leading-relaxed">
-                          Kode QRIS tidak valid atau rusak. Pastikan diawali 000201 dan CRC-nya benar.
-                        </p>
-                      </div>
-                    )}
                   </div>
-                )}
-              </div>
+
+                  {qrisMode === 'static' && paymentQrisImageUrl && (
+                    <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
+                      Mode Statis: checkout menampilkan gambar QRIS di atas dan pembeli mengisi nominal secara manual.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
+
+      <ImageCropperModal
+        isOpen={Boolean(qrisCropSrc)}
+        onClose={() => {
+          setQrisCropSrc('')
+          if (!cropCompletedRef.current) {
+            // Crop cancelled: restore the previously saved payload + mode.
+            setPaymentQrisPayload(previousQrisPayloadRef.current || '')
+            setPaymentQrisMode(previousQrisModeRef.current || 'dynamic')
+            setQrisDecodeError('')
+            setQrisPreview(paymentQrisImageUrl || '')
+          }
+        }}
+        imageSrc={qrisCropSrc}
+        aspect={1}
+        onCropComplete={handleQrisCropComplete}
+      />
 
       {/* â•â•â• 3. MODE PEMELIHARAAN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)]">

@@ -188,16 +188,32 @@ function findTag(tlvs, tag) {
 }
 
 /**
+ * Parse an EMVCo TLV string into a flat { tag: value } map.
+ * Only top-level tags are mapped; nested templates are returned as raw values.
+ */
+export function parseEmvTags(payload) {
+  const tags = {}
+  if (!payload || typeof payload !== 'string') return tags
+  for (const item of parseTlv(payload)) {
+    tags[item.tag] = item.value
+  }
+  return tags
+}
+
+/**
  * Extract human-readable + verification fields from a QRIS payload.
- * - merchantName: Tag 59
- * - nmid: nested Tag 51 -> sub-tag 02 (falls back to regex)
- * - merchantCity: Tag 60, country: Tag 58, currency: Tag 53, amount: Tag 54
+ * Superset of the admin/checkout needs:
+ * - merchantName (Tag 59), merchantCity (Tag 60), NMID, acquirer
+ * - pointOfInitiation: '11' static, '12' dynamic
+ * - amount (Tag 54), currency (Tag 53), country (Tag 58), CRC validity
  */
 export function parseQrisInfo(payload) {
   const raw = String(payload || '').trim()
   const info = {
     raw,
     valid: /^000201/.test(raw),
+    isValid: /^000201/.test(raw) && raw.length >= 40,
+    pointOfInitiation: '',
     merchantName: '',
     merchantCity: '',
     country: '',
@@ -206,29 +222,43 @@ export function parseQrisInfo(payload) {
     nmid: '',
     acquirer: '',
     isDynamic: false,
+    hasTag62: false,
     crc: '',
     crcValid: false,
   }
   if (!raw) return info
 
   const tlvs = parseTlv(raw)
-  info.merchantName = findTag(tlvs, '59')
-  info.merchantCity = findTag(tlvs, '60')
-  info.country = findTag(tlvs, '58')
-  info.currency = findTag(tlvs, '53')
-  info.amount = findTag(tlvs, '54')
-  info.isDynamic = findTag(tlvs, '01') === '12' || raw.includes('010212')
+  const tags = parseEmvTags(raw)
 
-  // Merchant account information (Tag 51, or Tag 26 template). NMID is sub-tag 02 in QRIS.
-  const merchantAccount = findTag(tlvs, '51') || findTag(tlvs, '26')
-  if (merchantAccount) {
-    const sub = parseTlv(merchantAccount)
-    info.acquirer = findTag(sub, '00')
-    info.nmid = findTag(sub, '02')
-    if (!info.nmid) info.nmid = findTag(sub, '03')
+  info.pointOfInitiation = tags['01'] || ''
+  info.merchantName = tags['59'] || ''
+  info.merchantCity = tags['60'] || ''
+  info.country = tags['58'] || ''
+  info.currency = tags['53'] || ''
+  info.amount = tags['54'] || ''
+  info.hasTag62 = Boolean(tags['62'])
+  info.isDynamic = info.pointOfInitiation === '12' || raw.includes('010212')
+
+  // Acquirer + NMID live in the merchant-account templates (Tags 26..45, sub-tag 00/02).
+  for (let t = 26; t <= 45; t++) {
+    const tagKey = String(t).padStart(2, '0')
+    const value = tags[tagKey]
+    if (!value) continue
+    const sub = parseEmvTags(value)
+    if (sub['00'] && !info.acquirer) info.acquirer = sub['00'].toUpperCase()
+    if (sub['02'] && !info.nmid && /^ID/i.test(sub['02'])) info.nmid = sub['02']
   }
+
+  // Official NMID in Tag 51 (sub-tag 02) takes precedence.
+  if (tags['51']) {
+    const sub51 = parseEmvTags(tags['51'])
+    if (sub51['02']) info.nmid = sub51['02']
+    if (!info.acquirer && sub51['00']) info.acquirer = sub51['00'].toUpperCase()
+  }
+
   if (!info.nmid) {
-    // Common QRIS NMID shape: ID + 15..20 digits (e.g. ID1020021181745)
+    // Common QRIS NMID shape: ID + 13..22 digits (e.g. ID1020021181745)
     const m = raw.match(/ID\d{13,22}/)
     if (m) info.nmid = m[0]
   }
@@ -242,12 +272,67 @@ export function parseQrisInfo(payload) {
   return info
 }
 
+// Acquirers that reject client-side static -> dynamic conversion without their server API.
+const STRICT_DYNAMIC_ACQUIRERS = [
+  'ID.DANA.WWW',
+  'ID.CO.SHOPEE.WWW',
+  'COM.SHOPEE.WWW',
+  'ID.SHOPEEPAY.WWW',
+  'COM.OVO.WWW',
+  'ID.CO.OVO.WWW',
+  'ID.LINKAJA.WWW',
+]
+
+function isStrictDynamicAcquirer(acquirer) {
+  const value = String(acquirer || '').toUpperCase()
+  if (!value) return false
+  return STRICT_DYNAMIC_ACQUIRERS.some((a) => value === a || value.startsWith(a))
+}
+
+/**
+ * Decide whether a QRIS payload can safely be converted to a client-side
+ * dynamic QR (010212 + locked Tag 54), or must stay static.
+ */
+export function checkDynamicQrisSupport(rawPayload) {
+  const info = parseQrisInfo(rawPayload)
+
+  if (!info.isValid) {
+    return {
+      supported: false,
+      reason: 'Format kode QRIS tidak valid (harus diawali 000201).',
+      info,
+    }
+  }
+
+  if (isStrictDynamicAcquirer(info.acquirer)) {
+    return {
+      supported: false,
+      reason: `QRIS diterbitkan oleh ${info.acquirer} yang menolak nominal dinamis tanpa API resmi. Otomatis dialihkan ke mode QRIS Statis agar pembeli tidak gagal bayar.`,
+      info,
+    }
+  }
+
+  if (info.pointOfInitiation === '12') {
+    return {
+      supported: false,
+      reason: 'QR yang diunggah adalah QR Dinamis sementara (bisa kedaluwarsa). Otomatis dialihkan ke mode Statis. Unggah QRIS Statis permanen jika ingin mode Dinamis.',
+      info,
+    }
+  }
+
+  return {
+    supported: true,
+    reason: 'QRIS mendukung mode Dinamis otomatis dengan nominal terkunci.',
+    info,
+  }
+}
+
 /**
  * Validate a raw QRIS string pasted manually by admin.
  */
 export function isValidStaticQris(payload) {
   const clean = String(payload || '').trim()
-  if (!/^000201/.test(clean)) return false
+  if (!/^000201/.test(clean) || clean.length < 40) return false
   const info = parseQrisInfo(clean)
   // CRC may be absent in rare drafts; accept it, but reject clearly malformed TLVs.
   return parseTlv(clean).length > 0 && (!info.crc || info.crcValid)

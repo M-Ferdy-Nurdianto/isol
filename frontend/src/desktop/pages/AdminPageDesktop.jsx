@@ -147,6 +147,8 @@ const AdminPage = () => {
   const [paymentQrisImageUrl, setPaymentQrisImageUrl] = useState('')
   const [paymentQrisMerchantName, setPaymentQrisMerchantName] = useState('')
   const [paymentQrisPayload, setPaymentQrisPayload] = useState('')
+  // 'static' | 'dynamic' — controls how checkout renders QRIS.
+  const [paymentQrisMode, setPaymentQrisMode] = useState('dynamic')
   const [maintenanceMode, setMaintenanceMode] = useState(false)
   const [maintenanceMessage, setMaintenanceMessage] = useState('')
   const [maintenanceEstimatedEnd, setMaintenanceEstimatedEnd] = useState('')
@@ -473,6 +475,12 @@ const AdminPage = () => {
       if (configData.payment_qris_image_url !== undefined) setPaymentQrisImageUrl(configData.payment_qris_image_url || '')
       if (configData.payment_qris_merchant_name !== undefined) setPaymentQrisMerchantName(configData.payment_qris_merchant_name || '')
       if (configData.payment_qris_payload !== undefined) setPaymentQrisPayload(configData.payment_qris_payload || '')
+      if (configData.payment_qris_mode !== undefined) {
+        setPaymentQrisMode(configData.payment_qris_mode === 'static' ? 'static' : 'dynamic')
+      } else {
+        // Legacy installs: payload present means dynamic was in use.
+        setPaymentQrisMode(configData.payment_qris_payload ? 'dynamic' : 'static')
+      }
       setMaintenanceMode(configData.maintenance_mode === 'true' || configData.maintenance_mode === true)
       if (configData.maintenance_message !== undefined) setMaintenanceMessage(configData.maintenance_message || '')
       if (configData.maintenance_estimated_end !== undefined) setMaintenanceEstimatedEnd(configData.maintenance_estimated_end || '')
@@ -1541,6 +1549,8 @@ const AdminPage = () => {
             setPaymentQrisMerchantName={setPaymentQrisMerchantName}
             paymentQrisPayload={paymentQrisPayload}
             setPaymentQrisPayload={setPaymentQrisPayload}
+            paymentQrisMode={paymentQrisMode}
+            setPaymentQrisMode={setPaymentQrisMode}
             maintenanceMode={maintenanceMode}
             setMaintenanceMode={setMaintenanceMode}
             maintenanceMessage={maintenanceMessage}

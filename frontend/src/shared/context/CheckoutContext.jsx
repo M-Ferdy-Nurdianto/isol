@@ -305,6 +305,11 @@ export function CheckoutProvider({ children }) {
   const qrisImageUrl = config?.payment_qris_image_url || ''
   const qrisPayload = config?.payment_qris_payload || ''
   const qrisMerchantName = config?.payment_qris_merchant_name || 'Kohi Sekai Official'
+  // 'static' = buyer types the nominal manually, 'dynamic' = nominal locked in the QR.
+  // Legacy installs without the key fall back to dynamic only when a payload exists.
+  const qrisMode = config?.payment_qris_mode === 'static' || config?.payment_qris_mode === 'dynamic'
+    ? config.payment_qris_mode
+    : (qrisPayload ? 'dynamic' : 'static')
   const bankName = config?.payment_bank || 'BCA'
   const rekeningNumber = config?.payment_rekening || '0902683273'
   const rekeningName = config?.payment_atas_nama || 'Kohi Sekai Official'
@@ -499,6 +504,7 @@ export function CheckoutProvider({ children }) {
     qrisImageUrl,
     qrisPayload,
     qrisMerchantName,
+    qrisMode,
     bankName,
     rekeningNumber,
     rekeningName,

@@ -81,12 +81,17 @@ const KSCheckoutPageDesktop = () => {
     qrisImageUrl,
     qrisPayload,
     qrisMerchantName,
+    qrisMode,
     bankName,
     rekeningNumber,
     rekeningName,
     handleSubmitOrder,
     loading
   } = useCheckout()
+
+  // QRIS rendering mode: dynamic locks the nominal, static asks the buyer to type it.
+  const hasQris = Boolean(qrisPayload || qrisImageUrl)
+  const showDynamicQris = qrisMode === 'dynamic' && Boolean(qrisPayload)
 
   if (loading) {
     return (
@@ -807,7 +812,7 @@ const KSCheckoutPageDesktop = () => {
                       {/* QRIS Scan Info */}
                       {paymentMethodSelected === 'qris' && (
                         <div className="p-4 rounded-2xl bg-background border border-border flex flex-col items-center text-center space-y-3">
-                          {(qrisPayload || qrisImageUrl) ? (
+                          {hasQris ? (
                             <>
                               <button
                                 type="button"
@@ -815,15 +820,29 @@ const KSCheckoutPageDesktop = () => {
                                 className="group relative rounded-xl overflow-hidden border border-border bg-white p-1 cursor-zoom-in focus:outline-none focus:border-primary"
                                 title="Klik untuk memperbesar QRIS"
                               >
-                                <QrisDynamicCode
-                                  payload={qrisPayload}
-                                  amount={grandTotal}
-                                  fallbackImageUrl={qrisImageUrl}
-                                  size={160}
-                                />
+                                {showDynamicQris ? (
+                                  <QrisDynamicCode
+                                    payload={qrisPayload}
+                                    amount={grandTotal}
+                                    size={160}
+                                  />
+                                ) : (
+                                  <img
+                                    src={qrisImageUrl}
+                                    alt="QRIS Statis"
+                                    className="w-40 h-40 object-contain bg-white"
+                                  />
+                                )}
                               </button>
                               {qrisMerchantName && (
                                 <p className="text-[11px] font-black text-text-primary uppercase tracking-wider">{qrisMerchantName}</p>
+                              )}
+                              {!showDynamicQris && (
+                                <div className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-left">
+                                  <p className="text-[11px] font-bold text-amber-300 leading-relaxed">
+                                    QRIS Statis — masukkan nominal tepat Rp {Number(grandTotal || 0).toLocaleString('id-ID')} secara manual di aplikasi pembayaran Anda.
+                                  </p>
+                                </div>
                               )}
                               <div className="flex items-center justify-center gap-2 w-full">
                                 <button
@@ -840,7 +859,7 @@ const KSCheckoutPageDesktop = () => {
                                   onClick={async () => {
                                     try {
                                       setDownloadingQris(true)
-                                      if (qrisPayload && grandTotal > 0) {
+                                      if (showDynamicQris && grandTotal > 0) {
                                         await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                                       } else if (qrisImageUrl) {
                                         const res = await fetch(qrisImageUrl)
@@ -932,7 +951,7 @@ const KSCheckoutPageDesktop = () => {
       </main>
 
       {/* QRIS Enlarge Modal */}
-      {showQrisModal && (qrisPayload || qrisImageUrl) && (
+      {showQrisModal && hasQris && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setShowQrisModal(false)}
@@ -944,7 +963,7 @@ const KSCheckoutPageDesktop = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">
-                  Scan QRIS
+                  Scan QRIS {showDynamicQris ? 'Dinamis' : 'Statis'}
                 </h3>
                 {qrisMerchantName && (
                   <p className="text-xs text-text-secondary mt-0.5">{qrisMerchantName}</p>
@@ -961,13 +980,28 @@ const KSCheckoutPageDesktop = () => {
             </div>
 
             <div className="bg-white rounded-xl p-3 border border-border flex items-center justify-center">
-              <QrisDynamicCode
-                payload={qrisPayload}
-                amount={grandTotal}
-                fallbackImageUrl={qrisImageUrl}
-                size={280}
-              />
+              {showDynamicQris ? (
+                <QrisDynamicCode
+                  payload={qrisPayload}
+                  amount={grandTotal}
+                  size={280}
+                />
+              ) : (
+                <img
+                  src={qrisImageUrl}
+                  alt="QRIS Statis"
+                  className="max-h-[60vh] w-auto object-contain"
+                />
+              )}
             </div>
+
+            {!showDynamicQris && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+                <p className="text-xs font-bold text-amber-300 leading-relaxed">
+                  QRIS Statis — masukkan nominal tepat Rp {Number(grandTotal || 0).toLocaleString('id-ID')} secara manual di aplikasi pembayaran Anda.
+                </p>
+              </div>
+            )}
 
             <div className="flex items-center gap-2.5">
               <button
@@ -983,9 +1017,9 @@ const KSCheckoutPageDesktop = () => {
                 onClick={async () => {
                   try {
                     setDownloadingQris(true)
-                    if (qrisPayload && grandTotal > 0) {
+                    if (showDynamicQris && grandTotal > 0) {
                       await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
-                    } else {
+                    } else if (qrisImageUrl) {
                       const res = await fetch(qrisImageUrl)
                       const blob = await res.blob()
                       const blobUrl = URL.createObjectURL(blob)
