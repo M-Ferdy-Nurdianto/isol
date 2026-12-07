@@ -1,5 +1,5 @@
-﻿import React, { useMemo, useRef, useState } from 'react'
-import { FaSave, FaTrash, FaWrench, FaQrcode, FaUniversity, FaUpload, FaExclamationTriangle, FaCopy, FaCheck, FaInfoCircle, FaTimes, FaEdit } from 'react-icons/fa'
+import React, { useMemo, useRef, useState } from 'react'
+import { FaSave, FaTrash, FaWrench, FaQrcode, FaUniversity, FaUpload, FaExclamationTriangle, FaCopy, FaCheck, FaInfoCircle, FaTimes, FaEdit, FaArrowLeft } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
 import { showToast } from '../../../lib/toast'
 import { decodeQrisFromFile, parseQrisInfo, isValidStaticQris, normalizeStaticQris, checkDynamicQrisSupport } from '../../../utils/qris'
@@ -706,245 +706,303 @@ const SettingsTab = ({
         onCropComplete={handleQrisCropComplete}
       />
 
-      {/* QRIS Detail & Editor Modal */}
-      <AnimatePresence>
-        {showQrisModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-            onClick={() => setShowQrisModal(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.18 }}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
-                <div>
-                  <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">Detail & Kode QRIS</h3>
-                  <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">Upload, pindai, atau tempel kode QRIS. Perubahan tersimpan saat menekan SIMPAN PEMBAYARAN.</p>
-                </div>
+      {/* QRIS Detail & Editor: Fullscreen Overlay (Desktop) & Bottom-Sheet (Mobile) */}
+      {showQrisModal && (() => {
+        const qrisEditorUploadAndRaw = (
+          <div className="space-y-5">
+            {/* Upload / drag & drop */}
+            <div className="bg-[var(--surface)] md:bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 space-y-3">
+              <label className="block text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">Gambar QRIS</label>
+              <ImageUploadDropzone
+                label="Upload / Drag & Drop QRIS"
+                previewUrl={qrisPreview || paymentQrisImageUrl}
+                onImageChange={handleQrisImageChange}
+                onRemove={handleRemoveQrisImage}
+                disabled={!paymentEnableQris || qrisUploading}
+                hint="Drag & drop atau klik. Kode QRIS dibaca otomatis dari file asli sebelum crop 1:1."
+                compact={true}
+              />
+              <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowQrisModal(false)}
-                  className="shrink-0 w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center"
+                  onClick={() => qrisFileRef.current?.click()}
+                  disabled={!paymentEnableQris || qrisScanning}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline disabled:opacity-40"
                 >
-                  <FaTimes size={12} />
+                  <FaUpload className="text-[10px]" /> {qrisScanning ? 'Memindai...' : 'Scan Kode dari Gambar QR (tanpa upload)'}
                 </button>
+                {qrisUploading && <span className="text-[10px] font-bold text-[var(--text-secondary)]">Mengunggah...</span>}
               </div>
+              <input ref={qrisFileRef} type="file" accept="image/*" className="hidden" onChange={handleScanQrisFile} />
+              <p className="text-[10px] text-[var(--text-secondary)]">
+                Gambar yang diupload selalu disimpan sebagai fallback QRIS Statis. Mode Dinamis memakai kode mentah di bawah.
+              </p>
+            </div>
 
-              <div className="p-5 space-y-4">
-                {/* Upload / drag & drop */}
-                <div>
-                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Gambar QRIS</label>
-                  <ImageUploadDropzone
-                    label="Upload / Drag & Drop QRIS"
-                    previewUrl={qrisPreview || paymentQrisImageUrl}
-                    onImageChange={handleQrisImageChange}
-                    onRemove={handleRemoveQrisImage}
-                    disabled={!paymentEnableQris || qrisUploading}
-                    hint="Drag & drop atau klik. Kode QRIS dibaca otomatis dari file asli sebelum crop 1:1."
-                    compact={true}
-                  />
-                  <div className="flex items-center justify-between gap-3 mt-2">
-                    <button
-                      type="button"
-                      onClick={() => qrisFileRef.current?.click()}
-                      disabled={!paymentEnableQris || qrisScanning}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--primary)] hover:underline disabled:opacity-40"
-                    >
-                      <FaUpload className="text-[10px]" /> {qrisScanning ? 'Memindai...' : 'Scan Kode dari Gambar QR (tanpa upload)'}
-                    </button>
-                    {qrisUploading && <span className="text-[10px] font-bold text-[var(--text-secondary)]">Mengunggah...</span>}
-                  </div>
-                  {/* Hidden input: decodes locally with jsQR, never uploaded to storage. */}
-                  <input ref={qrisFileRef} type="file" accept="image/*" className="hidden" onChange={handleScanQrisFile} />
-                  <p className="text-[10px] text-[var(--text-secondary)] mt-1">
-                    Gambar yang diupload selalu disimpan sebagai fallback QRIS Statis. Mode Dinamis memakai kode mentah di bawah.
+            {/* Raw string */}
+            <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">Kode QRIS (Raw String)</label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopyQrisPayload}
+                    disabled={!rawQrisPayload}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] transition disabled:opacity-40"
+                  >
+                    <FaCopy size={10} /> {copiedQris ? 'Tersalin' : 'Copy'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearQrisPayload}
+                    disabled={!paymentQrisPayload}
+                    className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--danger)] transition disabled:opacity-40"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={5}
+                value={paymentQrisPayload}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setPaymentQrisPayload(val)
+                  setQrisDecodeError('')
+                  const clean = val.trim()
+                  if (clean.startsWith('000201') && isValidStaticQris(clean)) {
+                    const info = parseQrisInfo(clean)
+                    if (info.merchantName) setPaymentQrisMerchantName(info.merchantName)
+                    const support = checkDynamicQrisSupport(clean)
+                    if (!support.supported && paymentQrisMode === 'dynamic') {
+                      setPaymentQrisMode('static')
+                    }
+                  }
+                }}
+                disabled={!paymentEnableQris}
+                placeholder="Paste kode QRIS di sini (diawali 000201...)"
+                spellCheck={false}
+                className="w-full px-3 py-2.5 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:border-[var(--primary)] focus:outline-none transition text-[var(--text-primary)] font-mono text-[11px] resize-none leading-relaxed"
+              />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[10px] text-[var(--text-secondary)]">
+                  Tempel QRIS statis maupun dinamis. Mode Dinamis membangun ulang kode dengan nominal terkunci.
+                </span>
+                <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">{rawQrisPayload.length} karakter</span>
+              </div>
+            </div>
+
+            {qrisDecodeError && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
+                <FaExclamationTriangle className="text-red-400 shrink-0 mt-0.5" />
+                <p className="text-[11px] font-bold text-red-400 leading-relaxed">{qrisDecodeError}</p>
+              </div>
+            )}
+
+            {qrisSupport && !qrisSupport.supported && qrisIsValid && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+                <p className="text-[11px] font-black text-amber-300 uppercase tracking-wider">QRIS otomatis dialihkan ke mode Statis</p>
+                <p className="text-[11px] text-amber-200/90 leading-relaxed">{qrisSupport.reason}</p>
+                {qrisMode !== 'static' && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectQrisMode('static')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 transition"
+                  >
+                    Alihkan ke QRIS Statis
+                  </button>
+                )}
+              </div>
+            )}
+
+            {qrisSupport && qrisSupport.supported && (
+              qrisMode === 'dynamic' ? (
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--success)]/10 p-3">
+                  <FaCheck className="text-[var(--success)] shrink-0" />
+                  <p className="text-[11px] font-bold text-[var(--success)]">Kode QRIS Valid - Siap dipakai dinamis</p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 p-3 space-y-2">
+                  <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
+                    QRIS ini mendukung mode Dinamis dengan nominal terkunci. Saat ini mode Statis dipilih.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectQrisMode('dynamic')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)]/20 border border-[var(--primary)]/40 px-3 py-1.5 text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary)]/30 transition"
+                  >
+                    Aktifkan QRIS Dinamis
+                  </button>
                 </div>
+              )
+            )}
+          </div>
+        )
 
-                {/* Raw string */}
-                <div>
-                  <div className="flex items-center justify-between mb-1 gap-2">
-                    <label className="block text-xs text-[var(--text-secondary)] font-medium">Kode QRIS (Raw String)</label>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleCopyQrisPayload}
-                        disabled={!rawQrisPayload}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] transition disabled:opacity-40"
-                      >
-                        <FaCopy size={10} /> {copiedQris ? 'Tersalin' : 'Copy'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleClearQrisPayload}
-                        disabled={!paymentQrisPayload}
-                        className="text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--danger)] transition disabled:opacity-40"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </div>
-                  <textarea
-                    rows={4}
-                    value={paymentQrisPayload}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setPaymentQrisPayload(val)
-                      setQrisDecodeError('')
-                      const clean = val.trim()
-                      if (clean.startsWith('000201') && isValidStaticQris(clean)) {
-                        const info = parseQrisInfo(clean)
-                        // Always overwrite the merchant name with the freshly pasted Tag 59.
-                        if (info.merchantName) setPaymentQrisMerchantName(info.merchantName)
-                        const support = checkDynamicQrisSupport(clean)
-                        if (!support.supported && paymentQrisMode === 'dynamic') {
-                          setPaymentQrisMode('static')
-                        }
-                      }
-                    }}
-                    disabled={!paymentEnableQris}
-                    placeholder="Paste kode QRIS di sini (diawali 000201...)"
-                    spellCheck={false}
-                    className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:border-[var(--primary)] focus:outline-none transition text-[var(--text-primary)] font-mono text-[11px] resize-none leading-relaxed"
-                  />
-                  <div className="flex items-center justify-between gap-3 mt-1">
-                    <span className="text-[10px] text-[var(--text-secondary)]">
-                      Tempel QRIS statis maupun dinamis. Mode Dinamis membangun ulang kode dengan nominal terkunci.
-                    </span>
-                    <span className="text-[10px] font-mono text-[var(--text-secondary)] shrink-0">{rawQrisPayload.length} karakter</span>
-                  </div>
-                </div>
-
-                {qrisDecodeError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3">
-                    <FaExclamationTriangle className="text-red-400 shrink-0 mt-0.5" />
-                    <p className="text-[11px] font-bold text-red-400 leading-relaxed">{qrisDecodeError}</p>
-                  </div>
-                )}
-
-                {qrisSupport && !qrisSupport.supported && qrisIsValid && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
-                    <p className="text-[11px] font-black text-amber-300 uppercase tracking-wider">QRIS otomatis dialihkan ke mode Statis</p>
-                    <p className="text-[11px] text-amber-200/90 leading-relaxed">{qrisSupport.reason}</p>
-                    {qrisMode !== 'static' && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectQrisMode('static')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 transition"
-                      >
-                        Alihkan ke QRIS Statis
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {qrisSupport && qrisSupport.supported && (
-                  qrisMode === 'dynamic' ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-[var(--success)]/40 bg-[var(--success)]/10 p-2.5">
-                      <FaCheck className="text-[var(--success)] shrink-0" />
-                      <p className="text-[11px] font-bold text-[var(--success)]">Kode QRIS Valid - Siap dipakai dinamis</p>
-                    </div>
+        const qrisEditorPreview = (
+          <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 space-y-4 h-fit">
+            <p className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)] flex items-center gap-2">
+              <FaInfoCircle className="text-[var(--primary)]" /> Pratinjau Live QRIS
+            </p>
+            {rawQrisPayload ? (
+              <div className="space-y-4">
+                <div className="flex justify-center bg-[var(--background)] rounded-xl p-5 border border-[var(--border)]">
+                  {qrisIsValid ? (
+                    <QrisDynamicCode
+                      payload={rawQrisPayload}
+                      mode={badgeMode}
+                      amount={1000}
+                      size={220}
+                    />
                   ) : (
-                    <div className="rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 p-3 space-y-2">
-                      <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
-                        QRIS ini mendukung mode Dinamis dengan nominal terkunci. Saat ini mode Statis dipilih.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectQrisMode('dynamic')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)]/20 border border-[var(--primary)]/40 px-3 py-1.5 text-[11px] font-bold text-[var(--primary)] hover:bg-[var(--primary)]/30 transition"
-                      >
-                        Aktifkan QRIS Dinamis
-                      </button>
+                    <div className="w-[220px] h-[220px] flex items-center justify-center text-[var(--text-secondary)]">
+                      <FaQrcode size={56} />
                     </div>
-                  )
-                )}
-
-                {rawQrisPayload && (
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-3">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
-                      <FaInfoCircle className="text-[var(--primary)]" /> Pratinjau Live QRIS
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row items-start gap-4">
-                      <div className="shrink-0 mx-auto sm:mx-0 bg-white rounded-xl p-2 border border-[var(--border)]">
-                        {qrisIsValid ? (
-                          <QrisDynamicCode
-                            payload={rawQrisPayload}
-                            mode={badgeMode}
-                            amount={1000}
-                            size={180}
-                          />
-                        ) : (
-                          <div className="w-[180px] h-[180px] flex items-center justify-center text-[var(--text-secondary)]">
-                            <FaQrcode size={48} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0 space-y-2 text-xs">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">Merchant (Tag 59)</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantName || '-'}</strong>
-                        </div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">NMID</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all font-mono">{qrisInfo.nmid || '-'}</strong>
-                        </div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">Penerbit (Acquirer)</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all font-mono text-[11px]">{qrisInfo.acquirer || '-'}</strong>
-                        </div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">Kota (Tag 60)</span>
-                          <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantCity || '-'}</strong>
-                        </div>
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-[var(--text-secondary)] shrink-0">Tipe / CRC</span>
-                          <strong className="text-right">
-                            <span className={qrisInfo.isDynamic ? 'text-emerald-400' : 'text-amber-300'}>
-                              {qrisInfo.isDynamic ? 'Dinamis' : 'Statis'}
-                            </span>
-                            <span className="text-[var(--text-secondary)]"> / </span>
-                            <span className={qrisInfo.crcValid ? 'text-emerald-400' : 'text-red-400'}>
-                              {qrisInfo.crc ? (qrisInfo.crcValid ? 'CRC valid' : 'CRC salah') : 'CRC tidak ada'}
-                            </span>
-                          </strong>
-                        </div>
-                        {badgeMode === 'dynamic' && qrisIsValid && (
-                          <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
-                            Pratinjau dinamis memakai contoh nominal Rp 1.000.
-                          </p>
-                        )}
-                        {badgeMode === 'static' && (
-                          <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
-                            Mode Statis: checkout membuat QR bersih dari kode ini dan pembeli mengisi nominal secara manual.
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                  )}
+                </div>
+                <div className="space-y-2.5 text-xs bg-[var(--background)] rounded-xl p-4 border border-[var(--border)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[var(--text-secondary)] shrink-0">Merchant (Tag 59)</span>
+                    <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantName || '-'}</strong>
                   </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[var(--text-secondary)] shrink-0">NMID</span>
+                    <strong className="text-[var(--text-primary)] text-right break-all font-mono">{qrisInfo.nmid || '-'}</strong>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[var(--text-secondary)] shrink-0">Penerbit (Acquirer)</span>
+                    <strong className="text-[var(--text-primary)] text-right break-all font-mono text-[11px]">{qrisInfo.acquirer || '-'}</strong>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[var(--text-secondary)] shrink-0">Kota (Tag 60)</span>
+                    <strong className="text-[var(--text-primary)] text-right break-all">{qrisInfo.merchantCity || '-'}</strong>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[var(--text-secondary)] shrink-0">Tipe / CRC</span>
+                    <strong className="text-right">
+                      <span className={qrisInfo.isDynamic ? 'text-emerald-400' : 'text-amber-300'}>
+                        {qrisInfo.isDynamic ? 'Dinamis' : 'Statis'}
+                      </span>
+                      <span className="text-[var(--text-secondary)]"> / </span>
+                      <span className={qrisInfo.crcValid ? 'text-emerald-400' : 'text-red-400'}>
+                        {qrisInfo.crc ? (qrisInfo.crcValid ? 'CRC valid' : 'CRC salah') : 'CRC tidak ada'}
+                      </span>
+                    </strong>
+                  </div>
+                </div>
+                {badgeMode === 'dynamic' && qrisIsValid && (
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                    Pratinjau dinamis memakai contoh nominal Rp 1.000. Di halaman checkout, nominal otomatis mengikuti total order.
+                  </p>
                 )}
+                {badgeMode === 'static' && (
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                    Mode Statis: checkout membuat QR bersih dari kode ini dan pembeli mengisi nominal secara manual.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="py-16 flex flex-col items-center justify-center text-center text-[var(--text-secondary)] border border-dashed border-[var(--border)] rounded-xl">
+                <FaQrcode size={48} className="mb-3 opacity-40" />
+                <p className="text-xs font-bold">Belum ada kode QRIS</p>
+                <p className="text-[11px] mt-1">Upload gambar QRIS atau tempel kode mentahnya di sebelah kiri.</p>
+              </div>
+            )}
+          </div>
+        )
 
+        return (
+          <>
+            {/* Desktop: Fullscreen Overlay (tanpa pindah route) */}
+            <div className="fixed inset-0 z-50 bg-[var(--background)] hidden md:flex flex-col overflow-hidden animate-fade-in">
+              <div className="bg-[var(--surface)] border-b border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowQrisModal(false)}
+                    className="w-9 h-9 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition"
+                    title="Kembali"
+                  >
+                    <FaArrowLeft size={14} />
+                  </button>
+                  <div>
+                    <h3 className="text-base font-black uppercase tracking-wider text-[var(--text-primary)]">Detail & Kode QRIS</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">Upload, pindai, atau tempel kode QRIS. Klik SIMPAN PEMBAYARAN setelah menutup untuk menyimpan ke server.</p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowQrisModal(false)}
-                  className="w-full py-3 rounded-xl bg-[var(--primary)] text-white text-xs font-black uppercase tracking-wider hover:bg-[var(--primary)]/85 transition active:scale-[0.99]"
+                  className="w-9 h-9 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition"
+                  title="Tutup"
                 >
-                  Terapkan & Tutup
+                  <FaTimes size={14} />
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+              <div className="flex-1 overflow-y-auto custom-scrollbar">
+                <div className="max-w-6xl mx-auto w-full p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {qrisEditorUploadAndRaw}
+                  {qrisEditorPreview}
+                </div>
+              </div>
+
+              <div className="bg-[var(--surface)] border-t border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Setelah selesai, jangan lupa klik <strong className="text-[var(--text-primary)]">SIMPAN PEMBAYARAN</strong> di halaman Settings.
+                </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowQrisModal(false)}
+                    className="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-white text-xs font-black uppercase tracking-wider hover:bg-[var(--primary)]/85 transition active:scale-95"
+                  >
+                    Terapkan & Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile: Bottom-Sheet Drawer */}
+            <div className="fixed inset-0 z-50 bg-black/90 md:hidden flex items-end" onClick={() => setShowQrisModal(false)}>
+              <div
+                className="fixed inset-x-0 bottom-0 rounded-t-3xl max-h-[92vh] flex flex-col bg-[var(--surface)] border-t border-[var(--border)] shadow-2xl z-50 animate-slide-up"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex justify-center pt-3 pb-1 shrink-0">
+                  <span className="w-10 h-1 rounded-full bg-[var(--border)]" />
+                </div>
+                <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] shrink-0">
+                  <div>
+                    <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">Detail & Kode QRIS</h3>
+                    <p className="text-[10px] text-[var(--text-secondary)]">Simpan ke server lewat tombol SIMPAN PEMBAYARAN.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrisModal(false)}
+                    className="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--text-secondary)] flex items-center justify-center"
+                  >
+                    <FaTimes size={12} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                  {qrisEditorUploadAndRaw}
+                  {qrisEditorPreview}
+                </div>
+                <div className="sticky bottom-0 bg-[var(--surface)] border-t border-[var(--border)] p-4 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowQrisModal(false)}
+                    className="w-full py-3 rounded-xl bg-[var(--primary)] text-white text-xs font-black uppercase tracking-wider active:scale-95"
+                  >
+                    Terapkan & Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )
+      })()}
 
       {/* â•â•â• 3. MODE PEMELIHARAAN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)]">
