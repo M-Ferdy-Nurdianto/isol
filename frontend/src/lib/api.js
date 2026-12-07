@@ -232,8 +232,12 @@ const originalGet = api.get
 api.get = async (url, config) => {
   const token = getValidAdminToken()
 
-  // Always bypass cache for logged-in admin or if skipCache is set
-  if (config?.skipCache || token) {
+  // /config drives live payment settings (QRIS image + payload). It must NEVER be
+  // served from the in-memory cache, otherwise admin changes stay invisible on checkout.
+  const isLiveConfigRequest = /(^|\/)config(\/|\?|$)/.test(String(url || ''))
+
+  // Always bypass cache for logged-in admin, live config, or if skipCache is set
+  if (config?.skipCache || token || isLiveConfigRequest) {
     return originalGet.call(api, url, config)
   }
 

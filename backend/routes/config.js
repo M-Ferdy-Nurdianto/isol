@@ -1,7 +1,6 @@
 import express from 'express'
 import { supabase } from '../config/supabase.js'
 import { authMiddleware } from '../middleware/auth.js'
-import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
@@ -60,18 +59,57 @@ router.get('/stats', async (req, res) => {
   }
 })
 
-// PATCH: Update config (admin only)
-router.patch('/', authMiddleware, async (req, res) => {
+// PATCH/PUT/POST: Update config (admin only)
+async function updateConfigHandler(req, res) {
   try {
-    const updates = req.body
+    const updates = req.body || {}
+    const entries = Object.entries(updates)
 
-    const promises = Object.entries(updates).map(([key, value]) => {
+    if (entries.length === 0) {
+      return res.status(400).json({ error: 'Tidak ada konfigurasi yang dikirim' })
+    }
+
+    // Supabase does NOT throw on query errors; results must be inspected explicitly.
+    // Without this, a failed write (e.g. null value on TEXT NOT NULL) would still
+    // return success and the admin UI would keep showing an old QRIS on checkout.
+    const results = await Promise.all(entries.map(([key, value]) => {
+      const normalized = value === null || value === undefined
+        ? ''
+        : (typeof value === 'object' ? JSON.stringify(value) : String(value))
       return supabase
         .from('config')
-        .upsert({ key, value }, { onConflict: 'key' })
-    })
+        .upsert({ key, value: normalized, updated_at: new Date().toISOString() }, { onConflict: 'key' })
+        .select('key')
+        .maybeSingle()
+        .then(({ data, error }) => ({ key, data, error }))
+    }))
 
-    await Promise.all(promises)
+    const failed = results.find((r) => r.error)
+    if (failed) {
+      console.error('Error updating config key:', failed.key, failed.error)
+      return res.status(500).json({ error: `Gagal menyimpan konfigurasi "${failed.key}": ${failed.error.message}` })
+    }
+
+    // Verify critical payment keys were persisted (guards against silent upsert misses).
+    if (Object.prototype.hasOwnProperty.call(updates, 'payment_qris_payload')) {
+      const { data: verifyRows, error: verifyErr } = await supabase
+        .from('config')
+        .select('key, value')
+        .eq('key', 'payment_qris_payload')
+      if (verifyErr) {
+        console.error('Error verifying payment_qris_payload:', verifyErr)
+      } else {
+        const saved = verifyRows?.[0]?.value ?? ''
+        const expected = String(updates.payment_qris_payload ?? '').trim()
+        if (saved.trim() !== expected) {
+          console.error('[config] payment_qris_payload verification mismatch')
+          return res.status(500).json({ error: 'Payload QRIS gagal tersimpan (verifikasi database tidak cocok).' })
+        }
+      }
+    }
+
+    // Payment config must never be served from a stale cache.
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
 
     // Sync to faqs table if faq_items was updated
     if (updates.faq_items) {
@@ -98,7 +136,11 @@ router.patch('/', authMiddleware, async (req, res) => {
     console.error('Error updating config:', error)
     res.status(500).json({ error: error.message })
   }
-})
+}
+
+router.patch('/', authMiddleware, updateConfigHandler)
+router.put('/', authMiddleware, updateConfigHandler)
+router.post('/', authMiddleware, updateConfigHandler)
 
 // POST: Wipe / Reset Project Dummy Data (Admin only - Protected with Confirmation Phrase)
 router.post('/reset-dummy-data', authMiddleware, async (req, res) => {

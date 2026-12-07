@@ -41,72 +41,263 @@ function stripTag54(payload) {
 }
 
 function normalizeAmount(amount) {
-  // Accept numbers or numeric strings; strip currency symbols/formatting if any.
-  const raw = String(amount ?? '').trim()
-  const digits = raw.replace(/[^0-9]/g, '')
-  if (!digits) return NaN
-  const n = parseInt(digits, 10)
-  return Number.isFinite(n) ? n : NaN
+  // Amount must become a clean positive integer string (no decimals/dots/commas/currency).
+  if (typeof amount === 'number') {
+    return Number.isFinite(amount) ? Math.round(amount) : NaN
+  }
+
+  let raw = String(amount ?? '').trim()
+  if (!raw) return NaN
+
+  // Drop currency symbols, letters and whitespace but keep separators.
+  raw = raw.replace(/[^0-9.,-]/g, '')
+  if (!raw) return NaN
+
+  const negative = raw.startsWith('-')
+  raw = raw.replace(/-/g, '')
+
+  // Indonesian thousand separators: 40.000 or 40.000,00
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw)) {
+    raw = raw.replace(/\./g, '').replace(',', '.')
+  } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) {
+    // English thousand separators: 40,000 or 40,000.00
+    raw = raw.replace(/,/g, '')
+  } else {
+    // Single decimal separator of any kind -> decimal point
+    raw = raw.replace(',', '.')
+  }
+
+  const n = Number(raw)
+  if (!Number.isFinite(n) || negative) return NaN
+  return Math.round(n)
 }
 
 /**
- * Build a dynamic QRIS payload with a locked nominal amount.
- * @param {string} staticPayload - Static QRIS string decoded from merchant QR
- * @param {number|string} amount - Order total in IDR (positive integer)
- * @returns {string} Dynamic QRIS string with updated CRC16
+ * Normalize ANY valid QRIS string into a clean STATIC body (no CRC, no Tag 54,
+ * point-of-initiation forced to "11"). Accepts both static QRIS (010211) and
+ * dynamic QRIS strings copied from another generator (010212, possibly already
+ * carrying Tag 54).
+ * @param {string} rawPayload
+ * @returns {string} normalized body WITHOUT the trailing "6304" + CRC
  */
-export function buildDynamicQris(staticPayload, amount) {
-  if (!staticPayload || typeof staticPayload !== 'string') {
-    throw new Error('Payload QRIS statis tidak tersedia')
-  }
-  const clean = staticPayload.trim()
-  if (!clean.startsWith('000201')) {
-    throw new Error('Format QRIS tidak valid')
-  }
-  const intAmount = normalizeAmount(amount)
-  if (!Number.isFinite(intAmount) || intAmount < 1) {
-    throw new Error('Nominal tagihan harus lebih dari Rp0')
+function toStaticBody(rawPayload) {
+  if (typeof rawPayload !== 'string' || !rawPayload.trim()) {
+    throw new Error('Payload QRIS tidak tersedia')
   }
 
-  // Remove trailing CRC (6304xxxx) after trimming whitespace.
-  // Be tolerant: some payloads may include extra whitespace/newline at end.
-  let body = clean
+  // Trim whitespace/newlines first.
+  let body = rawPayload.trim()
+
+  if (!body.startsWith('000201')) {
+    throw new Error('Format QRIS tidak valid (harus diawali 000201)')
+  }
+
+  // Strip trailing CRC (6304XXXX). Be tolerant of a CRC tag placed earlier.
   if (/6304[0-9A-Fa-f]{4}$/.test(body)) {
     body = body.slice(0, -8)
   } else {
-    // If payload is malformed but contains CRC tag, try to cut at last CRC tag.
     const lastCrcIdx = body.lastIndexOf('6304')
     if (lastCrcIdx !== -1 && lastCrcIdx >= body.length - 8) {
       body = body.slice(0, lastCrcIdx)
     }
   }
 
-  // Switch point of initiation method from static (11) to dynamic (12)
-  // Only replace the EMVCo root tag 01 when it is actually "11".
-  if (body.includes('010211')) {
-    body = body.replace('010211', '010212')
+  // Force the point-of-initiation method back to static (11) for storage,
+  // regardless of whether the admin pasted a static or a dynamic QRIS string.
+  if (body.startsWith('000201010212')) {
+    body = '000201010211' + body.slice(12)
   }
 
-  // Remove any pre-existing tag 54 to avoid duplicates
+  // Drop any existing Tag 54 so a single amount can be added deterministically.
   body = stripTag54(body)
+
+  return body
+}
+
+/**
+ * Normalize a QRIS string into a canonical STATIC payload ready for storage.
+ * Handles static (010211) and dynamic (010212 with Tag 54) inputs alike, and
+ * always returns a payload with a fresh CRC-16/CCITT-FALSE checksum.
+ * @param {string} rawPayload - Any valid QRIS string pasted by the admin
+ * @returns {string} normalized static QRIS string (with CRC16)
+ */
+export function normalizeStaticQris(rawPayload) {
+  const body = toStaticBody(rawPayload)
+  const withCrcTag = body + '6304'
+  return withCrcTag + crc16(withCrcTag)
+}
+
+/**
+ * Build a dynamic QRIS payload with a locked nominal amount.
+ * @param {string} rawPayload - Static OR dynamic QRIS string (any valid QRIS)
+ * @param {number|string} amount - Order total in IDR (positive integer)
+ * @returns {string} Dynamic QRIS string with updated CRC16
+ */
+export function buildDynamicQris(rawPayload, amount) {
+  // Normalizes (trim + strip CRC + 12->11 + strip Tag 54) and validates format.
+  const body = toStaticBody(rawPayload)
+
+  const intAmount = normalizeAmount(amount)
+  if (!Number.isFinite(intAmount) || intAmount < 1) {
+    throw new Error('Nominal tagihan harus lebih dari Rp0')
+  }
+
+  // Switch point of initiation method from static (11) to dynamic (12).
+  // Only touch the EMVCo root tag 01 (right after the "000201" payload format tag).
+  let dynamic = body.startsWith('000201010211')
+    ? '000201010212' + body.slice(12)
+    : body
 
   const amountStr = String(intAmount)
   const tag54 = '54' + String(amountStr.length).padStart(2, '0') + amountStr
 
-  // Insert Tag 54 before country code (58) when possible; else before CRC placeholder position.
-  if (body.includes('5802ID')) {
-    body = body.replace('5802ID', tag54 + '5802ID')
+  // Insert Tag 54 before country code (58) when possible; else append.
+  if (dynamic.includes('5802ID')) {
+    dynamic = dynamic.replace('5802ID', tag54 + '5802ID')
   } else {
-    // Fallback: append before adding CRC
-    body += tag54
+    dynamic += tag54
   }
 
-  body += '6304'
-  return body + crc16(body)
+  const withCrcTag = dynamic + '6304'
+  return withCrcTag + crc16(withCrcTag)
+}
+
+/**
+ * Parse a top-level EMVCo TLV string into [{ tag, len, value, raw }].
+ * Stops safely on malformed input.
+ */
+export function parseTlv(payload) {
+  const out = []
+  if (!payload || typeof payload !== 'string') return out
+  let idx = 0
+  while (idx + 4 <= payload.length) {
+    const tag = payload.slice(idx, idx + 2)
+    const lenStr = payload.slice(idx + 2, idx + 4)
+    if (!/^\d{2}$/.test(lenStr)) break
+    const len = parseInt(lenStr, 10)
+    if (Number.isNaN(len) || idx + 4 + len > payload.length) break
+    out.push({ tag, len, value: payload.slice(idx + 4, idx + 4 + len), raw: payload.slice(idx, idx + 4 + len) })
+    idx += 4 + len
+  }
+  return out
+}
+
+function findTag(tlvs, tag) {
+  const found = tlvs.find(t => t.tag === tag)
+  return found ? found.value : ''
+}
+
+/**
+ * Extract human-readable + verification fields from a QRIS payload.
+ * - merchantName: Tag 59
+ * - nmid: nested Tag 51 -> sub-tag 02 (falls back to regex)
+ * - merchantCity: Tag 60, country: Tag 58, currency: Tag 53, amount: Tag 54
+ */
+export function parseQrisInfo(payload) {
+  const raw = String(payload || '').trim()
+  const info = {
+    raw,
+    valid: /^000201/.test(raw),
+    merchantName: '',
+    merchantCity: '',
+    country: '',
+    currency: '',
+    amount: '',
+    nmid: '',
+    acquirer: '',
+    isDynamic: false,
+    crc: '',
+    crcValid: false,
+  }
+  if (!raw) return info
+
+  const tlvs = parseTlv(raw)
+  info.merchantName = findTag(tlvs, '59')
+  info.merchantCity = findTag(tlvs, '60')
+  info.country = findTag(tlvs, '58')
+  info.currency = findTag(tlvs, '53')
+  info.amount = findTag(tlvs, '54')
+  info.isDynamic = findTag(tlvs, '01') === '12' || raw.includes('010212')
+
+  // Merchant account information (Tag 51, or Tag 26 template). NMID is sub-tag 02 in QRIS.
+  const merchantAccount = findTag(tlvs, '51') || findTag(tlvs, '26')
+  if (merchantAccount) {
+    const sub = parseTlv(merchantAccount)
+    info.acquirer = findTag(sub, '00')
+    info.nmid = findTag(sub, '02')
+    if (!info.nmid) info.nmid = findTag(sub, '03')
+  }
+  if (!info.nmid) {
+    // Common QRIS NMID shape: ID + 15..20 digits (e.g. ID1020021181745)
+    const m = raw.match(/ID\d{13,22}/)
+    if (m) info.nmid = m[0]
+  }
+
+  const crcMatch = raw.match(/6304([0-9A-Fa-f]{4})$/)
+  if (crcMatch) {
+    info.crc = crcMatch[1].toUpperCase()
+    info.crcValid = info.crc === crc16(raw.slice(0, -4))
+  }
+
+  return info
+}
+
+/**
+ * Validate a raw QRIS string pasted manually by admin.
+ */
+export function isValidStaticQris(payload) {
+  const clean = String(payload || '').trim()
+  if (!/^000201/.test(clean)) return false
+  const info = parseQrisInfo(clean)
+  // CRC may be absent in rare drafts; accept it, but reject clearly malformed TLVs.
+  return parseTlv(clean).length > 0 && (!info.crc || info.crcValid)
+}
+
+function decodeImageData(canvas, ctx, img, maxDim, cropRatio) {
+  const naturalW = img.naturalWidth || img.width
+  const naturalH = img.naturalHeight || img.height
+  if (!naturalW || !naturalH) return null
+
+  const cropW = Math.round(naturalW * cropRatio)
+  const cropH = Math.round(naturalH * cropRatio)
+  const sx = Math.round((naturalW - cropW) / 2)
+  const sy = Math.round((naturalH - cropH) / 2)
+
+  const scale = maxDim ? Math.min(1, maxDim / Math.max(cropW, cropH)) : Math.min(1, 2400 / Math.max(cropW, cropH))
+  const dw = Math.max(1, Math.round(cropW * scale))
+  const dh = Math.max(1, Math.round(cropH * scale))
+
+  canvas.width = dw
+  canvas.height = dh
+  ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, dw, dh)
+
+  const imageData = ctx.getImageData(0, 0, dw, dh)
+
+  // Pass 1: raw pixels
+  let code = jsQR(imageData.data, dw, dh, { inversionAttempts: 'attemptBoth' })
+  if (code && code.data) return code.data
+
+  // Pass 2: grayscale + high-contrast binarization (helps photos/posters with logos)
+  const data = imageData.data
+  const bin = new Uint8ClampedArray(data.length)
+  for (let i = 0; i < data.length; i += 4) {
+    const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+    const v = g > 140 ? 255 : 0
+    bin[i] = v
+    bin[i + 1] = v
+    bin[i + 2] = v
+    bin[i + 3] = 255
+  }
+  code = jsQR(bin, dw, dh, { inversionAttempts: 'attemptBoth' })
+  if (code && code.data) return code.data
+
+  return null
 }
 
 /**
  * Decode a QRIS string from an uploaded image File using jsQR + Canvas.
+ * Tries the original image and several scaled/cropped variants so posters,
+ * high-res screenshots and images with logos/white borders still decode.
  * @param {File} file
  * @returns {Promise<string>} Decoded static QRIS payload
  */
@@ -116,39 +307,69 @@ export function decodeQrisFromFile(file) {
       reject(new Error('File gambar tidak ditemukan'))
       return
     }
+
     const url = URL.createObjectURL(file)
     const img = new Image()
+    let settled = false
+
+    const cleanup = () => {
+      try { URL.revokeObjectURL(url) } catch {}
+    }
+
     img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas')
-        const ctx = canvas.getContext('2d')
-        canvas.width = img.naturalWidth || img.width
-        canvas.height = img.naturalHeight || img.height
-        ctx.drawImage(img, 0, 0)
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-        const code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: 'attemptBoth',
-        })
-        URL.revokeObjectURL(url)
-        if (!code || !code.data) {
-          reject(new Error('QR Code tidak terbaca. Pastikan gambar QRIS jelas dan tidak terpotong.'))
-          return
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) {
+        cleanup()
+        reject(new Error('Browser tidak mendukung pemrosesan gambar QRIS.'))
+        return
+      }
+
+      const attempts = [
+        { maxDim: null, cropRatio: 1 },
+        { maxDim: 1600, cropRatio: 1 },
+        { maxDim: 1200, cropRatio: 1 },
+        { maxDim: 900, cropRatio: 1 },
+        { maxDim: 800, cropRatio: 1 },
+        { maxDim: 600, cropRatio: 1 },
+        { maxDim: 1200, cropRatio: 0.9 },
+        { maxDim: 900, cropRatio: 0.9 },
+        { maxDim: 800, cropRatio: 0.8 },
+      ]
+
+      let firstQrData = ''
+      for (const attempt of attempts) {
+        try {
+          const decoded = decodeImageData(canvas, ctx, img, attempt.maxDim, attempt.cropRatio)
+          if (!decoded) continue
+          const clean = String(decoded).replace(/^\uFEFF/, '').trim()
+          if (!firstQrData) firstQrData = clean
+          if (/^000201/.test(clean)) {
+            settled = true
+            cleanup()
+            resolve(clean)
+            return
+          }
+        } catch {
+          // try next attempt
         }
-        const payload = code.data.trim()
-        if (!payload.startsWith('000201')) {
-          reject(new Error('Gambar bukan QRIS yang valid (format EMVCo tidak ditemukan).'))
-          return
+      }
+
+      cleanup()
+      if (!settled) {
+        if (firstQrData) {
+          reject(new Error('QR terbaca, tetapi bukan QRIS/EMVCo yang valid.'))
+        } else {
+          reject(new Error('QR Code tidak terbaca. Pastikan gambar QRIS jelas, tidak terpotong, dan tidak blur.'))
         }
-        resolve(payload)
-      } catch (err) {
-        URL.revokeObjectURL(url)
-        reject(new Error('Gagal memproses gambar QRIS.'))
       }
     }
+
     img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('Gagal memuat file gambar QRIS.'))
+      cleanup()
+      if (!settled) reject(new Error('Gagal memuat file gambar QRIS.'))
     }
+
     img.src = url
   })
 }
@@ -166,7 +387,8 @@ function loadImage(src) {
  * Generate and trigger download of a dynamic QRIS PNG image.
  * Renders a high-res QR with white quiet zone and amount label so scanners can read it reliably.
  */
-export async function downloadDynamicQrisPng(staticPayload, amount, filename = 'QRIS-Kohi-Sekai.png') {
+export async function downloadDynamicQrisPng(staticPayload, amount, filename = 'QRIS-Kohi-Sekai.png', options = {}) {
+  const merchantName = String(options?.merchantName || 'Kohi Sekai').trim() || 'Kohi Sekai'
   const dynamicPayload = buildDynamicQris(staticPayload, amount)
   const intAmount = normalizeAmount(amount)
   const qrDataUrl = await QRCode.toDataURL(dynamicPayload, {
@@ -199,7 +421,7 @@ export async function downloadDynamicQrisPng(staticPayload, amount, filename = '
   ctx.fillStyle = '#111111'
   ctx.textAlign = 'center'
   ctx.font = 'bold 28px Arial, sans-serif'
-  ctx.fillText('QRIS DINAMIS KOHI SEKAI', width / 2, qrImg.height + padding + 42)
+  ctx.fillText(`QRIS DINAMIS - ${merchantName.toUpperCase()}`, width / 2, qrImg.height + padding + 42)
   ctx.font = 'bold 24px Arial, sans-serif'
   ctx.fillStyle = '#333333'
   ctx.fillText(amountText, width / 2, qrImg.height + padding + 76)

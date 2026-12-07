@@ -22,7 +22,9 @@ import {
   FaEdit,
   FaChevronUp,
   FaChevronDown,
-  FaTimes
+  FaTimes,
+  FaDownload,
+  FaSearchPlus
 } from 'react-icons/fa'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
@@ -824,7 +826,7 @@ export default function KSCheckoutPageMobile() {
                               onClick={async () => {
                                 try {
                                   if (qrisPayload && grandTotal > 0) {
-                                    await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                                    await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                                   } else if (qrisImageUrl) {
                                     window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                                   }
@@ -842,7 +844,7 @@ export default function KSCheckoutPageMobile() {
                               onClick={() => {
                                 if (qrisPayload && grandTotal > 0) {
                                   // open generated dynamic QR in a new tab for "perbesar" equivalent on mobile
-                                  downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`).catch(() => {})
+                                  downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName }).catch(() => {})
                                 } else if (qrisImageUrl) {
                                   window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                                 }
@@ -1139,7 +1141,7 @@ export default function KSCheckoutPageMobile() {
                 onClick={async () => {
                   try {
                     if (qrisPayload && grandTotal > 0) {
-                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                     } else if (qrisImageUrl) {
                       window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
                     }

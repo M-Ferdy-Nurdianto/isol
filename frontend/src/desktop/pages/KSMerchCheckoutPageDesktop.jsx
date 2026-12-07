@@ -140,7 +140,7 @@ const KSMerchCheckoutPage = () => {
     try {
       setDownloadingQris(true)
       if (qrisPayload && subtotalPrice > 0) {
-        await downloadDynamicQrisPng(qrisPayload, subtotalPrice, `QRIS-Kohi-Sekai-${subtotalPrice}.png`)
+        await downloadDynamicQrisPng(qrisPayload, subtotalPrice, `QRIS-Kohi-Sekai-${subtotalPrice}.png`, { merchantName: qrisMerchantName })
         return
       }
       if (!resolvedUrl) return
@@ -1324,7 +1324,7 @@ const KSMerchCheckoutPage = () => {
       </main>
 
       {/* QRIS Zoom Modal */}
-      {showQrisModal && qrisImageUrl && (
+      {showQrisModal && (qrisPayload || qrisImageUrl) && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setShowQrisModal(false)}
@@ -1346,10 +1346,11 @@ const KSMerchCheckoutPage = () => {
               </button>
             </div>
             <div className="bg-white rounded-xl p-3 border border-[#3A2E24] inline-block">
-              <img
-                src={getAssetPath(qrisImageUrl)}
-                alt="QRIS Kohi Sekai"
-                className="w-64 h-64 object-contain mx-auto"
+              <QrisDynamicCode
+                payload={qrisPayload}
+                amount={subtotalPrice}
+                fallbackImageUrl={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
+                size={256}
               />
             </div>
             <p className="text-xs font-bold text-text-primary uppercase tracking-wider">
@@ -1362,7 +1363,7 @@ const KSMerchCheckoutPage = () => {
               className="w-full py-2.5 px-4 rounded-xl bg-[#E8944A] hover:bg-[#E8944A]/90 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <FaDownload size={12} />
-              <span>{downloadingQris ? 'Mengunduh...' : 'Unduh Gambar QRIS'}</span>
+              <span>{downloadingQris ? 'Mengunduh...' : 'Unduh QRIS Dinamis'}</span>
             </button>
           </div>
         </div>

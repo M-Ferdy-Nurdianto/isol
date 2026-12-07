@@ -841,7 +841,7 @@ const KSCheckoutPageDesktop = () => {
                                     try {
                                       setDownloadingQris(true)
                                       if (qrisPayload && grandTotal > 0) {
-                                        await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                                        await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                                       } else if (qrisImageUrl) {
                                         const res = await fetch(qrisImageUrl)
                                         const blob = await res.blob()
@@ -932,7 +932,7 @@ const KSCheckoutPageDesktop = () => {
       </main>
 
       {/* QRIS Enlarge Modal */}
-      {showQrisModal && qrisImageUrl && (
+      {showQrisModal && (qrisPayload || qrisImageUrl) && (
         <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setShowQrisModal(false)}
@@ -984,7 +984,7 @@ const KSCheckoutPageDesktop = () => {
                   try {
                     setDownloadingQris(true)
                     if (qrisPayload && grandTotal > 0) {
-                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`, { merchantName: qrisMerchantName })
                     } else {
                       const res = await fetch(qrisImageUrl)
                       const blob = await res.blob()

@@ -170,6 +170,28 @@ export function CheckoutProvider({ children }) {
     fetchData()
   }, [eventId, memberId])
 
+  // Keep payment/QRIS config fresh while the checkout page stays open.
+  // Admin may replace the QRIS image/payload after the user already loaded checkout.
+  useEffect(() => {
+    let active = true
+    const refreshConfig = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      try {
+        const res = await api.get('/config', { params: { _t: Date.now() }, skipCache: true })
+        if (active && res.data?.success) setConfig(res.data.data)
+      } catch {
+        // keep last known config on network error
+      }
+    }
+    window.addEventListener('focus', refreshConfig)
+    document.addEventListener('visibilitychange', refreshConfig)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refreshConfig)
+      document.removeEventListener('visibilitychange', refreshConfig)
+    }
+  }, [])
+
   // Automatically adjust ticketType if group is disabled or selectedMember is invalid
   useEffect(() => {
     if (!isGroupEnabled && ticketType === 'group') {
