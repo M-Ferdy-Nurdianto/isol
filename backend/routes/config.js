@@ -8,6 +8,12 @@ const router = express.Router()
 // GET: Fetch all config
 router.get('/', async (req, res) => {
   try {
+    // Payment/config values must be fresh (QRIS updates should reflect immediately on checkout).
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
+    res.set('Pragma', 'no-cache')
+    res.set('Expires', '0')
+    res.set('Surrogate-Control', 'no-store')
+
     const { data, error } = await supabase
       .from('config')
       .select('*')

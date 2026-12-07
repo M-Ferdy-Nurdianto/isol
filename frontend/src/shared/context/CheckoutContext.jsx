@@ -131,7 +131,8 @@ export function CheckoutProvider({ children }) {
         const [eventRes, membersRes, configRes] = await Promise.allSettled([
           api.get('/events'),
           api.get('/members'),
-          api.get('/config'),
+          // Always fetch fresh config so QRIS/payment updates apply immediately.
+          api.get('/config', { params: { _t: Date.now() }, skipCache: true }),
         ])
 
         if (configRes.status === 'fulfilled' && configRes.value.data?.success) {

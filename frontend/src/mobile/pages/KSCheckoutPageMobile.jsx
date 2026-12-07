@@ -26,6 +26,7 @@ import {
 } from 'react-icons/fa'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
+import { downloadDynamicQrisPng } from '../../utils/qris'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 import { webAlert } from '../../lib/webAlert'
@@ -35,6 +36,7 @@ import '../styles/mobile.css'
 export default function KSCheckoutPageMobile() {
   useHideBottomNav(true)
   const navigate = useNavigate()
+  const [showQrisModal, setShowQrisModal] = useState(false)
   const {
     event,
     filteredMembers,
@@ -803,23 +805,61 @@ export default function KSCheckoutPageMobile() {
 
                   {/* QRIS */}
                   {paymentMethodSelected === 'qris' && (
-                    <div className="p-3 rounded-xl bg-background border border-border text-center space-y-2">
+                    <div className="p-3 rounded-xl bg-background border border-border text-center space-y-2.5">
                       {(qrisPayload || qrisImageUrl) ? (
-                        <QrisDynamicCode
-                          payload={qrisPayload}
-                          amount={grandTotal}
-                          fallbackImageUrl={qrisImageUrl}
-                          size={144}
-                          className="mx-auto border border-border"
-                        />
+                        <>
+                          <QrisDynamicCode
+                            payload={qrisPayload}
+                            amount={grandTotal}
+                            fallbackImageUrl={qrisImageUrl}
+                            size={144}
+                            className="mx-auto border border-border"
+                          />
+                          {qrisMerchantName && (
+                            <p className="text-[10px] font-black text-text-primary uppercase">{qrisMerchantName}</p>
+                          )}
+                          <div className="grid grid-cols-2 gap-2 w-full">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  if (qrisPayload && grandTotal > 0) {
+                                    await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                                  } else if (qrisImageUrl) {
+                                    window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                                  }
+                                } catch {
+                                  if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                                }
+                              }}
+                              className="min-h-[40px] px-3 rounded-xl bg-primary text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <FaDownload size={11} />
+                              <span>Download</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (qrisPayload && grandTotal > 0) {
+                                  // open generated dynamic QR in a new tab for "perbesar" equivalent on mobile
+                                  downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`).catch(() => {})
+                                } else if (qrisImageUrl) {
+                                  window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                                }
+                              }}
+                              className="min-h-[40px] px-3 rounded-xl bg-surface border border-border text-xs font-bold text-text-primary flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <FaSearchPlus size={11} />
+                              <span>Perbesar</span>
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-text-secondary">QR dinamis terkunci ke nominal tagihan.</p>
+                        </>
                       ) : (
                         <div className="w-36 h-36 flex flex-col items-center justify-center bg-surface rounded-lg mx-auto border border-dashed border-border text-text-secondary">
                           <FaQrcode size={32} />
                           <span className="text-[10px] font-bold mt-1">QRIS Kohi Sekai</span>
                         </div>
-                      )}
-                      {qrisMerchantName && (
-                        <p className="text-[10px] font-black text-text-primary uppercase">{qrisMerchantName}</p>
                       )}
                     </div>
                   )}
@@ -1069,6 +1109,53 @@ export default function KSCheckoutPageMobile() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* QRIS Modal (mobile) */}
+      {showQrisModal && (qrisPayload || qrisImageUrl) && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setShowQrisModal(false)}
+        >
+          <div
+            className="bg-surface border border-border rounded-2xl p-4 max-w-sm w-full space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">Scan QRIS</h3>
+                {qrisMerchantName && <p className="text-[11px] text-text-secondary mt-0.5">{qrisMerchantName}</p>}
+              </div>
+              <button type="button" onClick={() => setShowQrisModal(false)} className="p-2 rounded-xl bg-background border border-border text-text-secondary">
+                <FaTimes size={12} />
+              </button>
+            </div>
+            <div className="bg-white rounded-xl p-3 border border-border flex items-center justify-center">
+              <QrisDynamicCode payload={qrisPayload} amount={grandTotal} fallbackImageUrl={qrisImageUrl} size={260} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setShowQrisModal(false)} className="py-2.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary">Tutup</button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    if (qrisPayload && grandTotal > 0) {
+                      await downloadDynamicQrisPng(qrisPayload, grandTotal, `QRIS-Kohi-Sekai-${grandTotal}.png`)
+                    } else if (qrisImageUrl) {
+                      window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                    }
+                  } catch {
+                    if (qrisImageUrl) window.open(qrisImageUrl, '_blank', 'noopener,noreferrer')
+                  }
+                }}
+                className="py-2.5 rounded-xl bg-primary text-xs font-bold text-white flex items-center justify-center gap-2"
+              >
+                <FaDownload size={12} />
+                <span>Download QRIS</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   )

@@ -60,13 +60,14 @@ const ImageUploadDropzone = ({
       })
       const blobUrl = URL.createObjectURL(webpFile)
       if (onImageChange) {
-        onImageChange(webpFile, blobUrl)
+        // Pass original raw file as 3rd arg so callers can decode QR / inspect before compression artifacts
+        onImageChange(webpFile, blobUrl, rawFile)
       }
     } catch (err) {
       console.error('[ImageUploadDropzone] Compression failed:', err)
       const fallbackUrl = URL.createObjectURL(rawFile)
       if (onImageChange) {
-        onImageChange(rawFile, fallbackUrl)
+        onImageChange(rawFile, fallbackUrl, rawFile)
       }
     } finally {
       setIsCompressing(false)

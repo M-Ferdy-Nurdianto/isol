@@ -32,7 +32,8 @@ export const QrisDynamicCode = ({
     }
     QRCode.toString(dynamicPayload, {
       type: 'svg',
-      margin: 1,
+      // Quiet zone is important for scanner reliability on dark UIs.
+      margin: 4,
       width: size,
       color: {
         dark: '#000000',
@@ -54,7 +55,8 @@ export const QrisDynamicCode = ({
   if (svgMarkup) {
     return (
       <div
-        className={`bg-white p-3 rounded-xl inline-block ${className}`}
+        className={`bg-white p-4 rounded-xl inline-block shadow-sm ${className}`}
+        style={{ lineHeight: 0 }}
         dangerouslySetInnerHTML={{ __html: svgMarkup }}
         aria-label="QRIS Dinamis"
       />

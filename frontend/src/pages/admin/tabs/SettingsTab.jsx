@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+﻿import React, { useRef, useState } from 'react'
 import { FaSave, FaTrash, FaWrench, FaQrcode, FaUniversity, FaUpload, FaTimes, FaExclamationTriangle, FaCopy, FaCheck, FaPlus, FaGripVertical } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
 import api from '../../../lib/api'
@@ -11,7 +11,7 @@ import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
 const fmt = formatPriceDisplay
 const num = (v) => parseInt(String(v || 0).replace(/\D/g, '') || '0', 10)
 
-// ── Shared toggle button ────────────────────────────────────────────────────
+// â”€â”€ Shared toggle button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const Toggle = ({ checked, onChange, disabled }) => (
   <button
     type="button"
@@ -58,10 +58,11 @@ const SettingsTab = ({
   const [qrisPreview, setQrisPreview] = useState(paymentQrisImageUrl || '')
   const [qrisCropSrc, setQrisCropSrc] = useState('')
   const [copied, setCopied] = useState(false)
+  const [pendingQrisPayload, setPendingQrisPayload] = useState('')
 
   const handleNumInput = (setter) => (e) => setter(parsePriceInput(e.target.value))
 
-  // ── Save handlers ──────────────────────────────────────────────────────────
+  // â”€â”€ Save handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const saveHarga = () => {
     updateConfig({
       harga_cheki_per_member: String(num(hargaPerMember)),
@@ -131,7 +132,7 @@ const SettingsTab = ({
     setCopied(true); setTimeout(() => setCopied(false), 2000)
   }
 
-  // ── Style helpers ──────────────────────────────────────────────────────────
+  // â”€â”€ Style helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const inputCls = "w-full px-4 py-2.5 bg-[var(--input-bg)] border border-[var(--border)] rounded-xl focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-colors text-[var(--text-primary)] font-bold text-sm placeholder:text-[var(--text-secondary)]/50 placeholder:font-normal"
   const rp = "absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] font-bold text-xs pointer-events-none"
 
@@ -156,14 +157,14 @@ const SettingsTab = ({
         <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">Harga tiket, metode pembayaran, dan konfigurasi sistem.</p>
       </div>
 
-      {/* ═══ 1. HARGA TIKET ═══════════════════════════════════════════════════ */}
+      {/* â•â•â• 1. HARGA TIKET â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)] space-y-6">
         <div className="pb-3 border-b border-[var(--border)]">
           <h3 className="text-base font-bold text-[var(--text-primary)]">Harga Tiket <span className="text-[var(--primary)]">Cheki</span></h3>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">Aktifkan/nonaktifkan setiap tipe cheki secara independen. Admin juga bisa menambah opsi harga kustom.</p>
         </div>
 
-        {/* ─ Regular Cheki ─────────────────────────────────────────────── */}
+        {/* â”€ Regular Cheki â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div className="space-y-4">
           {/* Toggle header */}
           <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
@@ -195,7 +196,7 @@ const SettingsTab = ({
 
         <div className="border-t border-[var(--border)]" />
 
-        {/* ─ Wide Cheki ─────────────────────────────────────────────────── */}
+        {/* â”€ Wide Cheki â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div className="space-y-4">
           <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
             <p className="text-sm font-bold text-[var(--text-primary)]">Wide Cheki</p>
@@ -226,7 +227,7 @@ const SettingsTab = ({
 
         <div className="border-t border-[var(--border)]" />
 
-        {/* ─ Cheki Grup (Foto Semua Member) ───────────────────────────── */}
+        {/* â”€ Cheki Grup (Foto Semua Member) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
         <div className="space-y-4">
           <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
             <p className="text-sm font-bold text-[var(--text-primary)]">Cheki Grup (Foto Bersama Semua Member)</p>
@@ -258,7 +259,7 @@ const SettingsTab = ({
         <SaveBtn onClick={saveHarga} label="Simpan Pengaturan Harga" />
       </div>
 
-      {/* ═══ 2. METODE PEMBAYARAN ══════════════════════════════════════════════ */}
+      {/* â•â•â• 2. METODE PEMBAYARAN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
           <h3 className="text-base font-bold text-[var(--text-primary)]">Metode Pembayaran <span className="text-[var(--primary)]">& Rekening</span></h3>
@@ -322,21 +323,34 @@ const SettingsTab = ({
                 <ImageUploadDropzone
                   label="Gambar QR Code *"
                   previewUrl={qrisPreview || paymentQrisImageUrl}
-                  onImageChange={(_compressedWebpFile, blobUrl) => {
+                  onImageChange={async (_compressedWebpFile, blobUrl, originalFile) => {
+                    // Decode from ORIGINAL uncompressed file before crop/compression is saved.
+                    setPendingQrisPayload('')
                     setQrisCropSrc(blobUrl)
+                    const sourceForDecode = originalFile || _compressedWebpFile
+                    if (sourceForDecode) {
+                      try {
+                        const decoded = await decodeQrisFromFile(sourceForDecode)
+                        setPendingQrisPayload(String(decoded || '').trim())
+                      } catch (err) {
+                        setPendingQrisPayload('')
+                        showToast.error(err?.message || 'QRIS tidak terbaca. Pastikan gambar QRIS jelas.')
+                      }
+                    }
                   }}
                   onRemove={() => {
                     setQrisPreview('')
                     setPaymentQrisImageUrl('')
                     setPaymentQrisPayload('')
+                    setPendingQrisPayload('')
                   }}
                   disabled={!paymentEnableQris || qrisUploading}
-                  hint="Drag & drop QRIS (Auto WebP & Auto Decode Dinamis). Klik kotak untuk perbesar."
+                  hint="Drag & drop QRIS (Auto decode dari file asli, lalu crop/upload). Klik kotak untuk perbesar."
                   compact={true}
                 />
                 {paymentQrisPayload ? (
                   <p className="mt-2 text-xs text-emerald-400 flex items-center gap-1.5">
-                    <FaCheck className="shrink-0" /> QRIS Dinamis aktif — nominal otomatis terkunci saat checkout.
+                    <FaCheck className="shrink-0" /> QRIS Dinamis aktif â€” nominal otomatis terkunci saat checkout.
                   </p>
                 ) : paymentQrisImageUrl ? (
                   <p className="mt-2 text-xs text-amber-300">
@@ -349,7 +363,7 @@ const SettingsTab = ({
         </div>
       </div>
 
-      {/* ═══ 3. MODE PEMELIHARAAN ═════════════════════════════════════════════ */}
+      {/* â•â•â• 3. MODE PEMELIHARAAN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -383,7 +397,7 @@ const SettingsTab = ({
         </AnimatePresence>
       </div>
 
-      {/* ═══ 4. MANAJEMEN DATA ════════════════════════════════════════════════ */}
+      {/* â•â•â• 4. MANAJEMEN DATA â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       <div className="bg-[var(--surface)] rounded-2xl shadow-xl p-6 border border-[var(--border)] space-y-5">
         <div className="pb-4 border-b border-[var(--border)]">
           <h3 className="text-base font-bold text-[var(--text-primary)] uppercase tracking-tight">Manajemen Data & <span className="text-[var(--danger)]">Storage</span></h3>
@@ -445,14 +459,23 @@ const SettingsTab = ({
           setQrisCropSrc('')
           try {
             setQrisUploading(true)
-            const decodedPayload = await decodeQrisFromFile(croppedFile)
+            // Prefer payload decoded from ORIGINAL uncompressed file (captured on select).
+            let decodedPayload = String(pendingQrisPayload || '').trim()
+            if (!decodedPayload) {
+              decodedPayload = String(await decodeQrisFromFile(croppedFile) || '').trim()
+            }
+            if (!decodedPayload) {
+              throw new Error('Payload QRIS tidak terbaca. Coba upload ulang gambar QRIS yang lebih jelas.')
+            }
             setQrisPreview(croppedUrl)
             const fd = new FormData()
             fd.append('file', croppedFile)
             const res = await api.post('/upload/qris-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
             const url = res.data?.data?.url
+            if (!url) throw new Error('URL gambar QRIS tidak diterima dari server')
             setPaymentQrisImageUrl(url)
             setPaymentQrisPayload(decodedPayload)
+            setPendingQrisPayload(decodedPayload)
             showToast.success('QRIS berhasil dicrop, diupload & mode dinamis aktif')
           } catch (err) {
             URL.revokeObjectURL(croppedUrl)

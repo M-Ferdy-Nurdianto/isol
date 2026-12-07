@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+﻿import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -24,6 +24,8 @@ import {
 import KSHeader from '../../components/KSHeader'
 import KSFooter from '../../components/KSFooter'
 import Price from '../../components/ui/Price'
+import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
+import { downloadDynamicQrisPng } from '../../utils/qris'
 import { useMerchCart } from '../../context/MerchCartContext'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { kohiToast } from '../../components/ui/KohiToast'
@@ -103,7 +105,7 @@ const KSMerchCheckoutPage = () => {
   const [successOrder, setSuccessOrder] = useState(null)
 
   useEffect(() => {
-    api.get('/config')
+    api.get('/config', { params: { _t: Date.now() }, skipCache: true })
       .then((res) => {
         if (res.data?.success) setSiteConfig(res.data.data || {})
       })
@@ -113,6 +115,7 @@ const KSMerchCheckoutPage = () => {
   const enableTf = siteConfig ? (siteConfig.payment_enable_tf !== 'false' && siteConfig.payment_enable_tf !== false) : true
   const enableQris = siteConfig ? (siteConfig.payment_enable_qris === 'true' || siteConfig.payment_enable_qris === true) : true
   const qrisImageUrl = siteConfig?.payment_qris_image_url || ''
+  const qrisPayload = siteConfig?.payment_qris_payload || ''
   const qrisMerchantName = siteConfig?.payment_qris_merchant_name || 'Kohi Sekai Official'
 
   useEffect(() => {
@@ -132,10 +135,15 @@ const KSMerchCheckoutPage = () => {
   }
 
   const handleDownloadQris = async () => {
-    if (!qrisImageUrl) return
-    const resolvedUrl = getAssetPath(qrisImageUrl)
+    if (!qrisPayload && !qrisImageUrl) return
+    const resolvedUrl = qrisImageUrl ? getAssetPath(qrisImageUrl) : ''
     try {
       setDownloadingQris(true)
+      if (qrisPayload && subtotalPrice > 0) {
+        await downloadDynamicQrisPng(qrisPayload, subtotalPrice, `QRIS-Kohi-Sekai-${subtotalPrice}.png`)
+        return
+      }
+      if (!resolvedUrl) return
       const res = await fetch(resolvedUrl)
       const blob = await res.blob()
       const blobUrl = URL.createObjectURL(blob)
@@ -147,7 +155,7 @@ const KSMerchCheckoutPage = () => {
       a.remove()
       URL.revokeObjectURL(blobUrl)
     } catch {
-      window.open(resolvedUrl, '_blank', 'noopener,noreferrer')
+      if (resolvedUrl) window.open(resolvedUrl, '_blank', 'noopener,noreferrer')
     } finally {
       setDownloadingQris(false)
     }
@@ -378,7 +386,7 @@ const KSMerchCheckoutPage = () => {
                       Checkout Merchandise
                     </h1>
                     <p className="text-xs text-text-secondary">
-                      {totalItemCount} item · Rincian pengiriman & konfirmasi pembayaran
+                      {totalItemCount} item Â· Rincian pengiriman & konfirmasi pembayaran
                     </p>
                   </div>
                 </div>
@@ -782,7 +790,7 @@ const KSMerchCheckoutPage = () => {
                         {/* QRIS Barcode */}
                         {paymentMethod === 'qris' && enableQris && (
                           <div className="p-3.5 rounded-2xl bg-[#1A1512] border border-[#3A2E24] flex flex-col items-center text-center space-y-2.5">
-                            {qrisImageUrl ? (
+                            {(qrisPayload || qrisImageUrl) ? (
                               <>
                                 <button
                                   type="button"
@@ -790,10 +798,11 @@ const KSMerchCheckoutPage = () => {
                                   className="group relative rounded-xl overflow-hidden border border-[#3A2E24] bg-white p-2 cursor-zoom-in focus:outline-none focus:border-[#E8944A]"
                                   title="Klik untuk memperbesar QRIS"
                                 >
-                                  <img
-                                    src={getAssetPath(qrisImageUrl)}
-                                    alt="QRIS Barcode"
-                                    className="w-40 h-40 object-contain"
+                                  <QrisDynamicCode
+                                    payload={qrisPayload}
+                                    amount={subtotalPrice}
+                                    fallbackImageUrl={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
+                                    size={160}
                                   />
                                 </button>
                                 <p className="text-xs font-bold text-text-primary">
