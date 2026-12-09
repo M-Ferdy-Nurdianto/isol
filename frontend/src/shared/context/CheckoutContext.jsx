@@ -21,12 +21,24 @@ export function CheckoutProvider({ children }) {
   const [config, setConfig] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Order cart & form states
-  const [cartItems, setCartItems] = useState([])
+  // Order cart & form states (persisted per eventId so hard refresh doesn't lose progress)
+  const storageKey = eventId ? `ks_checkout_draft_${eventId}` : null
+  const readDraft = () => {
+    if (!storageKey || typeof window === 'undefined') return null
+    try {
+      const raw = window.localStorage.getItem(storageKey)
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  }
+  const initialDraft = readDraft()
+
+  const [cartItems, setCartItems] = useState(() => Array.isArray(initialDraft?.cartItems) ? initialDraft.cartItems : [])
   const [quantity, setQuantity] = useState(1)
   const [chekiVariant, setChekiVariant] = useState('regular') // 'regular' | 'wide' | custom
-  const [sesiMode, setSesiMode] = useState('2SHT') // '2SHT' (Hadir Event) | '1SHT' (Tidak Datang)
-  const [catatan, setCatatan] = useState('')
+  const [sesiMode, setSesiMode] = useState(() => initialDraft?.sesiMode === '1SHT' ? '1SHT' : '2SHT') // '2SHT' (Hadir Event) | '1SHT' (Tidak Datang)
+  const [catatan, setCatatan] = useState(() => typeof initialDraft?.catatan === 'string' ? initialDraft.catatan : '')
 
   const [form, setForm] = useState({
     nama_lengkap: '',
@@ -42,7 +54,19 @@ export function CheckoutProvider({ children }) {
   const [submitting, setSubmitting] = useState(false)
   const [orderSuccess, setOrderSuccess] = useState(null)
   const [copiedRekening, setCopiedRekening] = useState(false)
-  const [paymentMethodSelected, setPaymentMethodSelected] = useState('tf')
+  const [paymentMethodSelected, setPaymentMethodSelected] = useState(() => initialDraft?.paymentMethodSelected || 'tf')
+
+  useEffect(() => {
+    if (!storageKey || orderSuccess || typeof window === 'undefined') return
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({ cartItems, sesiMode, catatan, paymentMethodSelected })
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [storageKey, cartItems, sesiMode, catatan, paymentMethodSelected, orderSuccess])
 
   // Group member record from allMembers if present
   const groupMember = useMemo(() => {
@@ -504,6 +528,13 @@ export function CheckoutProvider({ children }) {
 
       if (res.data?.success && res.data?.order) {
         setOrderSuccess({ ...res.data.order, submittedItems: itemsToSubmit, finalTotal })
+        if (storageKey && typeof window !== 'undefined') {
+          try {
+            window.localStorage.removeItem(storageKey)
+          } catch {
+            // Ignore
+          }
+        }
         kohiToast.success('Pesanan tiket berhasil dikonfirmasi!')
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } else {
