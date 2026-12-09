@@ -426,39 +426,56 @@ const KSAboutPage = () => {
             <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-16">
               {/* Text */}
               <div className="flex-1 w-full text-center lg:text-left">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6 }}
-                >
-                  <p className="text-[10px] sm:text-xs font-black tracking-[0.4em] text-primary uppercase mb-3">About Us</p>
-                  <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-text-primary leading-none mb-4 sm:mb-6">
-                    {aboutUs.title ? (
-                      <span dangerouslySetInnerHTML={{ __html: aboutUs.title.replace(/\n/g, '<br />') }} />
-                    ) : (
-                      <>KOHI<br /><span className="text-primary">SEKAI</span></>
-                    )}
-                  </h1>
-                  <p className="text-sm font-black tracking-[0.3em] text-primary/70 uppercase mb-8">
-                    {aboutUs.subtitle || groupInfo?.nama_kanji || 'コーヒーの世界へようこそ'}
-                  </p>
-                  <p className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-lg whitespace-pre-wrap">
-                    {aboutUs.description || groupInfo?.jikoshoukai ||
-                      'Kohi Sekai (コーヒー・世界) adalah grup idol Indonesia yang terinspirasi dari budaya kopi Jepang dan semangat idol modern. Nama ini berarti "Dunia Kopi" — tempat di mana tiga rasa yang berbeda berpadu menjadi satu harmoni yang kuat.\n\nSetiap member membawa karakter uniknya sendiri, seperti tiga varian kopi favorit yang tak tergantikan: Latte, Macchiato, dan Affogato.'
-                    }
-                  </p>
-                </motion.div>
+                {loading ? (
+                  <div className="space-y-4 animate-pulse">
+                    <div className="h-3 w-20 rounded bg-surface" />
+                    <div className="h-14 sm:h-20 w-72 sm:w-96 rounded-2xl bg-surface" />
+                    <div className="h-4 w-48 rounded bg-surface" />
+                    <div className="space-y-2 pt-2">
+                      <div className="h-4 w-full max-w-lg rounded bg-surface" />
+                      <div className="h-4 w-5/6 max-w-lg rounded bg-surface" />
+                      <div className="h-4 w-4/6 max-w-lg rounded bg-surface" />
+                    </div>
+                  </div>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                  >
+                    <p className="text-[10px] sm:text-xs font-black tracking-[0.4em] text-primary uppercase mb-3">About Us</p>
+                    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-text-primary leading-none mb-4 sm:mb-6">
+                      {aboutUs.title ? (
+                        <span dangerouslySetInnerHTML={{ __html: aboutUs.title.replace(/\n/g, '<br />') }} />
+                      ) : (
+                        <>KOHI<br /><span className="text-primary">SEKAI</span></>
+                      )}
+                    </h1>
+                    <p className="text-sm font-black tracking-[0.3em] text-primary/70 uppercase mb-8">
+                      {aboutUs.subtitle || groupInfo?.nama_kanji || 'コーヒーの世界へようこそ'}
+                    </p>
+                    <p className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-lg whitespace-pre-wrap">
+                      {aboutUs.description || groupInfo?.jikoshoukai ||
+                        'Kohi Sekai (コーヒー・世界) adalah grup idol Indonesia yang terinspirasi dari budaya kopi Jepang dan semangat idol modern. Nama ini berarti "Dunia Kopi" — tempat di mana tiga rasa yang berbeda berpadu menjadi satu harmoni yang kuat.\n\nSetiap member membawa karakter uniknya sendiri, seperti tiga varian kopi favorit yang tak tergantikan: Latte, Macchiato, dan Affogato.'
+                      }
+                    </p>
+                  </motion.div>
+                )}
               </div>
 
               {/* Decorative visual */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-                className="w-full lg:w-auto flex justify-center"
-              >
-                <GroupPhotoCarousel images={aboutUs.images} />
-              </motion.div>
+              {loading ? (
+                <div className="w-full max-w-md lg:w-[460px] aspect-video rounded-3xl bg-surface animate-pulse mx-auto" />
+              ) : (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+                  className="w-full lg:w-auto flex justify-center"
+                >
+                  <GroupPhotoCarousel images={aboutUs.images} />
+                </motion.div>
+              )}
             </div>
           </div>
         </section>
