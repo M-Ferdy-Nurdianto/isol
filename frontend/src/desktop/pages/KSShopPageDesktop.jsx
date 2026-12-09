@@ -229,7 +229,7 @@ const KSShopPage = () => {
       }
 
       const query = new URLSearchParams(params).toString()
-      navigate(`/checkout/${currentEvent.id}?${query}`)
+      navigate(`/checkout?eventId=${currentEvent.id}&${query}`)
     }
 
     if (!isLoggedIn) {
@@ -454,7 +454,7 @@ const KSShopPage = () => {
     const evs = eventsByDateKey[key] || []
     if (evs.length > 0) {
       setSelectedEventId(evs[0].id)
-      navigate(`/checkout/${evs[0].id}?type=member`)
+      navigate(`/checkout?eventId=${evs[0].id}&type=member`)
     }
   }
 
@@ -556,7 +556,7 @@ const KSShopPage = () => {
       }
 
       const query = new URLSearchParams(params).toString()
-      navigate(`/checkout/${currentEvent.id}?${query}`)
+      navigate(`/checkout?eventId=${currentEvent.id}&${query}`)
     }
 
     if (!isLoggedIn) {

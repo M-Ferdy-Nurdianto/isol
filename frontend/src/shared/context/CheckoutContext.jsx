@@ -7,8 +7,9 @@ import api from '../../lib/api'
 const CheckoutContext = createContext(null)
 
 export function CheckoutProvider({ children }) {
-  const { eventId } = useParams()
+  const { eventId: paramEventId } = useParams()
   const [searchParams] = useSearchParams()
+  const eventId = paramEventId || searchParams.get('eventId')
   const { fanUser, isLoggedIn, openAuthModal } = useFanAuth()
 
   const [ticketType, setTicketType] = useState(() => searchParams.get('type') || 'member') // 'member' or 'group'

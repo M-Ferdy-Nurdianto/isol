@@ -11,7 +11,7 @@ const KSUpcomingEvent = ({ events = [], config = {} }) => {
       navigate('/shop')
       return
     }
-    navigate(`/checkout/${evt.id}`)
+    navigate(`/checkout?eventId=${evt.id}`)
   }
 
   return (

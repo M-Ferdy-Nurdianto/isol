@@ -107,6 +107,7 @@ function App() {
                       <Route path="/shop" element={<MaintenanceGuard><KSShopPage /></MaintenanceGuard>} />
                       <Route path="/checkout/merch" element={<MaintenanceGuard><KSMerchCheckoutPage /></MaintenanceGuard>} />
                       <Route path="/merch-checkout" element={<MaintenanceGuard><KSMerchCheckoutPage /></MaintenanceGuard>} />
+                      <Route path="/checkout" element={<MaintenanceGuard><KSCheckoutPage /></MaintenanceGuard>} />
                       <Route path="/checkout/:eventId" element={<MaintenanceGuard><KSCheckoutPage /></MaintenanceGuard>} />
                       <Route path="/music" element={<MaintenanceGuard><KSMusicPage /></MaintenanceGuard>} />
                       <Route path="/login" element={<KSLoginPage />} />
