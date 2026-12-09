@@ -323,8 +323,10 @@ export function CheckoutProvider({ children }) {
   }) => {
     const memberId = ticketType === 'group' ? null : (member?.id || member?.member_id)
     const memberName = ticketType === 'group' ? 'Cheki Grup' : member?.nama_panggung
-    const memberPhoto = ticketType === 'group' ? null : (member?.shop_image_url || member?.image_url || null)
-    const finalChekiType = `${chekiVariant}_${sesiMode}`
+    const memberPhoto = ticketType === 'group'
+      ? '/images/members/group.webp'
+      : (member?.shop_image_url || member?.image_url || '/images/members/placeholder.webp')
+    const finalChekiType = ticketType === 'group' ? 'grup' : (chekiVariant === 'wide' ? 'wide' : 'regular')
 
     setCartItems((prev) => {
       const idx = prev.findIndex(
@@ -342,6 +344,7 @@ export function CheckoutProvider({ children }) {
           {
             id: `${ticketType}-${memberId || 'group'}-${chekiVariant}-${sesiMode}`,
             ticketType,
+            member: ticketType === 'group' ? null : member,
             memberId,
             memberName,
             memberPhoto,
