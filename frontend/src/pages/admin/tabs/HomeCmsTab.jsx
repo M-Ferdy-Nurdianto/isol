@@ -419,6 +419,7 @@ const HomeCmsTab = () => {
 
 
   const tabs = [
+    { id: 'hero', label: 'Hero' },
     { id: 'about', label: 'About Us' },
     { id: 'news', label: 'News' },
     { id: 'faq', label: 'FAQ' },
