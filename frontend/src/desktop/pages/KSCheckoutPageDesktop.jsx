@@ -402,60 +402,23 @@ const KSCheckoutPageDesktop = () => {
                                   </span>
                                 </div>
 
-                                <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
-                                  <h3 className="text-xs font-black uppercase text-text-primary truncate">
+                                <div className="p-3 pt-2.5 flex-1 flex flex-col justify-between">
+                                  <h3 className="text-xs font-black uppercase tracking-wide text-text-primary truncate pb-2">
                                     Cheki Grup
                                   </h3>
 
-                                  <div className="p-2 rounded-xl bg-background border border-border space-y-1.5">
-                                    <div className="flex items-center justify-between gap-1">
-                                      <span className="text-[10px] font-bold uppercase text-text-secondary truncate">
-                                        Grup ({sesiMode === '2SHT' ? '2-Shot' : '1-Shot'})
-                                      </span>
-                                      <span className="text-[11px] font-mono font-black text-primary shrink-0">
-                                        Rp {Number(groupChekiPrice || 0).toLocaleString('id-ID')}
-                                      </span>
-                                    </div>
-
-                                    {groupQty === 0 ? (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateCartItemDelta({
-                                            ticketType: 'group',
-                                            member: null,
-                                            chekiVariant: 'group',
-                                            unitPrice: Number(groupChekiPrice || 0),
-                                            sesiMode,
-                                            delta: 1
-                                          })
-                                        }
-                                        className="w-full py-1.5 rounded-lg bg-surface hover:bg-primary hover:text-white border border-border text-[11px] font-black uppercase tracking-wider text-text-primary transition-colors flex items-center justify-center gap-1"
-                                      >
-                                        <FaPlus size={9} />
-                                        <span>Tambah</span>
-                                      </button>
-                                    ) : (
-                                      <div className="flex items-center justify-between rounded-lg bg-surface border border-primary/50 p-0.5">
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            updateCartItemDelta({
-                                              ticketType: 'group',
-                                              member: null,
-                                              chekiVariant: 'group',
-                                              unitPrice: Number(groupChekiPrice || 0),
-                                              sesiMode,
-                                              delta: -1
-                                            })
-                                          }
-                                          className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm"
-                                        >
-                                          -
-                                        </button>
-                                        <span className="text-xs font-black font-mono text-text-primary">
-                                          {groupQty}
+                                  <div className="divide-y divide-border/60 border-t border-border/60">
+                                    <div className="py-2 first:pt-2 last:pb-0 flex items-center justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <span className="text-[11px] font-bold text-text-primary block leading-tight truncate">
+                                          Grup ({sesiMode === '2SHT' ? '2-Shot' : '1-Shot'})
                                         </span>
+                                        <span className="text-[11px] font-mono font-semibold text-primary block mt-0.5">
+                                          Rp {Number(groupChekiPrice || 0).toLocaleString('id-ID')}
+                                        </span>
+                                      </div>
+
+                                      {groupQty === 0 ? (
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -468,13 +431,52 @@ const KSCheckoutPageDesktop = () => {
                                               delta: 1
                                             })
                                           }
-                                          disabled={groupQty >= 10}
-                                          className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm disabled:opacity-30"
+                                          aria-label="Tambah Cheki Grup"
+                                          className="w-8 h-8 rounded-lg bg-background border border-border hover:bg-primary hover:border-primary hover:text-white text-text-primary flex items-center justify-center transition-colors shrink-0 active:scale-95"
                                         >
-                                          +
+                                          <FaPlus size={10} />
                                         </button>
-                                      </div>
-                                    )}
+                                      ) : (
+                                        <div className="h-8 flex items-center rounded-lg bg-primary/10 border border-primary/50 shrink-0 overflow-hidden">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateCartItemDelta({
+                                                ticketType: 'group',
+                                                member: null,
+                                                chekiVariant: 'group',
+                                                unitPrice: Number(groupChekiPrice || 0),
+                                                sesiMode,
+                                                delta: -1
+                                              })
+                                            }
+                                            className="w-7 h-full flex items-center justify-center text-primary hover:bg-primary/20 font-black text-sm transition-colors"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="min-w-[20px] text-center text-xs font-black font-mono text-text-primary">
+                                            {groupQty}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateCartItemDelta({
+                                                ticketType: 'group',
+                                                member: null,
+                                                chekiVariant: 'group',
+                                                unitPrice: Number(groupChekiPrice || 0),
+                                                sesiMode,
+                                                delta: 1
+                                              })
+                                            }
+                                            disabled={groupQty >= 10}
+                                            className="w-7 h-full flex items-center justify-center text-primary hover:bg-primary/20 font-black text-sm transition-colors disabled:opacity-30"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -511,12 +513,12 @@ const KSCheckoutPageDesktop = () => {
                                   />
                                 </div>
 
-                                <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
-                                  <h3 className="text-xs font-black uppercase text-text-primary truncate">
+                                <div className="p-3 pt-2.5 flex-1 flex flex-col justify-between">
+                                  <h3 className="text-xs font-black uppercase tracking-wide text-text-primary truncate pb-2">
                                     {m.nama_panggung}
                                   </h3>
 
-                                  <div className="space-y-2">
+                                  <div className="divide-y divide-border/60 border-t border-border/60">
                                     {variants.map((v) => {
                                       const qty = getCartItemQty({
                                         ticketType: 'member',
@@ -528,17 +530,19 @@ const KSCheckoutPageDesktop = () => {
                                       return (
                                         <div
                                           key={v.key}
-                                          className="p-2 rounded-xl bg-background border border-border space-y-1.5"
+                                          className="py-2 first:pt-2 last:pb-0 flex items-center justify-between gap-2"
                                         >
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="text-[10px] font-bold uppercase text-text-secondary truncate">
-                                              {v.label}
+                                          {/* Left: Label + Price */}
+                                          <div className="min-w-0">
+                                            <span className="text-[11px] font-bold text-text-primary block leading-tight truncate">
+                                              {v.key === 'regular' ? 'Regular' : v.key === 'wide' ? 'Wide' : v.label}
                                             </span>
-                                            <span className="text-[11px] font-mono font-black text-primary shrink-0">
+                                            <span className="text-[11px] font-mono font-semibold text-primary block mt-0.5">
                                               Rp {v.price.toLocaleString('id-ID')}
                                             </span>
                                           </div>
 
+                                          {/* Right: Compact '+' Button or Inline '- qty +' Pill */}
                                           {qty === 0 ? (
                                             <button
                                               type="button"
@@ -552,13 +556,13 @@ const KSCheckoutPageDesktop = () => {
                                                   delta: 1
                                                 })
                                               }
-                                              className="w-full py-1.5 rounded-lg bg-surface hover:bg-primary hover:text-white border border-border text-[11px] font-black uppercase tracking-wider text-text-primary transition-colors flex items-center justify-center gap-1"
+                                              aria-label={`Tambah ${v.label} ${m.nama_panggung}`}
+                                              className="w-8 h-8 rounded-lg bg-background border border-border hover:bg-primary hover:border-primary hover:text-white text-text-primary flex items-center justify-center transition-colors shrink-0 active:scale-95"
                                             >
-                                              <FaPlus size={9} />
-                                              <span>Tambah</span>
+                                              <FaPlus size={10} />
                                             </button>
                                           ) : (
-                                            <div className="flex items-center justify-between rounded-lg bg-surface border border-primary/50 p-0.5">
+                                            <div className="h-8 flex items-center rounded-lg bg-primary/10 border border-primary/50 shrink-0 overflow-hidden">
                                               <button
                                                 type="button"
                                                 onClick={() =>
@@ -571,11 +575,11 @@ const KSCheckoutPageDesktop = () => {
                                                     delta: -1
                                                   })
                                                 }
-                                                className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm"
+                                                className="w-7 h-full flex items-center justify-center text-primary hover:bg-primary/20 font-black text-sm transition-colors"
                                               >
                                                 -
                                               </button>
-                                              <span className="text-xs font-black font-mono text-text-primary">
+                                              <span className="min-w-[20px] text-center text-xs font-black font-mono text-text-primary">
                                                 {qty}
                                               </span>
                                               <button
@@ -591,7 +595,7 @@ const KSCheckoutPageDesktop = () => {
                                                   })
                                                 }
                                                 disabled={qty >= 10}
-                                                className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm disabled:opacity-30"
+                                                className="w-7 h-full flex items-center justify-center text-primary hover:bg-primary/20 font-black text-sm transition-colors disabled:opacity-30"
                                               >
                                                 +
                                               </button>
