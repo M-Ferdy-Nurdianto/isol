@@ -366,7 +366,7 @@ export default function KSCheckoutPageMobile() {
                       <label className="text-xs font-black uppercase tracking-wider text-text-secondary">
                         Pilih Member ({filteredMembers.length})
                       </label>
-                      <span className="text-[10px] text-text-secondary">Tap + Tambah</span>
+                      <span className="text-[10px] text-text-secondary">Tap varian</span>
                     </div>
 
                   {(() => {
@@ -381,7 +381,7 @@ export default function KSCheckoutPageMobile() {
                     ]
 
                     return (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-3 gap-2">
                         {/* Cheki Grup (Jika Aktif) */}
                         {chekiGrupEnabled && (() => {
                           const groupQty = getCartItemQty({
@@ -393,35 +393,35 @@ export default function KSCheckoutPageMobile() {
 
                           return (
                             <div
-                              className={`rounded-2xl overflow-hidden border bg-surface flex flex-col transition-all ${
+                              className={`rounded-xl overflow-hidden border bg-surface flex flex-col transition-all ${
                                 groupQty > 0 ? 'border-primary ring-1 ring-primary/40' : 'border-border'
                               }`}
                             >
                               <div className="relative aspect-[3/4] w-full overflow-hidden bg-background flex flex-col items-center justify-center p-2">
                                 {groupQty > 0 && (
-                                  <span className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-md bg-primary text-white text-[11px] font-black font-mono flex items-center justify-center shadow z-10">
+                                  <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded bg-primary text-white text-[10px] font-black font-mono flex items-center justify-center shadow z-10">
                                     {groupQty}
                                   </span>
                                 )}
-                                <div className="w-10 h-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center mb-1.5">
-                                  <FaUsers size={18} />
+                                <div className="w-9 h-9 rounded-lg bg-primary/15 text-primary flex items-center justify-center mb-1">
+                                  <FaUsers size={16} />
                                 </div>
-                                <span className="text-[11px] font-black uppercase text-text-primary text-center block">
+                                <span className="text-[10px] font-black uppercase text-text-primary text-center block leading-tight">
                                   Cheki Grup
                                 </span>
-                                <span className="text-[9px] text-text-secondary text-center mt-0.5">
+                                <span className="text-[8px] text-text-secondary text-center mt-0.5 leading-tight">
                                   Semua Member
                                 </span>
                               </div>
 
-                              <div className="p-2.5 pt-2 flex-1 flex flex-col justify-between">
-                                <h3 className="text-xs font-black uppercase tracking-wide text-text-primary truncate pb-2">
+                              <div className="p-2 flex-1 flex flex-col justify-between gap-1.5">
+                                <h3 className="text-[11px] font-black uppercase text-text-primary truncate text-center">
                                   Cheki Grup
                                 </h3>
 
-                                <div className="space-y-1.5 pt-2 border-t border-border/60">
+                                <div className="space-y-1.5">
                                   {(() => {
-                                    const shortLabel = `Grup (${sesiMode === '2SHT' ? '2-Shot' : '1-Shot'})`
+                                    const shortLabel = 'Grup'
                                     const price = Number(groupChekiPrice || 0)
 
                                     if (groupQty === 0) {
@@ -439,12 +439,12 @@ export default function KSCheckoutPageMobile() {
                                             })
                                           }
                                           aria-label="Tambah Cheki Grup"
-                                          className="w-full min-h-[42px] px-2.5 py-2 rounded-xl bg-background/60 hover:bg-primary/10 border border-border/70 hover:border-primary/50 flex items-center justify-between gap-2 text-left transition-all active:scale-[0.98] group"
+                                          className="w-full py-1.5 px-1 rounded-lg bg-background/70 active:bg-primary/15 border border-border/70 active:border-primary/50 flex flex-col items-center justify-center text-center transition-all active:scale-[0.97]"
                                         >
-                                          <span className="text-xs font-bold text-text-primary group-hover:text-primary transition-colors truncate">
+                                          <span className="text-[10px] font-bold text-text-primary leading-tight truncate max-w-full">
                                             {shortLabel}
                                           </span>
-                                          <span className="text-xs font-mono font-bold text-primary shrink-0">
+                                          <span className="text-[10px] font-mono font-bold text-primary leading-tight mt-0.5">
                                             Rp {price.toLocaleString('id-ID')}
                                           </span>
                                         </button>
@@ -452,17 +452,11 @@ export default function KSCheckoutPageMobile() {
                                     }
 
                                     return (
-                                      <div className="w-full min-h-[42px] px-2.5 py-1.5 rounded-xl bg-primary/10 border border-primary/50 flex items-center justify-between gap-2 transition-all">
-                                        <div className="min-w-0">
-                                          <span className="text-[11px] font-black text-text-primary block leading-tight truncate">
-                                            {shortLabel}
-                                          </span>
-                                          <span className="text-[10px] font-mono font-semibold text-primary block">
-                                            Rp {price.toLocaleString('id-ID')}
-                                          </span>
-                                        </div>
-
-                                        <div className="flex items-center gap-1 shrink-0">
+                                      <div className="w-full p-1 rounded-lg bg-primary/10 border border-primary/50 space-y-1">
+                                        <span className="text-[9px] font-black uppercase text-text-primary block text-center truncate leading-none">
+                                          {shortLabel}
+                                        </span>
+                                        <div className="flex items-center justify-between gap-0.5">
                                           <button
                                             type="button"
                                             onClick={() =>
@@ -476,11 +470,11 @@ export default function KSCheckoutPageMobile() {
                                               })
                                             }
                                             aria-label="Kurangi Cheki Grup"
-                                            className="w-7 h-7 rounded-lg bg-surface border border-border hover:border-primary text-primary font-black text-sm flex items-center justify-center transition-colors"
+                                            className="w-6 h-6 rounded bg-surface border border-border text-primary font-black text-xs flex items-center justify-center"
                                           >
                                             -
                                           </button>
-                                          <span className="min-w-[20px] text-center text-xs font-black font-mono text-text-primary">
+                                          <span className="text-[11px] font-black font-mono text-text-primary">
                                             {groupQty}
                                           </span>
                                           <button
@@ -497,7 +491,7 @@ export default function KSCheckoutPageMobile() {
                                             }
                                             aria-label="Tambah Cheki Grup"
                                             disabled={groupQty >= 10}
-                                            className="w-7 h-7 rounded-lg bg-primary text-white font-black text-sm flex items-center justify-center transition-colors disabled:opacity-30"
+                                            className="w-6 h-6 rounded bg-primary text-white font-black text-xs flex items-center justify-center disabled:opacity-30"
                                           >
                                             +
                                           </button>
@@ -520,13 +514,14 @@ export default function KSCheckoutPageMobile() {
                           return (
                             <div
                               key={memberId}
-                              className={`rounded-2xl overflow-hidden border bg-surface flex flex-col transition-all ${
+                              className={`rounded-xl overflow-hidden border bg-surface flex flex-col transition-all ${
                                 totalInCart > 0 ? 'border-primary ring-1 ring-primary/40' : 'border-border'
                               }`}
                             >
+                              {/* Photo */}
                               <div className="relative aspect-[3/4] w-full overflow-hidden bg-background">
                                 {totalInCart > 0 && (
-                                  <span className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-md bg-primary text-white text-[11px] font-black font-mono flex items-center justify-center shadow z-10">
+                                  <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded bg-primary text-white text-[10px] font-black font-mono flex items-center justify-center shadow z-10">
                                     {totalInCart}
                                   </span>
                                 )}
@@ -541,12 +536,13 @@ export default function KSCheckoutPageMobile() {
                                 />
                               </div>
 
-                              <div className="p-2.5 pt-2 flex-1 flex flex-col justify-between">
-                                <h3 className="text-xs font-black uppercase tracking-wide text-text-primary truncate pb-2">
+                              {/* Name + Compact Stacked Variant Buttons */}
+                              <div className="p-2 flex-1 flex flex-col justify-between gap-1.5">
+                                <h3 className="text-[11px] font-black uppercase text-text-primary truncate text-center">
                                   {m.nama_panggung}
                                 </h3>
 
-                                <div className="space-y-1.5 pt-2 border-t border-border/60">
+                                <div className="space-y-1.5">
                                   {variants.map((v) => {
                                     const qty = getCartItemQty({
                                       ticketType: 'member',
@@ -554,7 +550,6 @@ export default function KSCheckoutPageMobile() {
                                       chekiVariant: v.key,
                                       sesiMode
                                     })
-
                                     const shortLabel = v.key === 'regular' ? 'Regular' : v.key === 'wide' ? 'Wide' : v.label
 
                                     if (qty === 0) {
@@ -573,12 +568,12 @@ export default function KSCheckoutPageMobile() {
                                             })
                                           }
                                           aria-label={`Tambah ${v.label} ${m.nama_panggung}`}
-                                          className="w-full min-h-[42px] px-2.5 py-2 rounded-xl bg-background/60 hover:bg-primary/10 border border-border/70 hover:border-primary/50 flex items-center justify-between gap-2 text-left transition-all active:scale-[0.98] group"
+                                          className="w-full py-1.5 px-1 rounded-lg bg-background/70 active:bg-primary/15 border border-border/70 active:border-primary/50 flex flex-col items-center justify-center text-center transition-all active:scale-[0.97]"
                                         >
-                                          <span className="text-xs font-bold text-text-primary group-hover:text-primary transition-colors truncate">
+                                          <span className="text-[10px] font-bold text-text-primary leading-tight truncate max-w-full">
                                             {shortLabel}
                                           </span>
-                                          <span className="text-xs font-mono font-bold text-primary shrink-0">
+                                          <span className="text-[10px] font-mono font-bold text-primary leading-tight mt-0.5">
                                             Rp {v.price.toLocaleString('id-ID')}
                                           </span>
                                         </button>
@@ -588,18 +583,12 @@ export default function KSCheckoutPageMobile() {
                                     return (
                                       <div
                                         key={v.key}
-                                        className="w-full min-h-[42px] px-2.5 py-1.5 rounded-xl bg-primary/10 border border-primary/50 flex items-center justify-between gap-2 transition-all"
+                                        className="w-full p-1 rounded-lg bg-primary/10 border border-primary/50 space-y-1"
                                       >
-                                        <div className="min-w-0">
-                                          <span className="text-[11px] font-black text-text-primary block leading-tight truncate">
-                                            {shortLabel}
-                                          </span>
-                                          <span className="text-[10px] font-mono font-semibold text-primary block">
-                                            Rp {v.price.toLocaleString('id-ID')}
-                                          </span>
-                                        </div>
-
-                                        <div className="flex items-center gap-1 shrink-0">
+                                        <span className="text-[9px] font-black uppercase text-text-primary block text-center truncate leading-none">
+                                          {shortLabel}
+                                        </span>
+                                        <div className="flex items-center justify-between gap-0.5">
                                           <button
                                             type="button"
                                             onClick={() =>
@@ -613,11 +602,11 @@ export default function KSCheckoutPageMobile() {
                                               })
                                             }
                                             aria-label={`Kurangi ${v.label} ${m.nama_panggung}`}
-                                            className="w-7 h-7 rounded-lg bg-surface border border-border hover:border-primary text-primary font-black text-sm flex items-center justify-center transition-colors"
+                                            className="w-6 h-6 rounded bg-surface border border-border text-primary font-black text-xs flex items-center justify-center"
                                           >
                                             -
                                           </button>
-                                          <span className="min-w-[20px] text-center text-xs font-black font-mono text-text-primary">
+                                          <span className="text-[11px] font-black font-mono text-text-primary">
                                             {qty}
                                           </span>
                                           <button
@@ -634,7 +623,7 @@ export default function KSCheckoutPageMobile() {
                                             }
                                             aria-label={`Tambah ${v.label} ${m.nama_panggung}`}
                                             disabled={qty >= 10}
-                                            className="w-7 h-7 rounded-lg bg-primary text-white font-black text-sm flex items-center justify-center transition-colors disabled:opacity-30"
+                                            className="w-6 h-6 rounded bg-primary text-white font-black text-xs flex items-center justify-center disabled:opacity-30"
                                           >
                                             +
                                           </button>
