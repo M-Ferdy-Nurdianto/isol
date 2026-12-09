@@ -247,7 +247,7 @@ const KSShopPage = () => {
     const fetchData = async () => {
       try {
         const [eventsRes, membersRes, configRes, merchRes] = await Promise.allSettled([
-          api.get('/events'),
+          api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/members'),
           api.get('/config'),
           api.get('/merchandise'),
@@ -270,57 +270,7 @@ const KSShopPage = () => {
           setConfig(configRes.value.data.data)
         }
 
-        // Fallback dummy events if database is empty so calendar looks rich and interactive
-        if (fetchedEvents.length === 0) {
-          fetchedEvents = [
-            {
-              id: 'ev-oct-15',
-              nama: 'Kohi Stage Vol. 1: First Brew',
-              tanggal: 15,
-              bulan: 'Oktober',
-              tahun: 2026,
-              lokasi: 'Grand Ballroom Jakarta, Kuningan',
-              event_time: '14:00 - 19:00 WIB',
-              cheki_time: '16:30 - 18:30 WIB',
-              is_special: true,
-              theme_name: 'First Brew Debut',
-              theme_color: 'var(--primary)',
-              deskripsi: 'Penampilan debut panggung perdana Kohi Sekai membawakan single orisinal dan sesi Cheki eksklusif bersama fans.',
-              event_lineup: []
-            },
-            {
-              id: 'ev-nov-05',
-              nama: 'Kohi Acoustic Afternoon',
-              tanggal: 5,
-              bulan: 'November',
-              tahun: 2026,
-              lokasi: 'Kohi Cafe & Studio Bandung',
-              event_time: '15:00 - 18:00 WIB',
-              cheki_time: '16:00 - 17:30 WIB',
-              is_special: false,
-              theme_name: 'Acoustic Warmth',
-              theme_color: 'var(--accent)',
-              deskripsi: 'Sesi santai akustik intim dengan aroma kopi hangat dan interaksi dekat bersama semua member Kohi Sekai.',
-              event_lineup: []
-            },
-            {
-              id: 'ev-nov-22',
-              nama: 'Kohi Sunday Festival 2026',
-              tanggal: 22,
-              bulan: 'November',
-              tahun: 2026,
-              lokasi: 'Senayan Park, Jakarta Pusat',
-              event_time: '13:00 - 21:00 WIB',
-              cheki_time: '15:30 - 19:00 WIB',
-              is_special: true,
-              theme_name: 'Sunday Coffee Stage',
-              theme_color: 'var(--primary)',
-              deskripsi: 'Panggung akbar festival idol dengan lighting megah, merchandise eksklusif, dan sesi 2-Shot Cheki seharian penuh.',
-              event_lineup: []
-            }
-          ]
-        }
-
+        // Use real data only. When there are no events, show the empty state (do not inject dummy events).
         let fetchedMerch = []
         if (merchRes.status === 'fulfilled' && merchRes.value.data?.success) {
           fetchedMerch = merchRes.value.data.data || []
@@ -362,6 +312,11 @@ const KSShopPage = () => {
           members: fetchedMembers,
           config: configRes.status === 'fulfilled' && configRes.value.data?.success ? configRes.value.data.data : null,
           merchandise: fetchedMerch,
+        }
+        // If the previously selected event was deleted, clear selection so UI updates cleanly
+        if (selectedEventId && !fetchedEvents.some(e => String(e.id) === String(selectedEventId))) {
+          setSelectedEventId(null)
+          setSelectedDateKey(null)
         }
       } catch (err) {
         console.error('Error fetching shop data:', err)

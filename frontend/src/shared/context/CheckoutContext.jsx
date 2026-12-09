@@ -129,7 +129,8 @@ export function CheckoutProvider({ children }) {
     const fetchData = async () => {
       try {
         const [eventRes, membersRes, configRes] = await Promise.allSettled([
-          api.get('/events'),
+          // Fresh fetch so deleted/updated events are never shown from stale cache.
+          api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/members'),
           // Always fetch fresh config so QRIS/payment updates apply immediately.
           api.get('/config', { params: { _t: Date.now() }, skipCache: true }),
@@ -142,7 +143,7 @@ export function CheckoutProvider({ children }) {
         let ev = null
         if (eventRes.status === 'fulfilled' && eventRes.value.data?.success) {
           const allEvents = eventRes.value.data.data || []
-          ev = allEvents.find(e => String(e.id) === String(eventId)) || allEvents[0]
+          ev = allEvents.find(e => String(e.id) === String(eventId)) || null
         }
         setEvent(ev)
 

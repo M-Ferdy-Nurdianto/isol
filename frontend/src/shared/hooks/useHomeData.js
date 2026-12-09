@@ -20,7 +20,8 @@ export function useHomeData() {
     const fetchAll = async () => {
       try {
         const [eventsRes, faqsRes, configRes, membersRes, newsRes] = await Promise.allSettled([
-          api.get('/events'),
+          // Fresh fetch so deleted events disappear from home immediately.
+          api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/faqs'),
           api.get('/config'),
           api.get('/members'),

@@ -30,7 +30,7 @@ const KSHomePage = () => {
     const fetchAll = async () => {
       try {
         const [eventsRes, faqsRes, configRes, membersRes, newsRes] = await Promise.allSettled([
-          api.get('/events'),
+          api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/faqs'),
           api.get('/config'),
           api.get('/members'),
