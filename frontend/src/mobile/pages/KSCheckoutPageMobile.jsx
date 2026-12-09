@@ -96,7 +96,7 @@ export default function KSCheckoutPageMobile() {
   const hasQris = Boolean(qrisPayload || qrisImageUrl)
   const showDynamicQris = qrisMode === 'dynamic' && Boolean(qrisPayload)
 
-  // Wizard Step: 1 (Member) -> 2 (Sesi) -> 3 (Bayar)
+  // Wizard Step: 1 (Member) → 2 (Sesi) → 3 (Bayar)
   const [step, setStep] = useState(1)
   const [showItemAddedSheet, setShowItemAddedSheet] = useState(false)
   const [showCartDrawer, setShowCartDrawer] = useState(false)
@@ -201,9 +201,9 @@ export default function KSCheckoutPageMobile() {
 
           <div className="text-center">
             <h1 className="text-sm font-black uppercase text-text-primary tracking-wide leading-none">
-              Checkout Cheki
+              Checkout cheki
             </h1>
-            <span className="text-[10px] text-text-secondary font-mono">
+            <span className="text-[10px] text-text-secondary font-medium">
               Langkah {step} dari 3
             </span>
           </div>
@@ -298,9 +298,7 @@ export default function KSCheckoutPageMobile() {
         <main className="flex-1 p-4 pb-32">
           <AnimatePresence mode="wait">
             
-            {/* ─────────────────────────────────────────────────────────────
-                LANGKAH 1: PILIH MEMBER
-                ───────────────────────────────────────────────────────────── */}
+            {/* STEP 1: PILIH MEMBER */}
             {step === 1 && (
               <motion.div
                 key="step-1"
@@ -323,15 +321,15 @@ export default function KSCheckoutPageMobile() {
                     to="/profile"
                     className="text-[10px] text-primary font-bold uppercase tracking-wider shrink-0 ml-2"
                   >
-                    Ubah
+                    Ubah profil
                   </Link>
                 </div>
 
                 {/* Event Strip Ringkas */}
                 {event && (
                   <div className="p-3 rounded-2xl bg-surface border border-border space-y-1">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-                      Jadwal Event
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+                      Jadwal event
                     </span>
                     <h3 className="font-black text-text-primary uppercase text-sm tracking-wide leading-tight mt-1">
                       {event.nama}
@@ -435,9 +433,7 @@ export default function KSCheckoutPageMobile() {
               </motion.div>
             )}
 
-            {/* ─────────────────────────────────────────────────────────────
-                LANGKAH 2: DETAIL & OPSI SESI
-                ───────────────────────────────────────────────────────────── */}
+            {/* STEP 2: DETAIL & OPSI SESI */}
             {step === 2 && (
               <motion.div
                 key="step-2"
@@ -476,7 +472,7 @@ export default function KSCheckoutPageMobile() {
                 {/* Tipe & Opsi Sesi Polaroid (1 Kolom, min-h-[56px]) */}
                 <div className="space-y-2">
                   <label className="text-xs font-black uppercase tracking-wider text-text-secondary block">
-                    Tipe Polaroid
+                    Tipe cheki
                   </label>
 
                   {ticketType === 'group' ? (
@@ -585,7 +581,7 @@ export default function KSCheckoutPageMobile() {
                 {/* Opsi Kehadiran */}
                 <div className="space-y-2">
                   <label className="text-xs font-black uppercase tracking-wider text-text-secondary block">
-                    Opsi Kehadiran
+                    Kehadiran
                   </label>
 
                   <div className="space-y-2">
@@ -642,7 +638,7 @@ export default function KSCheckoutPageMobile() {
                 {/* Stepper Jumlah Tiket */}
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface border border-border">
                   <div>
-                    <span className="text-xs font-black uppercase text-text-primary block">Jumlah Tiket</span>
+                    <span className="text-xs font-black uppercase text-text-primary block">Jumlah tiket</span>
                     <span className="text-[10px] text-text-secondary">Maks. 10 per pesanan</span>
                   </div>
 
@@ -669,9 +665,7 @@ export default function KSCheckoutPageMobile() {
               </motion.div>
             )}
 
-            {/* ─────────────────────────────────────────────────────────────
-                LANGKAH 3: BAYAR & KONFIRMASI (TERMASUK CATATAN / REQUEST POSE)
-                ───────────────────────────────────────────────────────────── */}
+            {/* STEP 3: BAYAR & KONFIRMASI */}
             {step === 3 && (
               <motion.div
                 key="step-3"
@@ -692,7 +686,7 @@ export default function KSCheckoutPageMobile() {
                       onClick={() => setStep(1)}
                       className="text-[11px] font-bold text-primary"
                     >
-                      + Tambah Item Lain
+                      + Tambah member lain
                     </button>
                   </div>
 
@@ -916,9 +910,7 @@ export default function KSCheckoutPageMobile() {
         </main>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          SATU STICKY BOTTOM BAR (HANYA SATU, TIDAK BERTUMPUK)
-          ───────────────────────────────────────────────────────────── */}
+      {/* STICKY BOTTOM BAR */}
       {!orderSuccess && (
         <div className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-border p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] shadow-2xl">
           <div className="flex items-center justify-between gap-3">
@@ -985,9 +977,7 @@ export default function KSCheckoutPageMobile() {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          BOTTOM SHEET: KONFIRMASI SETELAH ITEM DITAMBAHKAN (STEP 2)
-          ───────────────────────────────────────────────────────────── */}
+      {/* BOTTOM SHEET: ITEM ADDED */}
       <AnimatePresence>
         {showItemAddedSheet && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80">
@@ -1043,9 +1033,7 @@ export default function KSCheckoutPageMobile() {
         )}
       </AnimatePresence>
 
-      {/* ─────────────────────────────────────────────────────────────
-          BOTTOM SHEET: RINCIAN KERANJANG (DI-TRIGGER DARI TOTAL BAR)
-          ───────────────────────────────────────────────────────────── */}
+      {/* BOTTOM SHEET: CART */}
       <AnimatePresence>
         {showCartDrawer && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80">

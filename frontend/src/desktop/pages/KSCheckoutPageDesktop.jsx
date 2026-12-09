@@ -134,8 +134,8 @@ const KSCheckoutPageDesktop = () => {
 
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-[10px] font-black tracking-widest uppercase text-text-secondary">
-                Kohi Stage · Ticket Checkout
+              <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-text-secondary">
+                Checkout tiket
               </span>
             </div>
           </div>
@@ -231,15 +231,19 @@ const KSCheckoutPageDesktop = () => {
 
               {/* === RINGKAS ATAS: JUDUL + STRIP EVENT + STRIP PEMBELI === */}
               <div className="space-y-3">
-                <h1 className="text-2xl sm:text-3xl font-black uppercase text-text-primary tracking-tight">
-                  Konfirmasi Pemesanan
-                </h1>
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-primary">Langkah terakhir</p>
+                  <h1 className="text-2xl sm:text-3xl font-black uppercase text-text-primary tracking-tight">
+                    Selesaikan pesanan cheki
+                  </h1>
+                  <p className="text-sm text-text-secondary max-w-xl leading-relaxed">Pilih member, atur sesi, lalu kirim bukti pembayaran. Tim Kohi Sekai akan memverifikasi pesananmu.</p>
+                </div>
 
                 {/* Strip Event (1 baris tipis ringkas) */}
                 {event && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-text-secondary py-2.5 px-3.5 rounded-xl bg-surface border border-border">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20 shrink-0">
-                      Jadwal Panggung
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20 shrink-0">
+                      Jadwal panggung
                     </span>
                     <strong className="font-black text-text-primary uppercase tracking-wide">
                       {event.nama}
@@ -266,7 +270,7 @@ const KSCheckoutPageDesktop = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-3.5 rounded-xl bg-surface border border-border text-xs">
                   <div className="flex flex-wrap items-center gap-2">
                     <FaUserCheck className="text-success text-xs shrink-0" />
-                    <span className="text-text-secondary">Memesan sebagai:</span>
+                    <span className="text-text-secondary">Pemesan</span>
                     <strong className="text-text-primary font-bold">{form.nama_lengkap || 'Penggemar'}</strong>
                     <span className="text-border">·</span>
                     <span className="text-text-secondary font-mono">{form.whatsapp || 'WA belum diisi'}</span>
@@ -282,7 +286,7 @@ const KSCheckoutPageDesktop = () => {
                     className="px-3 py-1 rounded-lg bg-background border border-border text-[11px] font-bold text-primary hover:border-primary transition-colors inline-flex items-center gap-1.5 shrink-0"
                   >
                     <FaEdit size={11} />
-                    <span>Ubah Profil</span>
+                    <span>Ubah profil</span>
                   </Link>
                 </div>
               </div>
@@ -299,9 +303,12 @@ const KSCheckoutPageDesktop = () => {
                       <span className="w-6 h-6 rounded-lg bg-primary/15 text-primary text-xs font-black flex items-center justify-center">
                         1
                       </span>
-                      <h2 className="text-base sm:text-lg font-black uppercase text-text-primary tracking-tight">
-                        Pilih Member & Sesi
-                      </h2>
+                      <div>
+                        <h2 className="text-base sm:text-lg font-black uppercase text-text-primary tracking-tight">
+                          Pilih member &amp; sesi
+                        </h2>
+                        <p className="text-[11px] text-text-secondary mt-0.5">Tentukan siapa yang ingin kamu temui di sesi cheki.</p>
+                      </div>
                     </div>
                     <span className="text-[11px] font-bold text-text-secondary bg-background border border-border px-3 py-1 rounded-full">
                       {filteredMembers.length} Member Lineup
@@ -521,7 +528,7 @@ const KSCheckoutPageDesktop = () => {
                     {/* Opsi Kehadiran */}
                     <div className="space-y-2">
                       <label className="block text-xs font-black uppercase tracking-wider text-text-secondary mb-1">
-                        Opsi Kehadiran
+                        Kehadiran
                       </label>
 
                       <div className="space-y-2">
@@ -640,9 +647,12 @@ const KSCheckoutPageDesktop = () => {
                         <span className="w-6 h-6 rounded-lg bg-primary/15 text-primary text-xs font-black flex items-center justify-center">
                           2
                         </span>
-                        <h3 className="text-base sm:text-lg font-black uppercase text-text-primary tracking-tight">
-                          Ringkasan & Pembayaran
-                        </h3>
+                        <div>
+                          <h3 className="text-base sm:text-lg font-black uppercase text-text-primary tracking-tight">
+                            Ringkasan &amp; pembayaran
+                          </h3>
+                          <p className="text-[11px] text-text-secondary mt-0.5">Cek rincian, lalu selesaikan pembayaran.</p>
+                        </div>
                       </div>
                       <span className="text-xs font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full font-mono border border-primary/20">
                         {cartItems.length} Item
@@ -735,9 +745,12 @@ const KSCheckoutPageDesktop = () => {
 
                     {/* Total Akhir Pembayaran */}
                     <div className="pt-3 border-t border-border flex items-center justify-between">
-                      <span className="text-xs uppercase font-black text-text-secondary tracking-wider">
-                        Total Akhir:
-                      </span>
+                      <div>
+                        <span className="text-xs uppercase font-black text-text-secondary tracking-wider block">
+                          Total pembayaran
+                        </span>
+                        <span className="text-[10px] text-text-secondary">Termasuk semua item di rincian.</span>
+                      </div>
                       <div className="text-2xl sm:text-3xl font-black text-primary font-mono leading-none">
                         Rp {grandTotal.toLocaleString('id-ID')}
                       </div>
@@ -933,7 +946,7 @@ const KSCheckoutPageDesktop = () => {
                       ) : (
                         <>
                           <FaCheckCircle size={15} />
-                          <span>Konfirmasi & Bayar Sekarang</span>
+                          <span>Kirim pesanan</span>
                         </>
                       )}
                     </button>
