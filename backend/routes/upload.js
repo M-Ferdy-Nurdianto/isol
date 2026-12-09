@@ -158,7 +158,7 @@ router.post('/member-image', authMiddleware, upload.single('file'), handleMulter
       return res.status(400).json({ success: false, error: 'No file uploaded.' })
     }
 
-    const validTypes = ['gallery', 'avatars', 'shop', 'banner', 'hero', 'silhouette']
+    const validTypes = ['gallery', 'avatars', 'shop', 'banner', 'about', 'hero', 'silhouette']
     const type = validTypes.includes(req.query.type) ? req.query.type : 'avatars'
 
     // Smart auto-crop and conversion to exact target aspect ratios
@@ -176,7 +176,7 @@ router.post('/member-image', authMiddleware, upload.single('file'), handleMulter
         fit: 'inside',
         withoutEnlargement: true
       })
-    } else if (type === 'banner') {
+    } else if (type === 'banner' || type === 'about') {
       // 16:9 Landscape auto-crop for group cover banner
       sharpPipeline = sharpPipeline.resize(1200, 675, {
         fit: 'cover',
