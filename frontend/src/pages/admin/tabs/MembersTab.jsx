@@ -27,6 +27,7 @@ import Swal from 'sweetalert2'
 import api from '../../../lib/api'
 import { getAssetPath } from '../../../lib/pathUtils'
 import { showToast } from '../../../lib/toast'
+import { getInstagramDisplay, normalizeInstagramUsername } from '../../../utils/instagram'
 
 // Helper to resolve images safely with local fallbacks
 const resolveMemberImage = (url, memberId, stageName) => {
@@ -117,7 +118,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
         jikoshoukai: member.jikoshoukai || '',
         tanggal_lahir: member.tanggal_lahir || '',
         hobi: member.hobi || '',
-        instagram: member.instagram || '',
+        instagram: normalizeInstagramUsername(member.instagram || '') || (member.instagram || ''),
         color: member.color || '#E8944A',
         order_index: member.order_index !== undefined ? member.order_index : 0,
         hadir: member.hadir !== undefined ? member.hadir : true,
@@ -332,6 +333,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
       const payload = {
         ...formData,
         member_id: resolvedMemberId,
+        instagram: normalizeInstagramUsername(formData.instagram),
         image_url: finalAvatarUrl,
         shop_image_url: finalShopImageUrl,
         banner_image_url: finalBannerImageUrl
@@ -1164,7 +1166,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                     {member.instagram && (
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-[var(--text-secondary)] flex items-center gap-1"><FaInstagram /> IG:</span>
-                        <span className="text-[var(--primary)] font-mono">{member.instagram}</span>
+                        <span className="text-[var(--primary)] font-mono truncate">{getInstagramDisplay(member.instagram) || member.instagram}</span>
                       </div>
                     )}
                   </div>

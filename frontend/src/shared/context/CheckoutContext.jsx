@@ -296,6 +296,78 @@ export function CheckoutProvider({ children }) {
     kohiToast.info('Item berhasil dihapus dari rincian pesanan.')
   }
 
+  const getCartItemQty = ({ ticketType, memberId = null, chekiVariant, sesiMode }) => {
+    const found = cartItems.find(
+      (item) =>
+        item.ticketType === ticketType &&
+        (item.memberId ?? null) === memberId &&
+        item.chekiVariant === chekiVariant &&
+        item.sesiMode === sesiMode
+    )
+    return found ? found.quantity : 0
+  }
+
+  const getMemberTotalInCart = (memberId) => {
+    return cartItems
+      .filter((item) => item.ticketType === 'member' && item.memberId === memberId)
+      .reduce((sum, item) => sum + item.quantity, 0)
+  }
+
+  const updateCartItemDelta = ({
+    ticketType = 'member',
+    member = null,
+    chekiVariant,
+    unitPrice,
+    sesiMode,
+    delta
+  }) => {
+    const memberId = ticketType === 'group' ? null : (member?.id || member?.member_id)
+    const memberName = ticketType === 'group' ? 'Cheki Grup' : member?.nama_panggung
+    const memberPhoto = ticketType === 'group' ? null : (member?.shop_image_url || member?.image_url || null)
+    const finalChekiType = `${chekiVariant}_${sesiMode}`
+
+    setCartItems((prev) => {
+      const idx = prev.findIndex(
+        (item) =>
+          item.ticketType === ticketType &&
+          (item.memberId ?? null) === memberId &&
+          item.chekiVariant === chekiVariant &&
+          item.sesiMode === sesiMode
+      )
+
+      if (idx === -1) {
+        if (delta <= 0) return prev
+        return [
+          ...prev,
+          {
+            id: `${ticketType}-${memberId || 'group'}-${chekiVariant}-${sesiMode}`,
+            ticketType,
+            memberId,
+            memberName,
+            memberPhoto,
+            chekiVariant,
+            cheki_type: finalChekiType,
+            sesiMode,
+            unitPrice,
+            quantity: 1,
+            totalPrice: unitPrice
+          }
+        ]
+      }
+
+      const nextQty = Math.min(10, prev[idx].quantity + delta)
+      if (nextQty <= 0) {
+        return prev.filter((_, i) => i !== idx)
+      }
+
+      return prev.map((item, i) =>
+        i === idx
+          ? { ...item, quantity: nextQty, totalPrice: nextQty * item.unitPrice }
+          : item
+      )
+    })
+  }
+
   const grandTotal = useMemo(() => {
     return cartItems.reduce((acc, item) => acc + item.totalPrice, 0)
   }, [cartItems])
@@ -478,6 +550,9 @@ export function CheckoutProvider({ children }) {
     setCartItems,
     handleAddToCart,
     handleRemoveCartItem,
+    getCartItemQty,
+    getMemberTotalInCart,
+    updateCartItemDelta,
     grandTotal,
     catatan,
     setCatatan,

@@ -1052,9 +1052,13 @@ const KSShopPage = () => {
                 ) : (
                   <div className="bg-surface border border-border rounded-3xl p-12 text-center space-y-4">
                     <FaInfoCircle className="text-4xl text-primary/40 mx-auto" />
-                    <h3 className="text-xl font-bold text-text-primary">Tidak Ada Event di Tanggal Ini</h3>
+                    <h3 className="text-xl font-bold text-text-primary">
+                      {events.length === 0 ? 'Belum Ada Jadwal Event' : 'Tidak Ada Event di Tanggal Ini'}
+                    </h3>
                     <p className="text-xs text-text-secondary max-w-md mx-auto">
-                      Pilih salah satu tanggal yang memiliki tanda titik oranye atau bintang ungu pada kalender di atas untuk melihat detail event dan memesan tiket.
+                      {events.length === 0
+                        ? 'Jadwal event mendatang belum tersedia saat ini. Pantau terus informasi terbaru dari kami.'
+                        : 'Pilih salah satu tanggal yang memiliki tanda titik oranye atau bintang ungu pada kalender di atas untuk melihat detail event dan memesan tiket.'}
                     </p>
                   </div>
                 )}

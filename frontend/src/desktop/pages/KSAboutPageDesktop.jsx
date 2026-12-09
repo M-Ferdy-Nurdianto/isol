@@ -8,6 +8,7 @@ import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
 import { useInView, animate } from 'framer-motion'
 import { useRef } from 'react'
+import { getInstagramDisplay, getInstagramUrl } from '../../utils/instagram'
 
 // === Animated Counter ===
 const AnimatedCounter = ({ from = 0, to }) => {
@@ -236,11 +237,16 @@ const MemberDetail = ({ member, members, onNavigate, onClose }) => {
                 {/* Social Links */}
                 {(member.instagram || member.tiktok || member.twitter) && (
                   <div className="pt-2 flex flex-wrap gap-3">
-                    {member.instagram && (
-                      <a href={`https://instagram.com/${member.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
-                        <FaInstagram size={14} /> {member.instagram}
-                      </a>
-                    )}
+                    {member.instagram && (() => {
+                      const instagramUrl = getInstagramUrl(member.instagram)
+                      const instagramLabel = getInstagramDisplay(member.instagram) || member.instagram
+                      if (!instagramUrl) return null
+                      return (
+                        <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
+                          <FaInstagram size={14} /> {instagramLabel}
+                        </a>
+                      )
+                    })()}
                     {member.tiktok && (
                       <a href={`https://tiktok.com/${member.tiktok.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
                         TikTok

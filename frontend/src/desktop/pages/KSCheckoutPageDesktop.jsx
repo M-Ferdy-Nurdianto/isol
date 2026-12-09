@@ -61,6 +61,9 @@ const KSCheckoutPageDesktop = () => {
     cartItems,
     handleAddToCart,
     handleRemoveCartItem,
+    getCartItemQty,
+    getMemberTotalInCart,
+    updateCartItemDelta,
     grandTotal,
     catatan,
     setCatatan,
@@ -315,310 +318,296 @@ const KSCheckoutPageDesktop = () => {
                     </span>
                   </div>
 
-                  {/* Member Grid Auto-fit (repeat(auto-fit, minmax(140px, 1fr))) */}
+                  {/* Top Segmented Toggle: 2-Shot (Hadir) vs 1-Shot (Tidak Hadir) */}
+                  <div className="p-1 rounded-2xl bg-background border border-border grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSesiMode('2SHT')}
+                      className={`py-2.5 px-3 rounded-xl text-center transition-all ${
+                        sesiMode === '2SHT'
+                          ? 'bg-primary text-white shadow'
+                          : 'text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      <span className="text-xs font-black uppercase block">2-Shot (Hadir)</span>
+                      <span className={`text-[10px] block ${sesiMode === '2SHT' ? 'text-white/80' : 'text-text-secondary'}`}>
+                        Foto bareng di lokasi
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSesiMode('1SHT')}
+                      className={`py-2.5 px-3 rounded-xl text-center transition-all ${
+                        sesiMode === '1SHT'
+                          ? 'bg-primary text-white shadow'
+                          : 'text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      <span className="text-xs font-black uppercase block">1-Shot (Tidak Hadir)</span>
+                      <span className={`text-[10px] block ${sesiMode === '1SHT' ? 'text-white/80' : 'text-text-secondary'}`}>
+                        Foto solo / nitip pose
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Member Grid */}
                   <div className="space-y-3">
                     <label className="block text-xs font-black uppercase tracking-wider text-text-secondary">
                       Lineup Member
                     </label>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                      {/* Cheki Grup (Semua Member) jika aktif */}
-                      {chekiGrupEnabled && (
-                        <button
-                          type="button"
-                          onClick={handleSelectGroup}
-                          className="group text-left flex flex-col cursor-pointer focus:outline-none"
-                        >
-                          <div
-                            className={`relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-background border transition-all duration-200 flex flex-col items-center justify-center p-3 ${
-                              ticketType === 'group'
-                                ? 'border-primary ring-2 ring-primary/40 shadow-md'
-                                : 'border-border opacity-80 hover:opacity-100 hover:border-text-secondary/50'
-                            }`}
-                          >
-                            {ticketType === 'group' && (
-                              <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md z-10">
-                                <FaCheck size={9} />
-                              </div>
-                            )}
-                            <div className="w-12 h-12 rounded-xl bg-primary/15 text-primary flex items-center justify-center mb-2">
-                              <FaUsers size={22} />
-                            </div>
-                            <span className="text-[11px] font-black uppercase text-text-primary text-center tracking-wide block">
-                              Cheki Grup
-                            </span>
-                            <span className="text-[9px] text-text-secondary text-center mt-0.5 font-medium">
-                              Semua Member
-                            </span>
-                          </div>
-                        </button>
-                      )}
+                    {(() => {
+                      const variants = [
+                        ...(isRegularEnabled ? [{ key: 'regular', label: 'Regular Cheki', price: regularPrice }] : []),
+                        ...(wideChekiEnabled ? [{ key: 'wide', label: 'Wide Cheki', price: widePrice }] : []),
+                        ...customOptions.map((opt) => ({
+                          key: opt.label,
+                          label: opt.label,
+                          price: Number(opt.price || 0)
+                        }))
+                      ]
 
-                      {/* Individual Members */}
-                      {filteredMembers.map((m) => {
-                        const isSelected = ticketType === 'member' && (selectedMember?.id === m.id || selectedMember?.member_id === m.member_id)
-                        const photoSrc = m.shop_image_url || m.image_url || '/images/members/placeholder.webp'
+                      return (
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                          {/* Cheki Grup (Semua Member) jika aktif */}
+                          {chekiGrupEnabled && (() => {
+                            const groupQty = getCartItemQty({
+                              ticketType: 'group',
+                              memberId: null,
+                              chekiVariant: 'group',
+                              sesiMode
+                            })
 
-                        return (
-                          <button
-                            key={m.id || m.member_id}
-                            type="button"
-                            onClick={() => handleSelectMember(m)}
-                            className="group text-left flex flex-col cursor-pointer focus:outline-none"
-                          >
-                            <div
-                              className={`relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-background border transition-all duration-200 ${
-                                isSelected
-                                  ? 'border-primary ring-2 ring-primary/40 shadow-md'
-                                  : 'border-border opacity-80 hover:opacity-100 hover:border-text-secondary/50'
-                              }`}
-                            >
-                              {isSelected && (
-                                <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md z-10">
-                                  <FaCheck size={9} />
+                            return (
+                              <div
+                                className={`rounded-2xl overflow-hidden border bg-surface flex flex-col transition-all ${
+                                  groupQty > 0 ? 'border-primary ring-1 ring-primary/40' : 'border-border'
+                                }`}
+                              >
+                                <div className="relative aspect-[3/4] w-full overflow-hidden bg-background flex flex-col items-center justify-center p-3">
+                                  {groupQty > 0 && (
+                                    <span className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-md bg-primary text-white text-[11px] font-black font-mono flex items-center justify-center shadow z-10">
+                                      {groupQty}
+                                    </span>
+                                  )}
+                                  <div className="w-12 h-12 rounded-xl bg-primary/15 text-primary flex items-center justify-center mb-2">
+                                    <FaUsers size={22} />
+                                  </div>
+                                  <span className="text-[11px] font-black uppercase text-text-primary text-center tracking-wide block">
+                                    Cheki Grup
+                                  </span>
+                                  <span className="text-[9px] text-text-secondary text-center mt-0.5 font-medium">
+                                    Semua Member
+                                  </span>
                                 </div>
-                              )}
 
-                              <img
-                                src={getAssetPath(photoSrc)}
-                                alt={m.nama_panggung}
-                                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                                onError={(e) => {
-                                  e.target.onerror = null
-                                  e.target.src = getAssetPath('/images/members/placeholder.webp')
-                                }}
-                              />
-                              <div className="absolute inset-x-0 bottom-0 py-2 px-2.5 bg-black/85 text-left border-t border-white/10">
-                                <span className="text-[11px] font-black uppercase text-white tracking-wide block truncate">
-                                  {m.nama_panggung}
-                                </span>
+                                <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+                                  <h3 className="text-xs font-black uppercase text-text-primary truncate">
+                                    Cheki Grup
+                                  </h3>
+
+                                  <div className="p-2 rounded-xl bg-background border border-border space-y-1.5">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="text-[10px] font-bold uppercase text-text-secondary truncate">
+                                        Grup ({sesiMode === '2SHT' ? '2-Shot' : '1-Shot'})
+                                      </span>
+                                      <span className="text-[11px] font-mono font-black text-primary shrink-0">
+                                        Rp {Number(groupChekiPrice || 0).toLocaleString('id-ID')}
+                                      </span>
+                                    </div>
+
+                                    {groupQty === 0 ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateCartItemDelta({
+                                            ticketType: 'group',
+                                            member: null,
+                                            chekiVariant: 'group',
+                                            unitPrice: Number(groupChekiPrice || 0),
+                                            sesiMode,
+                                            delta: 1
+                                          })
+                                        }
+                                        className="w-full py-1.5 rounded-lg bg-surface hover:bg-primary hover:text-white border border-border text-[11px] font-black uppercase tracking-wider text-text-primary transition-colors flex items-center justify-center gap-1"
+                                      >
+                                        <FaPlus size={9} />
+                                        <span>Tambah</span>
+                                      </button>
+                                    ) : (
+                                      <div className="flex items-center justify-between rounded-lg bg-surface border border-primary/50 p-0.5">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateCartItemDelta({
+                                              ticketType: 'group',
+                                              member: null,
+                                              chekiVariant: 'group',
+                                              unitPrice: Number(groupChekiPrice || 0),
+                                              sesiMode,
+                                              delta: -1
+                                            })
+                                          }
+                                          className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm"
+                                        >
+                                          -
+                                        </button>
+                                        <span className="text-xs font-black font-mono text-text-primary">
+                                          {groupQty}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            updateCartItemDelta({
+                                              ticketType: 'group',
+                                              member: null,
+                                              chekiVariant: 'group',
+                                              unitPrice: Number(groupChekiPrice || 0),
+                                              sesiMode,
+                                              delta: 1
+                                            })
+                                          }
+                                          disabled={groupQty >= 10}
+                                          className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm disabled:opacity-30"
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
+                            )
+                          })()}
 
-                    {/* Ringkasan Member Terpilih (Satu baris ringkas, tanpa kartu duplikat) */}
-                    {selectedMember && ticketType === 'member' && (
-                      <div className="pt-1 flex items-center justify-between text-xs text-text-secondary">
-                        <span className="truncate">
-                          Dipilih: <strong className="text-text-primary uppercase">{selectedMember.nama_panggung}</strong>
-                          {selectedMember.tagline ? ` (${selectedMember.tagline})` : ''}
-                        </span>
-                        <span className="font-mono text-primary font-bold shrink-0 ml-2">
-                          Rp {unitPrice.toLocaleString('id-ID')} / sesi
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                          {/* Individual Members */}
+                          {filteredMembers.map((m) => {
+                            const memberId = m.id || m.member_id
+                            const totalInCart = getMemberTotalInCart(memberId)
+                            const photoSrc = m.shop_image_url || m.image_url || '/images/members/placeholder.webp'
 
-                  {/* Opsi Sesi: Grid 2 Kolom (Tipe Polaroid | Opsi Kehadiran) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/60">
-                    
-                    {/* Tipe & Opsi Sesi Polaroid */}
-                    <div className="space-y-2">
-                      <label className="block text-xs font-black uppercase tracking-wider text-text-secondary mb-1">
-                        Tipe Polaroid
-                      </label>
+                            return (
+                              <div
+                                key={memberId}
+                                className={`rounded-2xl overflow-hidden border bg-surface flex flex-col transition-all ${
+                                  totalInCart > 0 ? 'border-primary ring-1 ring-primary/40' : 'border-border'
+                                }`}
+                              >
+                                <div className="relative aspect-[3/4] w-full overflow-hidden bg-background">
+                                  {totalInCart > 0 && (
+                                    <span className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-md bg-primary text-white text-[11px] font-black font-mono flex items-center justify-center shadow z-10">
+                                      {totalInCart}
+                                    </span>
+                                  )}
+                                  <img
+                                    src={getAssetPath(photoSrc)}
+                                    alt={m.nama_panggung}
+                                    className="w-full h-full object-cover object-top"
+                                    onError={(e) => {
+                                      e.target.onerror = null
+                                      e.target.src = getAssetPath('/images/members/placeholder.webp')
+                                    }}
+                                  />
+                                </div>
 
-                      {ticketType === 'group' ? (
-                        <div className="p-3.5 rounded-2xl border bg-primary/10 border-primary text-text-primary font-bold flex items-center justify-between min-h-[52px]">
-                          <div>
-                            <span className="text-xs font-black uppercase block">Cheki Grup</span>
-                            <span className="text-[10px] text-text-secondary block font-normal">1 frame semua member</span>
-                          </div>
-                          <span className="text-xs font-bold text-text-primary font-mono">
-                            Rp {groupChekiPrice.toLocaleString('id-ID')}
-                          </span>
+                                <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+                                  <h3 className="text-xs font-black uppercase text-text-primary truncate">
+                                    {m.nama_panggung}
+                                  </h3>
+
+                                  <div className="space-y-2">
+                                    {variants.map((v) => {
+                                      const qty = getCartItemQty({
+                                        ticketType: 'member',
+                                        memberId,
+                                        chekiVariant: v.key,
+                                        sesiMode
+                                      })
+
+                                      return (
+                                        <div
+                                          key={v.key}
+                                          className="p-2 rounded-xl bg-background border border-border space-y-1.5"
+                                        >
+                                          <div className="flex items-center justify-between gap-1">
+                                            <span className="text-[10px] font-bold uppercase text-text-secondary truncate">
+                                              {v.label}
+                                            </span>
+                                            <span className="text-[11px] font-mono font-black text-primary shrink-0">
+                                              Rp {v.price.toLocaleString('id-ID')}
+                                            </span>
+                                          </div>
+
+                                          {qty === 0 ? (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                updateCartItemDelta({
+                                                  ticketType: 'member',
+                                                  member: m,
+                                                  chekiVariant: v.key,
+                                                  unitPrice: v.price,
+                                                  sesiMode,
+                                                  delta: 1
+                                                })
+                                              }
+                                              className="w-full py-1.5 rounded-lg bg-surface hover:bg-primary hover:text-white border border-border text-[11px] font-black uppercase tracking-wider text-text-primary transition-colors flex items-center justify-center gap-1"
+                                            >
+                                              <FaPlus size={9} />
+                                              <span>Tambah</span>
+                                            </button>
+                                          ) : (
+                                            <div className="flex items-center justify-between rounded-lg bg-surface border border-primary/50 p-0.5">
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  updateCartItemDelta({
+                                                    ticketType: 'member',
+                                                    member: m,
+                                                    chekiVariant: v.key,
+                                                    unitPrice: v.price,
+                                                    sesiMode,
+                                                    delta: -1
+                                                  })
+                                                }
+                                                className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm"
+                                              >
+                                                -
+                                              </button>
+                                              <span className="text-xs font-black font-mono text-text-primary">
+                                                {qty}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  updateCartItemDelta({
+                                                    ticketType: 'member',
+                                                    member: m,
+                                                    chekiVariant: v.key,
+                                                    unitPrice: v.price,
+                                                    sesiMode,
+                                                    delta: 1
+                                                  })
+                                                }
+                                                disabled={qty >= 10}
+                                                className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10 font-black text-sm disabled:opacity-30"
+                                              >
+                                                +
+                                              </button>
+                                            </div>
+                                          )}
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {isRegularEnabled && (
-                            <label
-                              onClick={() => setChekiVariant('regular')}
-                              className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-center justify-between min-h-[52px] ${
-                                chekiVariant === 'regular'
-                                  ? 'bg-primary/10 border-primary text-text-primary font-bold'
-                                  : 'bg-background border-border text-text-secondary hover:border-text-secondary/40'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <input
-                                  type="radio"
-                                  name="chekiVariant"
-                                  value="regular"
-                                  checked={chekiVariant === 'regular'}
-                                  onChange={() => setChekiVariant('regular')}
-                                  className="accent-primary w-3.5 h-3.5 cursor-pointer"
-                                />
-                                <div>
-                                  <span className="text-xs font-black uppercase text-text-primary block">Regular Cheki</span>
-                                  <span className="text-[10px] text-text-secondary block font-normal">Standar 2-Shot</span>
-                                </div>
-                              </div>
-                              <span className="text-xs font-bold text-text-primary font-mono">
-                                Rp {regularPrice.toLocaleString('id-ID')}
-                              </span>
-                            </label>
-                          )}
-
-                          {wideChekiEnabled && (
-                            <label
-                              onClick={() => setChekiVariant('wide')}
-                              className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-center justify-between min-h-[52px] ${
-                                chekiVariant === 'wide'
-                                  ? 'bg-primary/10 border-primary text-text-primary font-bold'
-                                  : 'bg-background border-border text-text-secondary hover:border-text-secondary/40'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <input
-                                  type="radio"
-                                  name="chekiVariant"
-                                  value="wide"
-                                  checked={chekiVariant === 'wide'}
-                                  onChange={() => setChekiVariant('wide')}
-                                  className="accent-primary w-3.5 h-3.5 cursor-pointer"
-                                />
-                                <div>
-                                  <span className="text-xs font-black uppercase text-text-primary block">Wide Cheki</span>
-                                  <span className="text-[10px] text-text-secondary block font-normal">Format Lebar VIP</span>
-                                </div>
-                              </div>
-                              <span className="text-xs font-bold text-text-primary font-mono">
-                                Rp {widePrice.toLocaleString('id-ID')}
-                              </span>
-                            </label>
-                          )}
-
-                          {customOptions.map((opt) => (
-                            <label
-                              key={opt.id}
-                              onClick={() => setChekiVariant(opt.label)}
-                              className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-center justify-between min-h-[52px] ${
-                                chekiVariant === opt.label
-                                  ? 'bg-primary/10 border-primary text-text-primary font-bold'
-                                  : 'bg-background border-border text-text-secondary hover:border-text-secondary/40'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <input
-                                  type="radio"
-                                  name="chekiVariant"
-                                  value={opt.label}
-                                  checked={chekiVariant === opt.label}
-                                  onChange={() => setChekiVariant(opt.label)}
-                                  className="accent-primary w-3.5 h-3.5 cursor-pointer"
-                                />
-                                <div>
-                                  <span className="text-xs font-black uppercase text-text-primary block">{opt.label}</span>
-                                  <span className="text-[10px] text-text-secondary block font-normal">{opt.description || 'Kustom'}</span>
-                                </div>
-                              </div>
-                              <span className="text-xs font-bold text-text-primary font-mono">
-                                Rp {Number(opt.price || 0).toLocaleString('id-ID')}
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Opsi Kehadiran */}
-                    <div className="space-y-2">
-                      <label className="block text-xs font-black uppercase tracking-wider text-text-secondary mb-1">
-                        Kehadiran
-                      </label>
-
-                      <div className="space-y-2">
-                        <label
-                          onClick={() => setSesiMode('2SHT')}
-                          className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-center justify-between min-h-[52px] ${
-                            sesiMode === '2SHT'
-                              ? 'bg-primary/10 border-primary text-text-primary font-bold'
-                              : 'bg-background border-border text-text-secondary hover:border-text-secondary/40'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <input
-                              type="radio"
-                              name="sesiMode"
-                              value="2SHT"
-                              checked={sesiMode === '2SHT'}
-                              onChange={() => setSesiMode('2SHT')}
-                              className="accent-primary w-3.5 h-3.5 cursor-pointer"
-                            />
-                            <div>
-                              <span className="text-xs font-black uppercase text-text-primary block">2-Shot (Hadir Event)</span>
-                              <span className="text-[10px] text-text-secondary block font-normal">Foto bareng di lokasi event</span>
-                            </div>
-                          </div>
-                        </label>
-
-                        <label
-                          onClick={() => setSesiMode('1SHT')}
-                          className={`cursor-pointer p-3.5 rounded-2xl border transition-all flex items-center justify-between min-h-[52px] ${
-                            sesiMode === '1SHT'
-                              ? 'bg-primary/10 border-primary text-text-primary font-bold'
-                              : 'bg-background border-border text-text-secondary hover:border-text-secondary/40'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <input
-                              type="radio"
-                              name="sesiMode"
-                              value="1SHT"
-                              checked={sesiMode === '1SHT'}
-                              onChange={() => setSesiMode('1SHT')}
-                              className="accent-primary w-3.5 h-3.5 cursor-pointer"
-                            />
-                            <div>
-                              <span className="text-xs font-black uppercase text-text-primary block">1-Shot (Tidak Datang)</span>
-                              <span className="text-[10px] text-text-secondary block font-normal">Foto solo member (nitip pose)</span>
-                            </div>
-                          </div>
-                        </label>
-                      </div>
-                    </div>
-
-                  </div>
-
-                  {/* Baris Aksi: Stepper Jumlah Tiket di Kiri, Tombol Tambah di Kanan */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                    <div className="flex items-center justify-between sm:justify-start gap-3 p-2.5 rounded-2xl bg-background border border-border shrink-0">
-                      <span className="text-xs font-bold text-text-secondary px-1 uppercase tracking-wider text-[11px]">
-                        Jumlah:
-                      </span>
-                      <div className="flex items-center rounded-xl bg-surface border border-border p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-background transition-colors text-sm font-black"
-                        >
-                          -
-                        </button>
-                        <span className="w-9 text-center text-sm font-black text-text-primary font-mono">
-                          {quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-background transition-colors text-sm font-black"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleAddToCart}
-                      className="flex-1 py-3.5 px-6 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.99] min-h-[48px] shadow-sm"
-                    >
-                      <FaPlus size={13} />
-                      <span>Tambah ke Rincian Pesanan</span>
-                    </button>
+                      )
+                    })()}
                   </div>
 
                   {/* Catatan / Request Pose (Dipindah dari kolom kanan ke kiri) */}
@@ -693,7 +682,7 @@ const KSCheckoutPageDesktop = () => {
                         </div>
 
                         <p className="text-[10px] text-text-secondary/80 pt-1 leading-relaxed border-t border-primary/20">
-                          Klik tombol <strong>"Tambah ke Rincian Pesanan"</strong> di kolom kiri untuk memasukkan ke keranjang.
+                          Klik tombol <strong>"+ Tambah"</strong> pada kartu member atau Cheki Grup di kolom kiri untuk memasukkan ke keranjang.
                         </p>
                       </div>
                     ) : (
