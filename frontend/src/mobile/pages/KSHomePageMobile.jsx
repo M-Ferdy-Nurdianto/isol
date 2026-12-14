@@ -1,31 +1,40 @@
-import React from 'react'
+import HomeSkeleton from '../../components/home-v2/HomeSkeleton'
+import MobileHero from '../components/home-v2/MobileHero'
+import MobileSchedule from '../components/home-v2/MobileSchedule'
+import MobileFlavors from '../components/home-v2/MobileFlavors'
+import MobileMusic from '../components/home-v2/MobileMusic'
+import MobileNews from '../components/home-v2/MobileNews'
+import MobileShop from '../components/home-v2/MobileShop'
+import MobileBarista from '../components/home-v2/MobileBarista'
+import MobileChannels from '../components/home-v2/MobileChannels'
+import MobileFooter from '../components/home-v2/MobileFooter'
 import { useHomeData } from '../../shared/hooks/useHomeData'
-import KSHeader from '../../components/KSHeader'
-import KSFooter from '../../components/KSFooter'
-import KSHeroMobile from '../components/home/KSHeroMobile'
-import GroupPhotoSection from '../../components/home/GroupPhotoSection'
-import KSMemberPreview from '../../components/home/KSMemberPreview'
-import KSNewsSection from '../../components/home/KSNewsSection'
-import KSLeaderboardMobile from '../components/home/KSLeaderboardMobile'
-import KSUpcomingEvent from '../../components/home/KSUpcomingEvent'
-import KSSocialSection from '../../components/home/KSSocialSection'
-import KSFAQSection from '../../components/home/KSFAQSection'
-import '../styles/mobile.css'
 
 export default function KSHomePageMobile() {
-  const data = useHomeData()
-  const { config = {}, events = [], members = [], faqs = [], news = [], loading } = data
+  const { config = {}, events = [], members = [], news = [], music = [], merch = [], leaderboard = [], loading, error } = useHomeData()
 
-  if (loading && !config?.hero_settings) {
+  if (loading) {
     return (
-      <div className="mobile-app-root min-h-screen bg-background text-text-primary overflow-x-hidden">
-        <KSHeader />
-        <main className="pt-24 pb-24 px-5 flex flex-col items-center justify-center min-h-[80svh]">
-          <div className="w-full max-w-[320px] flex flex-col items-center gap-4 animate-pulse">
-            <div className="h-4 w-24 bg-surface rounded-full" />
-            <div className="h-10 w-56 bg-surface rounded-2xl" />
-            <div className="h-4 w-44 bg-surface rounded-full" />
-            <div className="h-12 w-full bg-surface rounded-full mt-2" />
+      <div className="ks-page mobile-app-root min-h-screen overflow-x-clip">
+        <div className="ks-grain" aria-hidden="true" />
+        <HomeSkeleton />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="ks-page mobile-app-root min-h-screen overflow-x-clip">
+        <div className="ks-grain" aria-hidden="true" />
+        <main className="flex min-h-[70svh] items-center px-5">
+          <div>
+            <h1 className="ks-title">Data panggung gagal dimuat.</h1>
+            <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
+              Sambungan ke server terputus. Coba muat ulang halaman.
+            </p>
+            <button type="button" onClick={() => window.location.reload()} className="ks-btn ks-btn-primary mt-6 w-full">
+              Muat ulang
+            </button>
           </div>
         </main>
       </div>
@@ -33,58 +42,21 @@ export default function KSHomePageMobile() {
   }
 
   return (
-    <div 
-      className="mobile-app-root min-h-screen bg-background text-text-primary overflow-x-hidden w-full max-w-full box-border"
-      style={{ paddingBottom: 'calc(72px + env(safe-area-inset-bottom, 0px) + 16px)' }}
-    >
-      <KSHeader />
+    <div className="ks-page mobile-app-root min-h-screen overflow-x-clip">
+      <div className="ks-grain" aria-hidden="true" />
 
-      <main className="w-full max-w-full overflow-x-hidden">
-        <KSHeroMobile
-          config={config.hero_settings}
-          events={events}
-        />
-
-        <GroupPhotoSection config={config.group_photo} />
-
-        <KSMemberPreview 
-          members={members} 
-          config={config.members_section} 
-        />
-
-        <KSNewsSection 
-          config={config} 
-          news={news}
-        />
-
-        <KSLeaderboardMobile 
-          members={members}
-        />
-
-        <KSUpcomingEvent 
-          events={events} 
-          config={config.events_section} 
-        />
-
-        <KSSocialSection 
-          config={config} 
-        />
-
-        <KSFAQSection 
-          config={config}
-          faqs={(() => {
-            if (Array.isArray(faqs) && faqs.length > 0) return faqs;
-            if (!config?.faq_items) return [];
-            try {
-              return typeof config.faq_items === 'string' ? JSON.parse(config.faq_items) : config.faq_items;
-            } catch (e) {
-              return [];
-            }
-          })()} 
-        />
+      <main className="overflow-x-clip">
+        <MobileHero groupPhoto={config.group_photo} nextEvent={events[0]} />
+        <MobileSchedule events={events} config={config.events_section} />
+        <MobileFlavors members={members} />
+        <MobileMusic music={music} />
+        <MobileNews news={news} />
+        <MobileShop merch={merch} config={config} />
+        <MobileBarista leaderboard={leaderboard} />
+        <MobileChannels config={config} />
       </main>
 
-      <KSFooter config={config.footer_settings} />
+      <MobileFooter config={config} />
     </div>
   )
 }

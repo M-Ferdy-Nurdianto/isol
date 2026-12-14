@@ -23,7 +23,7 @@ import {
   FaEyeSlash,
   FaRedo
 } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
+
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { kohiToast } from '../../components/ui/KohiToast'
@@ -434,7 +434,7 @@ const KSLoginPage = () => {
 
   return (
     <div className="min-h-screen bg-background bg-pattern-dots text-text-primary flex flex-col">
-      <KSHeader />
+      
 
       <main className="flex-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
         <div className="container mx-auto max-w-6xl">

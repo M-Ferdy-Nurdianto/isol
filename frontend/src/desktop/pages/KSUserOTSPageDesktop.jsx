@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FaCalendarAlt, FaInfoCircle, FaTicketAlt, FaArrowLeft, FaShoppingBag } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
+
 import OTSOrderInlineForm from '../../pages/admin/components/OTSOrderInlineForm'
 import api from '../../lib/api'
 import { useFanAuth } from '../../context/FanAuthContext'
@@ -83,7 +83,7 @@ const KSUserOTSPage = () => {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] font-outfit overflow-hidden flex flex-col transition-colors duration-500 pb-20 md:pb-0">
-      <KSHeader />
+      
 
       <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-28 pb-6 sm:pb-10 max-w-7xl mx-auto w-full">
         {/* Breadcrumb / Back */}

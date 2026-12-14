@@ -4,28 +4,48 @@ import api from '../../lib/api'
 // Shared in-memory cache for instantaneous, zero-animation page switching
 let cachedHomeData = null
 
+const MONTHS = {
+  Januari: 0,
+  Februari: 1,
+  Maret: 2,
+  April: 3,
+  Mei: 4,
+  Juni: 5,
+  Juli: 6,
+  Agustus: 7,
+  September: 8,
+  Oktober: 9,
+  November: 10,
+  Desember: 11,
+}
+
 export function useHomeData() {
   const [data, setData] = useState(() => cachedHomeData || {
     events: [],
     members: [],
     faqs: [],
     news: [],
+    music: [],
+    merch: [],
+    leaderboard: [],
     config: {},
     loading: !cachedHomeData,
+    error: false,
   })
 
   useEffect(() => {
-    const monthMap = { Januari: 0, Februari: 1, Maret: 2, April: 3, Mei: 4, Juni: 5, Juli: 6, Agustus: 7, September: 8, Oktober: 9, November: 10, Desember: 11 }
-
     const fetchAll = async () => {
       try {
-        const [eventsRes, faqsRes, configRes, membersRes, newsRes] = await Promise.allSettled([
+        const [eventsRes, faqsRes, configRes, membersRes, newsRes, musicRes, merchRes, leaderboardRes] = await Promise.allSettled([
           // Fresh fetch so deleted events disappear from home immediately.
           api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/faqs'),
           api.get('/config'),
           api.get('/members'),
-          api.get('/news?includeDrafts=false')
+          api.get('/news?includeDrafts=false'),
+          api.get('/music'),
+          api.get('/merchandise?available=true'),
+          api.get('/leaderboard?period=all&member_id=all&cheki_type=all'),
         ])
 
         let events = []
@@ -35,11 +55,11 @@ export function useHomeData() {
           events = (eventsRes.value.data.data || [])
             .filter(e => {
               if (e.is_past) return false
-              const d = new Date(e.tahun, monthMap[e.bulan] || 0, e.tanggal)
+              const d = new Date(e.tahun, MONTHS[e.bulan] ?? 0, e.tanggal)
               return d >= now
             })
-            .sort((a, b) => new Date(a.tahun, monthMap[a.bulan] || 0, a.tanggal) - new Date(b.tahun, monthMap[b.bulan] || 0, b.tanggal))
-            .slice(0, 4)
+            .sort((a, b) => new Date(a.tahun, MONTHS[a.bulan] ?? 0, a.tanggal) - new Date(b.tahun, MONTHS[b.bulan] ?? 0, b.tanggal))
+            .slice(0, 6)
         }
 
         let faqs = []
@@ -49,12 +69,41 @@ export function useHomeData() {
 
         let members = []
         if (membersRes.status === 'fulfilled' && membersRes.value.data?.success) {
-          members = (membersRes.value.data.data || []).filter(m => m.member_id !== 'group')
+          members = (membersRes.value.data.data || [])
+            .filter(m => m.member_id !== 'group')
+            .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
         }
-        
+
         let news = []
         if (newsRes.status === 'fulfilled' && newsRes.value.data?.success) {
           news = newsRes.value.data.data || []
+        }
+
+        let music = []
+        if (musicRes.status === 'fulfilled' && musicRes.value.data?.success) {
+          music = (musicRes.value.data.data || []).filter(item => item && item.link)
+        }
+
+        let merch = []
+        if (merchRes.status === 'fulfilled' && merchRes.value.data?.success) {
+          merch = (merchRes.value.data.data || []).filter(item => item && item.nama)
+        }
+
+        let leaderboard = []
+        if (leaderboardRes.status === 'fulfilled' && leaderboardRes.value.data?.success) {
+          const raw = leaderboardRes.value.data.data || []
+          const seen = new Map()
+          raw.forEach((entry) => {
+            const key = (entry.name || '').trim().toUpperCase()
+            if (!key) return
+            const existing = seen.get(key)
+            if (!existing || Number(entry.chekiCount) > Number(existing.chekiCount)) {
+              seen.set(key, entry)
+            }
+          })
+          leaderboard = Array.from(seen.values())
+            .sort((a, b) => Number(b.chekiCount) - Number(a.chekiCount))
+            .slice(0, 5)
         }
 
         let configObj = {}
@@ -63,18 +112,29 @@ export function useHomeData() {
           Object.keys(rawCfg).forEach(key => {
             try {
               configObj[key] = JSON.parse(rawCfg[key])
-            } catch (e) {
+            } catch {
               configObj[key] = rawCfg[key]
             }
           })
         }
 
-        const freshData = { events, members, faqs, news, config: configObj, loading: false }
+        const freshData = {
+          events,
+          members,
+          faqs,
+          news,
+          music,
+          merch,
+          leaderboard,
+          config: configObj,
+          loading: false,
+          error: false,
+        }
         cachedHomeData = freshData
         setData(freshData)
       } catch (err) {
         console.error('useHomeData fetchAll error:', err)
-        setData(prev => ({ ...prev, loading: false }))
+        setData(prev => ({ ...prev, loading: false, error: true }))
       }
     }
 

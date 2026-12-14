@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { FaHeart, FaBirthdayCake, FaInstagram, FaTwitter, FaLock, FaArrowLeft, FaArrowRight, FaUsers, FaCalendarAlt, FaMusic, FaHistory } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
-import KSFooter from '../../components/KSFooter'
+
+import DesktopFooter from '../../components/home-v2/DesktopFooter'
+import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import KSNewsSection from '../../components/home/KSNewsSection'
 import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
-import { useInView, animate } from 'framer-motion'
+import { useInView, animate } from 'motion/react'
 import { useRef } from 'react'
 import { getInstagramDisplay, getInstagramUrl } from '../../utils/instagram'
 
@@ -148,6 +149,7 @@ const MemberDetail = ({ member, members, onNavigate, onClose }) => {
       <div className="absolute inset-0 bg-black/80" />
 
       <motion.div
+        data-lenis-prevent
         initial={{ y: "100%", opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: "100%", opacity: 0 }}
@@ -416,7 +418,7 @@ const KSAboutPage = () => {
 
   return (
     <div className="min-h-screen bg-background text-text-primary overflow-x-hidden">
-      <KSHeader />
+      
 
       <main>
         {/* === GROUP STORY SECTION === */}
@@ -579,7 +581,7 @@ const KSAboutPage = () => {
         <KSNewsSection config={newsConfig} />
       </main>
 
-      <KSFooter />
+      <FooterWithConfig />
 
       {/* Member Detail Modal */}
       <AnimatePresence>

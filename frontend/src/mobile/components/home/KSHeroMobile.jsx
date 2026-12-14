@@ -1,139 +1,148 @@
-import React from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router-dom'
-import { FaArrowRight, FaChevronDown } from 'react-icons/fa'
+import { FaTicketAlt, FaCalendarAlt } from 'react-icons/fa'
+import { getAssetPath } from '../../../lib/pathUtils'
+import { RisingSteam } from '../../../components/ui/CoffeePatterns'
 
-export default function KSHeroMobile({ config = {}, events = [] }) {
+const assetUrl = (url, fallback = '/images/members/group.webp') => {
+  const value = url && !String(url).includes('placeholder') ? url : fallback
+  return String(value).startsWith('http') ? value : getAssetPath(value)
+}
+
+const formatEventDate = (event) => {
+  if (!event) return ''
+  return [event.tanggal, event.bulan, event.tahun].filter(Boolean).join(' ')
+}
+
+export default function KSHeroMobile({ config = {}, events = [], members = [], groupPhoto = {} }) {
+  const reduceMotion = useReducedMotion()
   const nextEvent = events[0] || null
+  const title = String(config?.title || 'Kohi Sekai').trim()
+  const titleWords = title.split(/\s+/)
+  const firstWord = titleWords.shift() || 'Kohi'
+  const restWords = titleWords.join(' ')
+  const groupPhotoUrl = assetUrl(groupPhoto?.url)
+  const overlayText = String(groupPhoto?.overlay_text || '').trim()
+  const overlayDesc = String(groupPhoto?.overlay_desc || '').trim()
+
+  const reveal = (delay = 0) => (
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 14 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] },
+        }
+  )
 
   return (
-    <section 
-      className="relative w-full overflow-hidden bg-background bg-pattern-cross flex flex-col items-center justify-between box-border"
-      style={{
-        minHeight: '100dvh',
-        paddingTop: 'calc(56px + env(safe-area-inset-top, 0px) + 8px)',
-        paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
-      }}
+    <section
+      className="relative w-full overflow-hidden bg-[var(--bg-canvas)] pb-8"
+      style={{ paddingTop: 'calc(72px + env(safe-area-inset-top, 0px))' }}
     >
-      {/* =====================================================================
-          1. DEKORASI DESKTOP (Dipindah & dikecilkan, absolute di tepi layar,
-             pointer-events: none agar tidak memicu overflow atau makan ruang)
-          ===================================================================== */}
-      {/* Vertical Framing Rails di Tepi Layar */}
-      <div 
-        className="absolute inset-y-0 left-3 right-3 border-x border-white/[0.03] pointer-events-none select-none"
-        aria-hidden="true" 
-      />
+      <RisingSteam className="absolute right-2 top-16 h-28 w-24 text-[var(--accent-mocha)]" />
 
-      {/* Tech Crosshair Anchors (+) */}
-      <div className="absolute top-1/4 left-3 text-[10px] font-mono text-text-primary/10 select-none pointer-events-none" aria-hidden="true">+</div>
-      <div className="absolute top-1/4 right-3 text-[10px] font-mono text-text-primary/10 select-none pointer-events-none" aria-hidden="true">+</div>
-      <div className="absolute bottom-1/4 left-3 text-[10px] font-mono text-text-primary/10 select-none pointer-events-none" aria-hidden="true">+</div>
-      <div className="absolute bottom-1/4 right-3 text-[10px] font-mono text-text-primary/10 select-none pointer-events-none" aria-hidden="true">+</div>
-
-      {/* Teks Jepang Pojok Kiri (Kecil, elegan, di dalam batas layar) */}
-      <div className="absolute top-[62px] left-3.5 z-0 pointer-events-none select-none text-left opacity-35 max-w-[120px]">
-        <span className="text-[8px] font-black tracking-[0.2em] text-text-secondary uppercase block truncate">
-          {config?.corner_left_1 || 'コーヒーの世界へ'}
-        </span>
-        <span className="text-[7px] font-black tracking-[0.15em] text-primary uppercase block mt-0.5 truncate">
-          {config?.corner_left_2 || 'Kohi Sekai 2026'}
-        </span>
-      </div>
-
-      {/* Teks Jepang Pojok Kanan (Kecil, elegan, di dalam batas layar) */}
-      <div className="absolute top-[62px] right-3.5 z-0 pointer-events-none select-none text-right opacity-35 max-w-[120px]">
-        <span className="text-[8px] font-black tracking-[0.2em] text-text-secondary uppercase block truncate">
-          {config?.corner_right_1 || 'ラテ · マキアート'}
-        </span>
-        <span className="text-[7px] font-black tracking-[0.15em] text-accent uppercase block mt-0.5 truncate">
-          {config?.corner_right_2 || 'アフォガート'}
-        </span>
-      </div>
-
-      {/* =====================================================================
-          2. KONTEN UTAMA HERO (Single Column, Width 100%, Padding 20px,
-             Center Vertikal & Horisontal, Skala Proporsional clamp())
-          ===================================================================== */}
-      <div className="w-full max-w-[390px] mx-auto px-5 box-border flex-1 flex flex-col items-center justify-center text-center relative z-10">
-        
-        {/* 1. WE ARE (Pre-title dengan aksen garis simetris) */}
-        <div className="flex items-center justify-center gap-2.5 mb-2">
-          <span className="h-[1px] w-6 bg-primary inline-block opacity-60 shrink-0" />
-          <span className="text-[10px] font-black tracking-[0.35em] text-primary uppercase font-mono">
-            {config?.tagline || 'WE ARE'}
-          </span>
-          <span className="h-[1px] w-6 bg-primary inline-block opacity-60 shrink-0" />
-        </div>
-
-        {/* 2. KOHI SEKAI (Judul Utama Dual Tone - Proporsional clamp()) */}
-        <h1 
-          style={{ fontSize: 'clamp(2.1rem, 9.5vw, 2.75rem)' }}
-          className="font-black uppercase tracking-tight leading-none text-text-primary mb-2.5 text-center select-none"
-        >
-          KOHI <span className="text-primary">SEKAI</span>
-        </h1>
-
-        {/* Katakana Accent (Jika di-set di config) */}
-        {config?.bottom_title_accent && (
-          <p className="text-[11px] font-black tracking-[0.2em] text-primary/70 uppercase mb-2 text-center">
-            {config.bottom_title_accent}
-          </p>
+      <div className="relative z-10 mx-auto w-full max-w-md px-4">
+        {config?.tagline && (
+          <motion.span
+            {...reveal(0)}
+            className="inline-flex rounded-full bg-[var(--bg-surface-alt)] px-3.5 py-1 text-xs font-bold text-[var(--accent-primary-hover)] dark:text-[var(--primary)]"
+          >
+            {config.tagline}
+          </motion.span>
         )}
 
-        {/* 3. Paragraf Subtitle (Max ~32ch, Text-Align Center, Wrap Normal) */}
-        <p 
-          style={{ maxWidth: '32ch', fontSize: 'clamp(0.75rem, 3.2vw, 0.875rem)' }}
-          className="text-text-secondary leading-relaxed mb-4 text-center mx-auto text-balance"
+        <motion.h1
+          {...reveal(0.05)}
+          className="mt-3 font-display font-black tracking-[-0.03em] text-[var(--text-primary)]"
+          style={{ fontSize: 'clamp(3.25rem, 15vw, 4.75rem)', lineHeight: 0.9 }}
         >
-          {config?.subtitle || 'Tiga rasa, satu dunia. Kohi Sekai hadir membawa energi idol yang hangat, kuat, dan penuh semangat.'}
-        </p>
+          <span className="block">{firstWord}</span>
+          {restWords && <span className="block italic text-[var(--accent-primary)]">{restWords}</span>}
+        </motion.h1>
 
-        {/* 4. Dua Tombol CTA (Ditumpuk Vertikal, Lebar Penuh max 320px, Tinggi min 48px) */}
-        <div className="w-full max-w-[320px] flex flex-col items-center gap-2.5 mx-auto mb-3.5">
-          <Link
-            to={config?.cta_1_link || "/shop"}
-            className="w-full min-h-[48px] flex items-center justify-center gap-2.5 bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-widest px-6 py-3 rounded-full shadow-md shadow-primary/20 active:scale-95 transition-transform"
+        {config?.subtitle && (
+          <motion.p
+            {...reveal(0.1)}
+            className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]"
           >
-            {config?.cta_1_text || "Lihat Jadwal"}
-            <FaArrowRight size={11} />
-          </Link>
-          <Link
-            to={config?.cta_2_link || "/about"}
-            className="w-full min-h-[48px] flex items-center justify-center gap-2.5 border border-border hover:border-primary text-text-primary hover:text-primary font-bold text-xs uppercase tracking-widest px-6 py-3 rounded-full active:scale-95 transition-transform bg-surface/50"
-          >
-            {config?.cta_2_text || "Kenali Kami"}
-          </Link>
-        </div>
+            {config.subtitle}
+          </motion.p>
+        )}
 
-        {/* 5. Pill "Event Terdekat" (Gaya Desktop, Wrap 2 Baris jika panjang, Tanggal selalu terlihat) */}
-        {nextEvent && (
-          <div className="w-full max-w-[320px] mx-auto bg-surface border border-border rounded-2xl px-3.5 py-2 flex items-center justify-center gap-2 text-center">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse shrink-0" />
-            <div className="text-[11px] leading-snug flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
-              <span className="font-bold text-text-secondary shrink-0">
-                Event Terdekat:
-              </span>
-              <span className="font-black text-text-primary">
-                {nextEvent.nama_event || nextEvent.nama}
-              </span>
-              <span className="text-primary font-bold shrink-0">
-                {nextEvent.tanggal} {nextEvent.bulan}
-              </span>
-            </div>
+        <motion.figure
+          {...reveal(0.14)}
+          className="mt-5 overflow-hidden rounded-[28px] bg-[var(--bg-surface-alt)] shadow-[0_16px_36px_rgba(42,22,14,0.14)]"
+        >
+          <img
+            src={groupPhotoUrl}
+            alt={`Foto panggung grup ${title}`}
+            width="1200"
+            height="900"
+            fetchpriority="high"
+            className="aspect-[4/3] w-full object-cover object-[center_22%]"
+            onError={(event) => {
+              event.currentTarget.onerror = null
+              event.currentTarget.src = getAssetPath('/images/members/group.webp')
+            }}
+          />
+        </motion.figure>
+
+        {(overlayText || overlayDesc) && (
+          <div className="mt-4 rounded-[20px] bg-[var(--bg-surface)] px-4 py-3.5 shadow-[0_8px_20px_rgba(42,22,14,0.07)] dark:bg-[var(--surface)]">
+            {overlayText && (
+              <p className="font-display text-base font-bold text-[var(--text-primary)]">
+                {overlayText}
+              </p>
+            )}
+            {overlayDesc && (
+              <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {overlayDesc}
+              </p>
+            )}
           </div>
         )}
 
-      </div>
+        {nextEvent && (
+          <motion.div {...reveal(0.18)} className="mt-4">
+            <Link
+              to={`/checkout?eventId=${nextEvent.id}`}
+              className="flex w-full items-center justify-between gap-3 rounded-[24px] bg-[var(--bg-surface)] px-4 py-3.5 shadow-[0_10px_24px_rgba(42,22,14,0.09)] dark:bg-[var(--surface)]"
+            >
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-cherry)] px-3 py-0.5 text-[11px] font-bold text-white">
+                  <FaTicketAlt aria-hidden="true" />
+                  Jadwal Terdekat
+                </span>
+                <span className="mt-1.5 block truncate text-base font-bold text-[var(--text-primary)]">
+                  {nextEvent.nama_event || nextEvent.nama || 'Live Stage'}
+                </span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--text-secondary)]">
+                  <FaCalendarAlt className="text-xs text-[var(--accent-primary)]" aria-hidden="true" />
+                  {formatEventDate(nextEvent) || 'TBA'}
+                </span>
+              </div>
+              <span className="shrink-0 rounded-full bg-[var(--bg-contrast-band)] px-4 py-2 text-xs font-bold text-[var(--text-on-dark)] dark:bg-[var(--primary)] dark:text-[var(--on-primary)]">
+                Tiket
+              </span>
+            </Link>
+          </motion.div>
+        )}
 
-      {/* =====================================================================
-          3. SCROLL INDICATOR (Pinned di Dasar Hero, Selalu Terlihat,
-             di Atas Bottom Capsule Navbar)
-          ===================================================================== */}
-      <div className="w-full flex flex-col items-center justify-center gap-1 z-10 pointer-events-none select-none pt-2">
-        <FaChevronDown className="text-text-secondary/40 animate-bounce" size={14} />
-        <span className="text-[8px] font-black tracking-[0.3em] text-text-secondary/40 uppercase">
-          Scroll
-        </span>
+        <motion.div {...reveal(0.22)} className="mt-5 grid grid-cols-2 gap-3">
+          <Link
+            to={config?.cta_1_link || '/shop'}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--on-primary)] shadow-[0_8px_20px_rgba(184,103,46,0.26)]"
+          >
+            {config?.cta_1_text || 'Buka Shop'}
+          </Link>
+          <Link
+            to={config?.cta_2_link || '/about'}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--bg-surface-alt)] px-4 text-sm font-bold text-[var(--text-primary)] shadow-[0_6px_16px_rgba(42,22,14,0.08)] dark:bg-[var(--surface)]"
+          >
+            {config?.cta_2_text || 'Profil Grup'}
+          </Link>
+        </motion.div>
       </div>
     </section>
   )

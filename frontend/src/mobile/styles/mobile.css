@@ -5,9 +5,9 @@
 
 @import '../../shared/styles/tokens.css';
 
-/* Safety guard against horizontal overflow */
+/* Safety guard against horizontal overflow (clip preserves position: sticky) */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 

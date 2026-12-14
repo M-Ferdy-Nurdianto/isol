@@ -13,7 +13,7 @@ import {
   FaLock, FaKey, FaShieldAlt, FaEye, FaEyeSlash, FaUserEdit
 } from 'react-icons/fa'
 import { useFanAuth } from '../../context/FanAuthContext'
-import KSHeader from '../../components/KSHeader'
+
 import { kohiToast } from '../../components/ui/KohiToast'
 import { webAlert } from '../../lib/webAlert'
 import { getAssetPath } from '../../lib/pathUtils'
@@ -1360,7 +1360,7 @@ const KSProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-background bg-pattern-cross text-text-primary font-outfit overflow-hidden flex flex-col transition-colors duration-500 pb-20 md:pb-0">
-      <KSHeader />
+      
 
       <main className="flex-grow pt-8 sm:pt-28 pb-8 relative z-10 container mx-auto px-4 max-w-6xl">
         {/* HERO / HEADER CARD */}

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -21,7 +21,6 @@ import {
   FaDownload,
   FaTimes
 } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
 import KSFooter from '../../components/KSFooter'
 import Price from '../../components/ui/Price'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
@@ -249,7 +248,6 @@ const KSMerchCheckoutPage = () => {
 
   return (
     <div className="min-h-screen bg-[#1A1512] text-text-primary bg-pattern-dots overflow-x-hidden relative flex flex-col justify-between">
-      <KSHeader />
 
       <main className="pt-16 sm:pt-36 pb-28 relative z-10 flex-1">
         <div className="container mx-auto max-w-[1200px] px-4 sm:px-6">

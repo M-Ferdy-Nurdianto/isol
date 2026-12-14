@@ -82,7 +82,7 @@ const MerchCartDrawer = () => {
             </div>
 
             {/* Cart Items List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
                 <div className="text-center py-12 space-y-3">
                   <div className="w-16 h-16 rounded-full bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center text-text-secondary mx-auto">
@@ -228,7 +228,7 @@ const MerchCartDrawer = () => {
             </div>
 
             {/* Desktop Cart Items List */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto p-6 space-y-4">
               {cart.length === 0 ? (
                 <div className="text-center py-20 space-y-4">
                   <div className="w-20 h-20 rounded-3xl bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center text-text-secondary mx-auto">

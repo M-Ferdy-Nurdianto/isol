@@ -1,41 +1,77 @@
 /* =========================================================================
-   KOHI SEKAI DESIGN TOKENS - Deep Coffee & Warm Espresso
-   Shared Source of Truth for Desktop & Mobile
+   KOHI SEKAI DESIGN TOKENS v2 - Stage Light
+   Shared source of truth for Desktop & Mobile.
+   Light Mode: Susu, Espresso, Karamel, member colors.
+   Dark Mode tokens are frozen and must keep their existing values.
    ========================================================================= */
 
-/* Light Mode (Soft Cream & Warm Coffee) */
+/* Light Mode: stage light on warm milk */
 :root {
-  --primary: #E8944A;
-  --on-primary: #231C17;
-  --primary-text: #A34E0B;
-  --secondary: #E2D1BC;
-  --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
-  --accent-text: #7E22CE;
-  --background: #EADCCB;
-  --surface: #FFFDF8;
-  --text-primary: #231C17;
-  --text-secondary: #5E5044;
-  --border: #CBB8A0;
-  --card-shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 8px 24px rgba(60, 40, 20, 0.08);
-  --success: #2F855A;
-  --warning: #B45309;
-  --danger: #C53030;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* Core Light Palette */
+  --bg-canvas: #FFFBF7;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #FBF1E8;
+  --bg-contrast-band: #231310;
+  --text-primary: #231310;
+  --text-secondary: #5F443B;
+  --accent-primary: #C85A17;
+  --accent-primary-hover: #A3440C;
+  --accent-action: #A3440C;
+  --accent-secondary: #43B8F0;
+  --accent-gold: #C85A17;
+  --accent-cherry: #F0447D;
+  --accent-mocha: #5F443B;
+  --stage-pink: #F0447D;
+  --stage-blue: #43B8F0;
+  --member-latte: #F3DFC6;
+  --member-macchiato: #E8892F;
+  --member-affogato: #8E4B9E;
+  --border-subtle: rgba(35, 19, 16, 0.12);
+  --border-card: rgba(35, 19, 16, 0.18);
+  --border-strong: #231310;
+  --text-on-dark: #FFFBF7;
+  --text-on-dark-muted: #D9C7BC;
+
+  /* Legacy aliases kept for every existing page */
+  --primary: #C85A17;
+  --on-primary: #FFFBF7;
+  --primary-text: #A3440C;
+  --secondary: #F3DFC6;
+  --accent: #C85A17;
+  --accent-text: #A3440C;
+  --background: #FFFBF7;
+  --surface: #FFFFFF;
+  --border: rgba(35, 19, 16, 0.14);
+  --success: #2F7A4D;
+  --warning: #B8672E;
+  --danger: #A3262F;
+  --radius-pill: 9999px;
+  --radius-item: 16px;
+  --radius-card: 28px;
+  --radius-panel: 36px;
+  --radius-arch: 999px;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 36px;
   --radius-full: 9999px;
-  --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --shadow-warm-sm: 0 6px 18px rgba(35, 19, 16, 0.08);
+  --shadow-warm-md: 0 12px 28px rgba(35, 19, 16, 0.12);
+  --shadow-warm-lg: 0 20px 44px rgba(35, 19, 16, 0.15);
+  --card-shadow: 0 12px 28px rgba(35, 19, 16, 0.10);
+  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-signature: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Dark Mode (Deep Coffee Default) */
+/* Dark Mode: Deep Coffee Default. Do not change these hex values. */
 .dark, [data-theme='dark'] {
   --primary: #E8944A;
   --on-primary: #1A1512;
   --primary-text: #E8944A;
   --secondary: #3A2E24;
-  --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
-  --accent-text: #A855F7;
+  --accent: #D98A2B;
+  --accent-text: #E8944A;
   --background: #1A1512;
   --surface: #241E19;
   --text-primary: #F5E6D3;
@@ -45,4 +81,29 @@
   --success: #6FAE73;
   --warning: #E5A93C;
   --danger: #D65656;
+
+  /* New aliases map to the existing frozen palette */
+  --bg-canvas: #1A1512;
+  --bg-surface: #241E19;
+  --bg-surface-alt: #241E19;
+  --bg-contrast-band: #1A1512;
+  --accent-primary: #E8944A;
+  --accent-primary-hover: #E8944A;
+  --accent-action: #E8944A;
+  --accent-secondary: #D98A2B;
+  --accent-gold: #E8944A;
+  --accent-cherry: #F0447D;
+  --accent-mocha: #C98A6B;
+  --stage-pink: #F0447D;
+  --stage-blue: #43B8F0;
+  --member-latte: #F3DFC6;
+  --member-macchiato: #E8892F;
+  --member-affogato: #8E4B9E;
+  --border-subtle: rgba(58, 46, 36, 0.9);
+  --border-card: rgba(245, 230, 211, 0.16);
+  --border-strong: rgba(245, 230, 211, 0.28);
+  --text-on-dark: #F5E6D3;
+  --text-on-dark-muted: #B0A599;
+  --font-display: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-signature: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif;
 }

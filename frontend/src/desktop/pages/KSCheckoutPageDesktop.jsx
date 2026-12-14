@@ -24,7 +24,6 @@ import {
   FaDownload,
   FaTimes
 } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
 import { useCheckout } from '../../shared/context/CheckoutContext'
 import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
 import { downloadQrisPng } from '../../utils/qris'
@@ -119,7 +118,6 @@ const KSCheckoutPageDesktop = () => {
 
   return (
     <div className="min-h-screen bg-background bg-pattern-dots text-text-primary selection:bg-primary/30">
-      <KSHeader />
 
       <main className="pt-24 sm:pt-28 pb-20">
         <div className="container mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 space-y-6">

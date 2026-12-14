@@ -1,0 +1,244 @@
+/* =========================================================================
+   KOHI SEKAI HOME v2 - stage light utilities
+   Susu canvas, Espresso bands, member color stages.
+   ========================================================================= */
+
+.ks-page {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Fine milk grain. No coffee motifs, no floating ornaments. */
+.ks-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Fixed subtle dot texture + slowly drifting diagonal weave (zero gradient, zero blur) */
+.ks-texture-fixed {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1.2' fill='%23231310' fill-opacity='0.08'/%3E%3C/svg%3E");
+}
+
+.dark .ks-texture-fixed,
+[data-theme='dark'] .ks-texture-fixed {
+  background-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1.2' fill='%23F5E6D3' fill-opacity='0.065'/%3E%3C/svg%3E");
+}
+
+.ks-texture-animated {
+  position: fixed;
+  inset: -64px;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation: ksTextureDrift 18s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 64 L64 0 M-16 16 L16 -16 M48 80 L80 48' stroke='%23C85A17' stroke-width='1' stroke-opacity='0.06' fill='none'/%3E%3Cpath d='M30 32h4M32 30v4' stroke='%23231310' stroke-width='1' stroke-opacity='0.07' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+
+.dark .ks-texture-animated,
+[data-theme='dark'] .ks-texture-animated {
+  background-image: url("data:image/svg+xml,%3Csvg width='64' height='64' viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 64 L64 0 M-16 16 L16 -16 M48 80 L80 48' stroke='%23E8944A' stroke-width='1' stroke-opacity='0.055' fill='none'/%3E%3Cpath d='M30 32h4M32 30v4' stroke='%23F5E6D3' stroke-width='1' stroke-opacity='0.06' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+
+@keyframes ksTextureDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(64px, 64px, 0);
+  }
+}
+
+.dark .ks-grain,
+[data-theme='dark'] .ks-grain {
+  opacity: 0.03;
+  mix-blend-mode: soft-light;
+}
+
+.ks-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 56px);
+}
+
+.ks-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  line-height: 0.86;
+}
+
+.ks-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.ks-body {
+  font-size: clamp(1rem, 0.25vw + 0.95rem, 1.125rem);
+  line-height: 1.65;
+}
+
+.ks-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding-inline: 28px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ks-btn:hover {
+  transform: translateY(-2px);
+}
+
+.ks-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.ks-btn-primary {
+  background-color: var(--accent-action);
+  color: var(--text-on-dark);
+}
+
+.ks-btn-primary:hover {
+  background-color: #8A3A0A;
+}
+
+.ks-btn-ghost {
+  border: 1px solid var(--border-card);
+  color: var(--text-primary);
+  background-color: transparent;
+}
+
+.ks-btn-ghost:hover {
+  border-color: var(--text-primary);
+}
+
+.ks-btn-light {
+  background-color: var(--text-on-dark);
+  color: var(--bg-contrast-band);
+}
+
+.ks-btn-light:hover {
+  background-color: #F3DFC6;
+}
+
+/* Horizontal rails: mouse wheel does not get hijacked by Lenis. */
+.ks-rail {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.ks-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.ks-rail > * {
+  scroll-snap-align: start;
+}
+
+.ks-no-scrollbar {
+  scrollbar-width: none;
+}
+
+.ks-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hero: photo sits under a bottom espresso scrim for readable type. */
+.ks-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(35, 19, 16, 0.62) 0%, rgba(35, 19, 16, 0.02) 32%, rgba(35, 19, 16, 0.08) 55%, rgba(35, 19, 16, 0.92) 100%),
+    linear-gradient(90deg, rgba(35, 19, 16, 0.55) 0%, rgba(35, 19, 16, 0) 62%);
+}
+
+.ks-photo-scrim {
+  background:
+    linear-gradient(180deg, rgba(35, 19, 16, 0.15) 0%, rgba(35, 19, 16, 0) 34%, rgba(35, 19, 16, 0.72) 100%),
+    linear-gradient(90deg, rgba(35, 19, 16, 0.55) 0%, rgba(35, 19, 16, 0) 58%);
+}
+
+.ks-rule {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ks-stage-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--stage-pink);
+  flex-shrink: 0;
+}
+
+.ks-link-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-link-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.ks-link-line:hover::after,
+.ks-link-line:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.ks-flavor-sticky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .ks-grain {
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-btn,
+  .ks-link-line::after {
+    transition: none;
+  }
+
+  .ks-texture-animated {
+    animation: none;
+  }
+
+  .ks-btn:hover {
+    transform: none;
+  }
+}

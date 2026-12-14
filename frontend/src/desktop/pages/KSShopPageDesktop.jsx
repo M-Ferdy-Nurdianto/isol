@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   FaCalendarAlt,
   FaChevronLeft,
@@ -31,8 +31,9 @@ import {
   FaRulerCombined
 } from 'react-icons/fa'
 import { kohiToast } from '../../components/ui/KohiToast'
-import KSHeader from '../../components/KSHeader'
-import KSFooter from '../../components/KSFooter'
+
+import DesktopFooter from '../../components/home-v2/DesktopFooter'
+import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import Price from '../../components/ui/Price'
 import FanOrderHistoryModal from '../../components/auth/FanOrderHistoryModal'
 import SizeChartModal from '../../components/ui/SizeChartModal'
@@ -620,7 +621,7 @@ const KSShopPage = () => {
   if (loading && !cachedShopData) {
     return (
       <div className="min-h-screen bg-background bg-pattern-dots text-text-primary overflow-x-hidden relative">
-        <KSHeader />
+        
         <main className="pt-24 sm:pt-36 pb-28 sm:pb-24 px-4 container mx-auto max-w-7xl relative z-10">
           <div className="text-center max-w-md mx-auto mb-8 animate-pulse flex flex-col items-center gap-3">
             <div className="h-4 w-28 bg-surface rounded-full" />
@@ -639,7 +640,7 @@ const KSShopPage = () => {
 
   return (
     <div className="min-h-screen bg-background bg-pattern-dots text-text-primary overflow-x-hidden relative">
-      <KSHeader />
+      
 
       <main className="pt-24 sm:pt-36 pb-28 sm:pb-24 relative z-10">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
@@ -848,7 +849,7 @@ const KSShopPage = () => {
                               <span className="hidden sm:flex items-center gap-1">
                                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                                 {dayEvents.some(e => e.is_special) && (
-                                  <FaStar className="text-purple-400 text-[9px]" />
+                                  <FaStar className="text-[var(--accent-gold)] text-[9px]" />
                                 )}
                               </span>
                             )}
@@ -859,7 +860,7 @@ const KSShopPage = () => {
                             <div className="sm:hidden flex items-center justify-center gap-1 pb-0.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                               {dayEvents.some(e => e.is_special) && (
-                                <FaStar className="text-purple-400 text-[7px]" />
+                                <FaStar className="text-[var(--accent-gold)] text-[7px]" />
                               )}
                               {dayEvents.length > 1 && (
                                 <span className="text-[8px] font-black text-primary font-mono leading-none">
@@ -876,7 +877,7 @@ const KSShopPage = () => {
                                 <div
                                   key={ev.id}
                                   className={`px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold truncate leading-tight transition-colors ${ev.is_special
-                                      ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                                      ? 'bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] border border-[var(--accent-gold)]/30'
                                       : 'bg-primary/15 text-primary'
                                     }`}
                                 >
@@ -904,7 +905,7 @@ const KSShopPage = () => {
                         <span className="hidden sm:inline">Event Scheduled</span>
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <FaStar className="text-purple-400 text-[11px]" />
+                        <FaStar className="text-[var(--accent-gold)] text-[11px]" />
                         <span>Special Stage</span>
                       </span>
                       <span className="flex items-center gap-1.5">
@@ -962,8 +963,8 @@ const KSShopPage = () => {
                             <span className="hidden sm:inline">SELECTED EVENT · TICKETS OPEN</span>
                           </span>
                           {currentEvent.is_special && (
-                            <span className="px-3.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-                              <FaStar size={10} className="text-purple-400" /> SPECIAL STAGE
+                            <span className="px-3.5 py-1 rounded-full bg-[var(--accent-gold)]/15 border border-[var(--accent-gold)]/30 text-[var(--accent-gold)] text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                              <FaStar size={10} className="text-[var(--accent-gold)]" /> SPECIAL STAGE
                             </span>
                           )}
                         </div>
@@ -1555,7 +1556,7 @@ const KSShopPage = () => {
         )}
       </AnimatePresence>
 
-      <KSFooter />
+      <FooterWithConfig />
 
       {/* ============================================================
           MERCH DETAIL MODAL — Separate Mobile & Desktop per AGENTS.md
@@ -1563,7 +1564,7 @@ const KSShopPage = () => {
       ============================================================ */}
       <AnimatePresence>
         {selectedMerch && (
-          <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center">
+          <div data-lenis-prevent className="fixed inset-0 z-[70] flex items-end md:items-center justify-center">
             {/* Solid Dark Backdrop (Anti-Blur per AGENTS.md) */}
             <motion.div
               initial={{ opacity: 0 }}

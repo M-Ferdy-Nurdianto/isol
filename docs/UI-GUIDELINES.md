@@ -88,3 +88,45 @@ Gunakan `showToast` untuk notifikasi melayang tanpa memblokir layar:
 - `showToast.delete('Data berhasil dihapus')`
 - `showToast.cart('Barang ditambahkan')`
 - **Aturan Visual**: Surface `#241E19`, border `#3A2E24`, teks `#F5E6D3`. Dilarang menggunakan background navy/biru (`#111726`) atau emoji.
+
+---
+
+## 6. Arah Visual Public Site: Panggung Idol (v2)
+
+Dokumen ini tetap menjadi aturan global. Bagian ini menambahkan arah khusus untuk halaman publik (Home, About, Shop, Music) tanpa mengubah aturan modal admin.
+
+### A. Prinsip
+1. **Idol, bukan kedai kopi**: panggung, wajah member, dan lagu jadi pusat. Kopi hanya hadir lewat warna, nama rasa, dan satu efek cairan.
+2. **Simple tapi megah**: komposisi lega, tipografi besar, foto full-bleed. Hindari card bertumpuk, bento, dan label kecil di atas setiap judul.
+3. **Light Mode adalah kanvas Susu**: `#FFFBF7`, Espresso `#231310`, Karamel `#C85A17`. Dark Mode memakai token lama tanpa perubahan.
+4. **Satu aksen utama**: Karamel `#C85A17`. Pink panggung `#F0447D` dan biru panggung `#43B8F0` hanya untuk highlight live dan aksen sekunder.
+5. **Warna member**: Latte `#F3DFC6`, Macchiato `#E8892F`, Affogato `#8E4B9E`. Satu layar hanya memakai satu warna member sebagai warna dominan.
+6. **Motif identitas**: huruf besar, nomor section, warna panggung, dan grain halus. Tidak ada biji kopi, cincin cangkir, uap, gelombang, arch, atau tekstur kraft.
+
+### B. Tipografi
+- Display: M PLUS Rounded 1c 800/900 untuk hero dan judul.
+- Body dan UI: Plus Jakarta Sans.
+- Hero `clamp(3.5rem, 13vw, 12rem)`, judul `clamp(2.25rem, 5vw, 4.5rem)`, body minimal 16px.
+- Fraunces tidak dipakai lagi di halaman publik.
+
+### C. Navbar
+- Bentuk floating rounded pill dipertahankan, termasuk struktur dan posisinya.
+- Logo hanya `KOHI SEKAI`, tanpa teks Jepang di samping kanan.
+- Dark Mode: pertahankan seluruh nilai palette lama.
+
+### D. Motion
+- Lenis untuk halaman publik non-admin, digerakkan frame loop `motion`.
+- `motion/react` untuk intro hero, parallax foto, pergantian member, geser cover, transisi halaman, dan feedback add to cart.
+- `data-lenis-prevent` wajib pada modal, drawer, dan list scroll.
+- Three.js hanya untuk transisi cairan di section Tiga Rasa, dengan fallback crossfade.
+
+### E. Kontras
+- Teks normal minimal 4.5:1, teks besar minimal 3:1.
+- Teks di atas foto wajib memakai scrim yang cukup, bukan mengandalkan area terang foto.
+- Tombol aksi memakai `--accent-action` `#A3440C` dengan teks Susu agar lolos AA.
+- Pink panggung tidak dipakai sebagai teks kecil di atas Susu.
+
+### F. Responsif
+- Mobile didesain sendiri, bukan desktop yang dikecilkan. Tiga Rasa menjadi swipe.
+- Uji 360, 390, 768, 1280, 1440px. Tidak boleh ada scroll horizontal.
+- Target sentuh minimal 44px.

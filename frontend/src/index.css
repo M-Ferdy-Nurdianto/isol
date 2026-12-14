@@ -1,65 +1,32 @@
 @import './shared/styles/tokens.css';
 @import './mobile/styles/mobile.css';
+@import './shared/styles/home-v2.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* =========================================================================
-   KOHI SEKAI DESIGN TOKENS - Deep Coffee & Warm Espresso
-   Source of truth: docs/COLOR-PALETTE.md & docs/PROJECT-STRUCTURE.md
-   ========================================================================= */
-
-/* Light Mode (Soft Cream & Warm Coffee) */
-:root {
-  --primary: #F0A868;
-  --secondary: #F5E6D3;
-  --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
-  --background: #FFF9F2;
-  --surface: #FAF2E8;
-  --text-primary: #2B2420;
-  --text-secondary: #736253;
-  --border: #EADCCB;
-  --success: #7BC47F;
-  --danger: #E85D5D;
-}
-
-/* Dark Mode (Deep Coffee) */
-html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--surface\)\] {
-  box-shadow: var(--card-shadow);
-}
-
-html.light :not(.admin-layout):not(.admin-layout *) .text-\[var\(--primary\)\] {
-  color: var(--primary-text) !important;
-}
-
-html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--primary\)\] {
-  color: var(--on-primary) !important;
-}
-
-.dark {
-  --primary: #E8944A;
-  --secondary: #3A2E24;
-  --accent: #A855F7; /* Purple for Special Event / Stage / Cheki */
-  --background: #1A1512;
-  --surface: #241E19;
-  --text-primary: #F5E6D3;
-  --text-secondary: #B0A599;
-  --border: #3A2E24;
-  --success: #6FAE73;
-  --danger: #D65656;
-}
+/* Tokens live in shared/styles/tokens.css. Do not duplicate :root here. */
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: auto; }
 
   body {
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16px;
     background-color: var(--background);
     background-image: none;
     color: var(--text-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-signature {
+    font-family: var(--font-signature);
   }
 
   html.dark body, body.dark-theme {
@@ -157,6 +124,128 @@ html.light :not(.admin-layout):not(.admin-layout *) .bg-\[var\(--primary\)\] {
 
   .dark .custom-scrollbar::-webkit-scrollbar-thumb {
     @apply bg-slate-700 hover:bg-slate-600;
+  }
+}
+
+/* =========================================================================
+   PUBLIC SITE: Specialty Coffee Zine utilities
+   These classes add the zine identity. Dark Mode colors are not changed.
+   ========================================================================= */
+
+.ks-canvas { background-color: var(--bg-canvas); }
+
+.ks-kraft {
+  background-color: var(--bg-surface-alt);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.dark .ks-kraft {
+  background-color: var(--surface);
+  background-image: none;
+}
+
+.ks-espresso-band {
+  background-color: var(--bg-contrast-band);
+  color: var(--text-on-dark);
+}
+
+.ks-footer-band {
+  background-color: #18110D;
+  color: #F5EFE6;
+}
+
+@keyframes ksDrift {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 48px 48px, -48px 48px; }
+}
+
+.ks-animated-pattern {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(28, 19, 14, 0.06) 1px, transparent 0),
+    linear-gradient(to right, rgba(28, 19, 14, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 19, 14, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+  animation: ksDrift 36s linear infinite;
+}
+
+.dark .ks-animated-pattern {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(245, 230, 211, 0.055) 1px, transparent 0),
+    linear-gradient(to right, rgba(245, 230, 211, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 230, 211, 0.02) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 48px 48px;
+}
+
+.ks-fill-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ks-fill-sweep::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--ks-sweep, var(--accent-primary));
+  transform: translateY(101%);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ks-fill-sweep:hover::before,
+.ks-fill-sweep:focus-visible::before {
+  transform: translateY(0);
+}
+
+@keyframes ksSpin {
+  to { transform: rotate(360deg); }
+}
+
+.ks-seal-spin {
+  animation: ksSpin 28s linear infinite;
+}
+
+@keyframes ksMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ks-marquee {
+  display: flex;
+  width: max-content;
+  animation: ksMarquee 28s linear infinite;
+}
+
+.ks-marquee-wrap:hover .ks-marquee {
+  animation-play-state: paused;
+}
+
+/* Lenis smooth scroll */
+html.lenis,
+html.lenis body { height: auto; }
+
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Global focus and pointer affordances */
+:where(button, a[href], summary, select, label[for], [role='button']):not(:disabled) {
+  cursor: pointer;
+}
+
+:where(button, a[href], summary, select, input, textarea, [role='button']):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-animated-pattern {
+    animation: none !important;
+  }
+
+  .ks-fill-sweep::before {
+    transition: none;
   }
 }
 
@@ -323,14 +412,14 @@ body.dark-theme,
 
 /* Input variables — light mode */
 :root {
-  --input-bg:          #FFF2E8;
-  --input-bg-focus:    #FFFAF5;
-  --input-border:      #EADCCB;
-  --input-focus:       #F0A868;
-  --input-text:        #2B2420;
-  --input-placeholder: rgba(115, 98, 83, 0.55);
-  --input-disabled-bg: #FAF2E8;
-  --input-disabled-opacity: 0.5;
+  --input-bg:          #FFFDF9;
+  --input-bg-focus:    #FFFDF9;
+  --input-border:      rgba(28, 19, 14, 0.22);
+  --input-focus:       #C85A17;
+  --input-text:        #1C130E;
+  --input-placeholder: rgba(92, 71, 56, 0.7);
+  --input-disabled-bg: #E8DDD0;
+  --input-disabled-opacity: 0.6;
 }
 
 /* ── Base reset for ALL inputs/textareas/selects ───────────────────────── */
@@ -473,14 +562,14 @@ input[type="file"]::file-selector-button:hover { opacity: 0.85; }
 /* Specific card rules for clean light mode fallback */
 html.light :not(.admin-layout):not(.admin-layout *).bg-white,
 body.light-theme :not(.admin-layout):not(.admin-layout *).bg-white {
-  background-color: #ffffff;
-  color: #0f172a;
+  background-color: #FFFDF9;
+  color: #1C130E;
 }
 
 html.light :not(.admin-layout):not(.admin-layout *).bg-gray-50,
 body.light-theme :not(.admin-layout):not(.admin-layout *).bg-gray-50 {
-  background-color: #f8fafc;
-  color: #334155;
+  background-color: #F5EFE6;
+  color: #5C4738;
 }
 
 html.dark .border-gray-50,

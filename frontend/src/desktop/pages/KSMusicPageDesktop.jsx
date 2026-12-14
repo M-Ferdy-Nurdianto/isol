@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { FaMusic, FaSpotify, FaYoutube, FaPlay, FaExternalLinkAlt, FaTimes } from 'react-icons/fa'
-import KSHeader from '../../components/KSHeader'
-import KSFooter from '../../components/KSFooter'
+
+import DesktopFooter from '../../components/home-v2/DesktopFooter'
+import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import api from '../../lib/api'
 
 const extractYouTubeID = (url) => {
@@ -28,20 +29,20 @@ const PlayerModal = ({ track, onClose }) => {
   const embedUrl = `https://www.youtube.com/embed/${extractYouTubeID(track.link)}?autoplay=1`
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div data-lenis-prevent className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/90" onClick={onClose}></div>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl border border-white/10 overflow-hidden shadow-2xl"
+        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl border border-[var(--border)] overflow-hidden shadow-2xl"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[var(--surface)]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
           <div className="flex items-center gap-3">
             <FaYoutube className="text-red-500 text-xl" />
-            <h3 className="font-bold text-white line-clamp-1">{track.title}</h3>
+            <h3 className="font-bold text-[var(--text-primary)] line-clamp-1">{track.title}</h3>
           </div>
-          <button onClick={onClose} className="p-2 text-zinc-400 hover:text-white hover:bg-white/10 rounded-lg transition-all">
+          <button onClick={onClose} className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 rounded-lg transition-all">
             <FaTimes />
           </button>
         </div>
@@ -91,7 +92,7 @@ const KSMusicPage = () => {
 
   return (
     <div className="min-h-screen bg-background text-text-primary overflow-x-hidden">
-      <KSHeader />
+      
 
       <main className="pt-20 sm:pt-28">
         {/* Hero */}
@@ -283,7 +284,7 @@ const KSMusicPage = () => {
         </section>
       </main>
 
-      <KSFooter />
+      <FooterWithConfig />
 
       <AnimatePresence>
         {selectedTrack && (

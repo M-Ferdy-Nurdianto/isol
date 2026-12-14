@@ -29,6 +29,28 @@ export default {
         'ks-text-secondary': 'var(--text-secondary)',
         'ks-border': 'var(--border)',
 
+        // Specialty Coffee Zine aliases
+        'bg-canvas': 'var(--bg-canvas)',
+        'bg-surface': 'var(--bg-surface)',
+        'bg-surface-alt': 'var(--bg-surface-alt)',
+        'bg-contrast-band': 'var(--bg-contrast-band)',
+        'accent-primary': 'var(--accent-primary)',
+        'accent-primary-hover': 'var(--accent-primary-hover)',
+        'accent-secondary': 'var(--accent-secondary)',
+        'accent-gold': 'var(--accent-gold)',
+        'accent-cherry': 'var(--accent-cherry)',
+        'accent-mocha': 'var(--accent-mocha)',
+        'border-subtle': 'var(--border-subtle)',
+        'border-card': 'var(--border-card)',
+        'border-strong': 'var(--border-strong)',
+        'text-on-dark': 'var(--text-on-dark)',
+        'text-on-dark-muted': 'var(--text-on-dark-muted)',
+        'stage-pink': 'var(--stage-pink)',
+        'stage-blue': 'var(--stage-blue)',
+        'member-latte': 'var(--member-latte)',
+        'member-macchiato': 'var(--member-macchiato)',
+        'member-affogato': 'var(--member-affogato)',
+
         // Backward compatibility mappings transitioning to new palette
         'custom-green': 'var(--primary)',
         'custom-green-light': 'var(--accent)',
@@ -46,9 +68,11 @@ export default {
         'aca-blue': 'var(--accent)',
       },
       fontFamily: {
-        'sans': ['Poppins', 'sans-serif'],
-        'poppins': ['Poppins', 'sans-serif'],
-        'marker': ['Permanent Marker', 'cursive'],
+        'sans': ['Plus Jakarta Sans', 'sans-serif'],
+        'poppins': ['Plus Jakarta Sans', 'sans-serif'],
+        'marker': ['M PLUS Rounded 1c', 'sans-serif'],
+        'signature': ['M PLUS Rounded 1c', 'sans-serif'],
+        'display': ['M PLUS Rounded 1c', 'Plus Jakarta Sans', 'sans-serif'],
       },
       backgroundImage: {
         'gradient-primary': 'linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%)',

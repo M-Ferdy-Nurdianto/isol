@@ -35,7 +35,9 @@ Penggunaan warna lain di luar palet kopi di atas **DIKURANGI SECARA KETAT** dan 
 > - **Pink / Magenta**: DILARANG KERAS di seluruh web (jangan gunakan untuk Special, gunakan Ungu).
 > - **Biru / Sky / Cyan**: Dilarang untuk badge PO, Order Sendiri, Kurir, Bukti Bayar, atau teks kontak.
 > - **Teal / Mint**: Dilarang untuk tab Merchandise atau badge pakaian.
-> 
+>
+> **Pengecualian DESIGN.md v2 (halaman publik)**: pink panggung `#F0447D` dan biru panggung `#43B8F0` boleh dipakai sebagai highlight live dan aksen panggung di halaman publik, bukan untuk badge status transaksi. Untuk Light Mode halaman publik, DESIGN.md v2 menang atas aturan ini.
+>
 > Semua badge dan label non-status (seperti *OTS Venue*, *Pre-Order*, *Admin Input*, *Order Sendiri*, *Merchandise*, *Apparel*, *Aksesoris*) **WAJIB** menggunakan warna netral:
 > `bg-[var(--surface)]` / `bg-[var(--background)]`, border `var(--border)`, dan teks netral `var(--text-secondary)`.
 
@@ -54,3 +56,35 @@ Penggunaan warna lain di luar palet kopi di atas **DIKURANGI SECARA KETAT** dan 
    - Gunakan garis netral `bg-border` atau biarkan card memiliki border solid menyeluruh yang seragam.
 4. **Tab Konsisten (Satu Warna Brand)**:
    - Tombol tab aktif (misal All, OTS, PO, Merch) semuanya menggunakan warna brand yang sama (`bg-[var(--primary)] text-white`), tidak boleh setiap tab memiliki warna berbeda.
+
+---
+
+## 4. Light Mode: Stage Light (v2)
+
+Palet Light Mode public site mengikuti DESIGN.md v2. Dark Mode tetap memakai nilai Deep Coffee lama dan **tidak boleh diubah**.
+
+| Token | Hex / Nilai | Kegunaan |
+|---|---|---|
+| `--bg-canvas` | `#FFFBF7` | Susu, background utama |
+| `--bg-surface` | `#FFFFFF` | Kartu dan input |
+| `--bg-surface-alt` | `#FBF1E8` | Panel netral hangat |
+| `--bg-contrast-band` | `#231310` | Espresso, section jadwal dan footer |
+| `--text-primary` | `#231310` | Teks utama di atas Susu |
+| `--text-secondary` | `#5F443B` | Teks sekunder, rasio 8.58:1 di atas Susu |
+| `--accent-primary` | `#C85A17` | Karamel, aksen dan penanda live |
+| `--accent-action` | `#A3440C` | Karamel pekat untuk tombol, rasio 6.02:1 dengan Susu |
+| `--accent-secondary` | `#43B8F0` | Biru panggung, highlight sekunder |
+| `--stage-pink` | `#F0447D` | Pink panggung, highlight live |
+| `--member-latte` | `#F3DFC6` | Dea |
+| `--member-macchiato` | `#E8892F` | Faatin |
+| `--member-affogato` | `#8E4B9E` | Vinci |
+| `--border-subtle` | `rgba(35, 19, 16, 0.12)` | Divider tenang |
+
+Aturan turunan:
+
+1. `--background` menjadi `#FFFBF7`, `--surface` menjadi `#FFFFFF`, `--primary` menjadi `#C85A17`.
+2. Tombol aksi memakai `--accent-action` `#A3440C` dengan teks Susu agar lolos WCAG AA. Karamel `#C85A17` dipakai untuk aksen, garis, dan penanda live, bukan teks kecil di atas Susu.
+3. Warna member adalah lapisan desain, bukan warna resmi. Satu layar hanya memakai satu warna member sebagai warna dominan.
+4. Pink panggung `#F0447D` hanya untuk highlight live dan aksen panggung. Biru panggung `#43B8F0` hanya untuk highlight sekunder.
+5. Band Espresso `#231310` dipakai untuk section jadwal dan footer agar ritme halaman punya kontras besar.
+6. Tekstur hanya grain halus di atas Susu. Biji kopi, cincin cangkir, uap, gelombang, arch, dan tekstur kraft tidak dipakai lagi.

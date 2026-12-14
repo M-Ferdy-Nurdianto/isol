@@ -1,0 +1,343 @@
+{
+  "desktop1440": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": true,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 1,
+    "threeCanvas": true,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 900
+      },
+      {
+        "id": "jadwal",
+        "top": 900,
+        "height": 809
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1709,
+        "height": 2700
+      },
+      {
+        "id": "musik",
+        "top": 4409,
+        "height": 1548
+      },
+      {
+        "id": "kabar",
+        "top": 5956,
+        "height": 1016
+      },
+      {
+        "id": "shop",
+        "top": 6972,
+        "height": 832
+      },
+      {
+        "id": "barista",
+        "top": 7804,
+        "height": 494
+      },
+      {
+        "id": "kanal",
+        "top": 8297,
+        "height": 510
+      }
+    ],
+    "navPill": true,
+    "console": []
+  },
+  "desktopFlavors": {
+    "canvasCount": 1,
+    "threeCanvas": true,
+    "flavorAsideBg": "rgb(142, 75, 158)"
+  },
+  "desktop1280": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": true,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 1,
+    "threeCanvas": true,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 800
+      },
+      {
+        "id": "jadwal",
+        "top": 800,
+        "height": 785
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1585,
+        "height": 2400
+      },
+      {
+        "id": "musik",
+        "top": 3985,
+        "height": 1540
+      },
+      {
+        "id": "kabar",
+        "top": 5525,
+        "height": 1008
+      },
+      {
+        "id": "shop",
+        "top": 6533,
+        "height": 824
+      },
+      {
+        "id": "barista",
+        "top": 7357,
+        "height": 486
+      },
+      {
+        "id": "kanal",
+        "top": 7843,
+        "height": 510
+      }
+    ],
+    "navPill": true,
+    "console": []
+  },
+  "width768": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": false,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 0,
+    "threeCanvas": false,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 1024
+      },
+      {
+        "id": "jadwal",
+        "top": 1024,
+        "height": 628
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1652,
+        "height": 917
+      },
+      {
+        "id": "musik",
+        "top": 2569,
+        "height": 1760
+      },
+      {
+        "id": "kabar",
+        "top": 4329,
+        "height": 588
+      },
+      {
+        "id": "shop",
+        "top": 4917,
+        "height": 1525
+      },
+      {
+        "id": "barista",
+        "top": 6442,
+        "height": 488
+      },
+      {
+        "id": "kanal",
+        "top": 6930,
+        "height": 535
+      }
+    ],
+    "navPill": true,
+    "console": []
+  },
+  "mobile390": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": false,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 0,
+    "threeCanvas": false,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 844
+      },
+      {
+        "id": "jadwal",
+        "top": 844,
+        "height": 601
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1445,
+        "height": 806
+      },
+      {
+        "id": "musik",
+        "top": 2251,
+        "height": 1189
+      },
+      {
+        "id": "kabar",
+        "top": 3440,
+        "height": 803
+      },
+      {
+        "id": "shop",
+        "top": 4243,
+        "height": 1131
+      },
+      {
+        "id": "barista",
+        "top": 5374,
+        "height": 511
+      },
+      {
+        "id": "kanal",
+        "top": 5886,
+        "height": 558
+      }
+    ],
+    "navPill": true,
+    "console": []
+  },
+  "mobile360": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": false,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 0,
+    "threeCanvas": false,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 780
+      },
+      {
+        "id": "jadwal",
+        "top": 780,
+        "height": 592
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1372,
+        "height": 771
+      },
+      {
+        "id": "musik",
+        "top": 2143,
+        "height": 1142
+      },
+      {
+        "id": "kabar",
+        "top": 3286,
+        "height": 803
+      },
+      {
+        "id": "shop",
+        "top": 4088,
+        "height": 1094
+      },
+      {
+        "id": "barista",
+        "top": 5182,
+        "height": 511
+      },
+      {
+        "id": "kanal",
+        "top": 5693,
+        "height": 558
+      }
+    ],
+    "navPill": true,
+    "console": []
+  },
+  "dark1440": {
+    "title": "Kohi Sekai - Official",
+    "h1": "Kohi Sekai",
+    "fonts": {
+      "display": true,
+      "body": true
+    },
+    "overflowX": 0,
+    "lenis": false,
+    "canvasCount": 1,
+    "threeCanvas": true,
+    "sections": [
+      {
+        "id": "Panggung Kohi Sekai",
+        "top": 0,
+        "height": 900
+      },
+      {
+        "id": "jadwal",
+        "top": 900,
+        "height": 809
+      },
+      {
+        "id": "tiga-rasa",
+        "top": 1709,
+        "height": 2700
+      },
+      {
+        "id": "musik",
+        "top": 4409,
+        "height": 1548
+      },
+      {
+        "id": "kabar",
+        "top": 5956,
+        "height": 1016
+      },
+      {
+        "id": "shop",
+        "top": 6972,
+        "height": 832
+      },
+      {
+        "id": "barista",
+        "top": 7804,
+        "height": 494
+      },
+      {
+        "id": "kanal",
+        "top": 8297,
+        "height": 510
+      }
+    ],
+    "navPill": true,
+    "console": []
+  }
+}

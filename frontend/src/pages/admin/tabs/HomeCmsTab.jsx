@@ -8,6 +8,29 @@ import DragDropZone from '../components/DragDropZone'
 
 import { adminTabCache } from '../adminTabCache'
 
+const DEFAULT_SECTION_LABELS = {
+  group_label: 'Grup',
+  group_title: 'Manifesto',
+  group_cta: 'Kenali member',
+  members_label: 'Member',
+  members_cta: 'Semua member',
+  news_label: 'Berita',
+  news_desc: '',
+  leaderboard_label: 'Fanclub',
+  leaderboard_title: 'Papan Peringkat',
+  leaderboard_desc: '',
+  upcoming_label: 'Jadwal',
+  upcoming_title: 'Panggung Berikutnya',
+  upcoming_desc: '',
+  upcoming_cta: 'Semua jadwal',
+  social_label: 'Koneksi',
+  social_title: 'Kanal Resmi',
+  social_desc: '',
+  faq_label: 'FAQ',
+  faq_title: 'Pertanyaan Umum',
+  faq_desc: '',
+}
+
 const HomeCmsTab = () => {
   const [subTab, setSubTab] = useState('hero')
   const [loading, setLoading] = useState(!adminTabCache.homeConfig)
@@ -35,6 +58,7 @@ const HomeCmsTab = () => {
     corner_right_2: ''
   })
   const [membersSection, setMembersSection] = useState({ title: '', description: '' })
+  const [sectionLabels, setSectionLabels] = useState(DEFAULT_SECTION_LABELS)
   const [newsTitle, setNewsTitle] = useState('News')
   const [newsItems, setNewsItems] = useState([])
   const [eventsSection, setEventsSection] = useState({ empty_text: '' })
@@ -47,10 +71,12 @@ const HomeCmsTab = () => {
     { platform: 'Spotify', url: '' }
   ])
   const [faqItems, setFaqItems] = useState([{ q: '', a: '' }])
-  const [faqCp, setFaqCp] = useState({ name: '', phone: '' })
+  const [faqCp, setFaqCp] = useState({ name: '', phone: '', note: '' })
   const [footerSection, setFooterSection] = useState({
     brand_description: '',
     copyright_text: '',
+    tagline: '',
+    location: '',
     tagline_jp: 'コーヒーの世界',
     brand_subtitle_jp: 'コーヒーの世界へようこそ',
     creator_text: '@ikifer',
@@ -101,6 +127,7 @@ const HomeCmsTab = () => {
         corner_right_2: rawHero.corner_right_2 || 'アフォガート'
       })
       setMembersSection(parseJson(configData.members_section) || { title: '', description: '' })
+      setSectionLabels({ ...DEFAULT_SECTION_LABELS, ...(parseJson(configData.section_labels) || {}) })
       setNewsTitle(configData.news_title || 'News')
       const parsedNews = parseJson(configData.news_items)
       setNewsItems(Array.isArray(parsedNews) ? parsedNews : [])
@@ -135,6 +162,8 @@ const HomeCmsTab = () => {
       setFooterSection({
         brand_description: rawFooter.brand_description || '',
         copyright_text: rawFooter.copyright_text || '',
+        tagline: rawFooter.tagline || '',
+        location: rawFooter.location || '',
         tagline_jp: rawFooter.tagline_jp || 'コーヒーの世界',
         brand_subtitle_jp: rawFooter.brand_subtitle_jp || 'コーヒーの世界へようこそ',
         creator_text: rawFooter.creator_text || '@ikifer',
@@ -573,6 +602,50 @@ const HomeCmsTab = () => {
               </div>
             </div>
           </div>
+
+          <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Judul Section Home</h2>
+              <button onClick={() => handleSave('section_labels', sectionLabels)} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
+                <FaSave /> Simpan
+              </button>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">Semua judul, subjudul, dan teks CTA section homepage diambil dari sini. Kosongkan subjudul untuk menyembunyikannya.</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[
+                ['group_label', 'Label Section Grup'],
+                ['group_title', 'Judul Section Grup'],
+                ['group_cta', 'CTA Section Grup'],
+                ['members_label', 'Label Section Member'],
+                ['members_cta', 'CTA Section Member'],
+                ['news_label', 'Label Section Berita'],
+                ['news_desc', 'Deskripsi Section Berita'],
+                ['leaderboard_label', 'Label Papan Peringkat'],
+                ['leaderboard_title', 'Judul Papan Peringkat'],
+                ['leaderboard_desc', 'Deskripsi Papan Peringkat'],
+                ['upcoming_label', 'Label Jadwal'],
+                ['upcoming_title', 'Judul Jadwal'],
+                ['upcoming_desc', 'Deskripsi Jadwal'],
+                ['upcoming_cta', 'CTA Jadwal'],
+                ['social_label', 'Label Koneksi'],
+                ['social_title', 'Judul Koneksi'],
+                ['social_desc', 'Deskripsi Koneksi'],
+                ['faq_label', 'Label FAQ'],
+                ['faq_title', 'Judul FAQ'],
+                ['faq_desc', 'Deskripsi FAQ'],
+              ].map(([key, label]) => (
+                <div key={key}>
+                  <label className="block text-xs text-[var(--text-secondary)] mb-1">{label}</label>
+                  <input
+                    type="text"
+                    value={sectionLabels[key] || ''}
+                    onChange={e => setSectionLabels({ ...sectionLabels, [key]: e.target.value })}
+                    className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -806,13 +879,17 @@ const HomeCmsTab = () => {
             <h3 className="font-bold text-lg">Contact Person (WhatsApp)</h3>
             <p className="text-xs text-[var(--text-secondary)]">Atur Contact Person (CP) yang ditampilkan di bawah tombol "Tanya via IG".</p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <div className="w-full sm:w-1/2">
+              <div className="w-full sm:w-1/3">
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Nama CP (opsional)</label>
-                <input type="text" value={faqCp.name || ''} onChange={e => setFaqCp({...faqCp, name: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Kiki" />
+                <input type="text" value={faqCp.name || ''} onChange={e => setFaqCp({...faqCp, name: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Admin Kohi Sekai" />
               </div>
-              <div className="w-full sm:w-1/2">
+              <div className="w-full sm:w-1/3">
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Nomor WhatsApp CP (opsional)</label>
                 <input type="text" value={faqCp.phone || ''} onChange={e => setFaqCp({...faqCp, phone: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: 6281234567890" />
+              </div>
+              <div className="w-full sm:w-1/3">
+                <label className="block text-xs text-[var(--text-secondary)] mb-1">Catatan CP (opsional)</label>
+                <input type="text" value={faqCp.note || ''} onChange={e => setFaqCp({...faqCp, note: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Info singkat kontak" />
               </div>
             </div>
           </div>
@@ -859,6 +936,14 @@ const HomeCmsTab = () => {
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Copyright Text</label>
             <input type="text" value={footerSection.copyright_text} onChange={e => setFooterSection({...footerSection, copyright_text: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" />
+          </div>
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Tagline Footer</label>
+            <input type="text" value={footerSection.tagline || ''} onChange={e => setFooterSection({...footerSection, tagline: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Unit idol resmi" />
+          </div>
+          <div>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Lokasi / Keterangan Singkat</label>
+            <input type="text" value={footerSection.location || ''} onChange={e => setFooterSection({...footerSection, location: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Kota atau keterangan resmi" />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Tagline Kanji Bawah (コーヒーの世界)</label>
