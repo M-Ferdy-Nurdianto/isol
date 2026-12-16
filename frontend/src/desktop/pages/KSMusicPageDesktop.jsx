@@ -333,18 +333,6 @@ const KSMusicPageDesktop = () => {
               <h2 className="ks-zine-title">
                 {String(musicSettings.youtube_title || '').trim() || 'Watch On YouTube'}
               </h2>
-
-              {youtubeChannelUrl ? (
-                <a
-                  href={youtubeChannelUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ks-mono-label inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-[var(--accent-text)] transition-opacity hover:opacity-80"
-                >
-                  <span>YOUTUBE CHANNEL</span>
-                  <FaExternalLinkAlt size={11} aria-hidden="true" />
-                </a>
-              ) : null}
             </div>
 
             {loading ? (
