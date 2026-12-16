@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
-import { youtubeEmbed, youtubeThumb } from '../../components/home-v2/homeUtils'
+import { resolveMusicCover, youtubeEmbed, youtubeThumb } from '../../components/home-v2/homeUtils'
 import { findSocialUrl } from '../../components/home-v2/socialUtils'
 import { useTheme } from '../../context/ThemeContext'
 import api from '../../lib/api'
@@ -88,6 +88,7 @@ const KSMusicPageDesktop = () => {
   const [activeVideoIndex, setActiveVideoIndex] = useState(0)
   const [playingInline, setPlayingInline] = useState(false)
   const [archiveVisibleCount, setArchiveVisibleCount] = useState(6)
+  const [selectedSpotifyCover, setSelectedSpotifyCover] = useState(null)
 
   useEffect(() => {
     Promise.allSettled([api.get('/music'), api.get('/members'), api.get('/config')])
@@ -129,6 +130,8 @@ const KSMusicPageDesktop = () => {
   const youtubeTracks = tracks.filter((t) => String(t.platform).toLowerCase() === 'youtube')
   const spotifyTracks = tracks.filter((t) => String(t.platform).toLowerCase() === 'spotify')
   const featuredVideo = youtubeTracks[activeVideoIndex] || youtubeTracks[0] || null
+  const activeVinylCover =
+    selectedSpotifyCover || resolveMusicCover(spotifyTracks[0]) || resolveMusicCover(featuredVideo) || null
   const hasMultipleVideos = youtubeTracks.length > 1
   const playlistVideos = youtubeTracks.slice(0, 5)
   const archiveVideos = youtubeTracks.slice(5)
@@ -214,7 +217,7 @@ const KSMusicPageDesktop = () => {
           className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] py-14 lg:py-20"
           aria-label="Tracklist Spotify"
         >
-          <CoffeePatternBg variant="vinyl-ripples" />
+          <CoffeePatternBg variant="vinyl-ripples" coverUrl={activeVinylCover} />
 
           <div className="ks-shell relative z-10">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
@@ -224,7 +227,7 @@ const KSMusicPageDesktop = () => {
               {loading ? (
                 <div className="h-3.5 w-28 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
               ) : (
-                <span className="ks-mono-label text-[var(--text-muted)]">
+                <span className="ks-mono-label rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[var(--text-muted)]">
                   {spotifyTracks.length} TRACKS
                 </span>
               )}
@@ -253,6 +256,7 @@ const KSMusicPageDesktop = () => {
                 {spotifyTracks.map((track, idx) => (
                   <article
                     key={track.id || track.link || idx}
+                    onClick={() => setSelectedSpotifyCover(resolveMusicCover(track))}
                     className="flex flex-col justify-between gap-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5 sm:p-4"
                   >
                     <div className="flex items-center justify-between gap-3 px-0.5">
@@ -322,7 +326,7 @@ const KSMusicPageDesktop = () => {
           className="relative overflow-hidden py-14 lg:py-20"
           aria-label="Watch On YouTube"
         >
-          <CoffeePatternBg variant="waveform-lines" />
+          <CoffeePatternBg variant="vinyl-ripples" coverUrl={resolveMusicCover(featuredVideo)} />
 
           <div className="ks-shell relative z-10">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
@@ -335,7 +339,7 @@ const KSMusicPageDesktop = () => {
                   href={youtubeChannelUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ks-mono-label inline-flex min-h-[44px] items-center gap-2 text-[var(--accent-text)] transition-opacity hover:opacity-80"
+                  className="ks-mono-label inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-[var(--accent-text)] transition-opacity hover:opacity-80"
                 >
                   <span>YOUTUBE CHANNEL</span>
                   <FaExternalLinkAlt size={11} aria-hidden="true" />

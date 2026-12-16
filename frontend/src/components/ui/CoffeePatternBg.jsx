@@ -1,6 +1,77 @@
+import { useEffect, useState } from 'react'
+
 const EQ_BARS = [0.45, 0.85, 0.6, 1.0, 0.5, 0.9, 0.4, 0.78, 0.95, 0.55, 0.82, 0.65]
 
-export default function CoffeePatternBg({ variant = 'roast-grid', watermarkText = 'KOHI SEKAI' }) {
+function VinylDiscBackdrop({ coverUrl }) {
+  const [imgError, setImgError] = useState(false)
+
+  useEffect(() => {
+    setImgError(false)
+  }, [coverUrl])
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="ks-vinyl-ripple absolute -right-24 -top-12 h-[340px] w-[340px] opacity-[0.42] dark:opacity-[0.44] sm:-right-24 sm:-top-14 sm:h-[480px] sm:w-[480px]">
+        <div className="ks-vinyl-spin relative h-full w-full">
+          <svg viewBox="0 0 480 480" fill="none" className="h-full w-full">
+            <circle
+              cx="240"
+              cy="240"
+              r="234"
+              fill="var(--bg-contrast-band)"
+              fillOpacity="0.62"
+              stroke="var(--accent-primary)"
+              strokeWidth="1.8"
+              strokeOpacity="0.7"
+            />
+            <circle cx="240" cy="240" r="222" stroke="var(--text-on-dark)" strokeWidth="0.9" strokeOpacity="0.18" />
+            <circle cx="240" cy="240" r="208" stroke="var(--accent-primary)" strokeWidth="1.2" strokeOpacity="0.28" strokeDasharray="44 18 14 24" />
+            <circle cx="240" cy="240" r="194" stroke="var(--text-on-dark)" strokeWidth="0.9" strokeOpacity="0.18" />
+            <circle cx="240" cy="240" r="180" stroke="var(--text-on-dark)" strokeWidth="0.9" strokeOpacity="0.14" strokeDasharray="60 32" />
+            <circle cx="240" cy="240" r="166" stroke="var(--accent-primary)" strokeWidth="1.1" strokeOpacity="0.24" />
+            <circle cx="240" cy="240" r="152" stroke="var(--text-on-dark)" strokeWidth="0.9" strokeOpacity="0.16" />
+            <circle cx="240" cy="240" r="138" stroke="var(--text-on-dark)" strokeWidth="0.9" strokeOpacity="0.2" strokeDasharray="28 20" />
+            <circle cx="240" cy="240" r="124" stroke="var(--accent-primary)" strokeWidth="1.4" strokeOpacity="0.45" />
+            <circle cx="240" cy="240" r="112" fill="var(--bg-surface)" stroke="var(--accent-primary)" strokeWidth="2.2" strokeOpacity="0.85" />
+          </svg>
+
+          <div className="absolute left-1/2 top-1/2 h-[43%] w-[43%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-2 border-[var(--accent-primary)]/85 bg-[var(--bg-surface-alt)]">
+            {coverUrl && !imgError ? (
+              <img
+                src={coverUrl}
+                alt=""
+                onError={() => setImgError(true)}
+                className="h-full w-full rounded-full object-cover object-center"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center rounded-full bg-[var(--bg-surface-alt)]">
+                <span className="ks-zine-display text-xl tracking-[0.08em] text-[var(--accent-text)]">
+                  KOHI
+                </span>
+              </div>
+            )}
+
+            <div className="absolute left-1/2 top-1/2 h-[15%] w-[15%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-surface)]" />
+          </div>
+        </div>
+      </div>
+
+      <svg
+        viewBox="0 0 420 420"
+        fill="none"
+        className="absolute -bottom-28 -left-24 h-[340px] w-[340px] opacity-[0.14] dark:opacity-[0.16]"
+      >
+        <g className="ks-vinyl-spin-reverse">
+          <circle cx="210" cy="210" r="190" stroke="var(--text-secondary)" strokeWidth="1.2" strokeDasharray="14 14" />
+          <circle cx="210" cy="210" r="148" stroke="var(--accent-primary)" strokeWidth="1.3" />
+          <circle cx="210" cy="210" r="106" stroke="var(--text-secondary)" strokeWidth="1" strokeDasharray="6 10" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+export default function CoffeePatternBg({ variant = 'roast-grid', watermarkText = 'KOHI SEKAI', coverUrl = null }) {
   if (variant === 'roast-grid') {
     return (
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -91,35 +162,7 @@ export default function CoffeePatternBg({ variant = 'roast-grid', watermarkText 
   }
 
   if (variant === 'vinyl-ripples') {
-    return (
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <svg
-          viewBox="0 0 640 640"
-          fill="none"
-          className="ks-vinyl-ripple absolute -right-28 -top-16 h-[520px] w-[520px] opacity-[0.15] dark:opacity-[0.16]"
-        >
-          <g className="ks-vinyl-spin">
-            <circle cx="320" cy="320" r="295" stroke="var(--accent-primary)" strokeWidth="1.6" />
-            <circle cx="320" cy="320" r="245" stroke="var(--text-secondary)" strokeWidth="1.2" strokeDasharray="18 10" />
-            <circle cx="320" cy="320" r="195" stroke="var(--accent-primary)" strokeWidth="1.4" />
-            <circle cx="320" cy="320" r="145" stroke="var(--text-secondary)" strokeWidth="1" strokeDasharray="8 12" />
-            <circle cx="320" cy="320" r="90" stroke="var(--accent-primary)" strokeWidth="1.4" />
-          </g>
-        </svg>
-
-        <svg
-          viewBox="0 0 480 480"
-          fill="none"
-          className="absolute -bottom-28 -left-24 h-[400px] w-[400px] opacity-[0.13] dark:opacity-[0.15]"
-        >
-          <g className="ks-vinyl-spin-reverse">
-            <circle cx="240" cy="240" r="215" stroke="var(--text-secondary)" strokeWidth="1.2" strokeDasharray="14 14" />
-            <circle cx="240" cy="240" r="165" stroke="var(--accent-primary)" strokeWidth="1.4" />
-            <circle cx="240" cy="240" r="115" stroke="var(--text-secondary)" strokeWidth="1" strokeDasharray="6 10" />
-          </g>
-        </svg>
-      </div>
-    )
+    return <VinylDiscBackdrop coverUrl={coverUrl} />
   }
 
   if (variant === 'waveform-lines') {

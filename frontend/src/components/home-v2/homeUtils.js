@@ -156,6 +156,13 @@ export function youtubeThumb(url) {
   return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null
 }
 
+export function resolveMusicCover(item) {
+  if (!item) return null
+  const isYoutube = String(item.platform).toLowerCase() === 'youtube'
+  const raw = item.thumbnail_url || (isYoutube ? youtubeThumb(item.link) : null)
+  return raw ? assetUrl(raw) || raw : null
+}
+
 export function platformLabel(platform) {
   const key = String(platform || '').toLowerCase()
   if (key === 'spotify') return 'Spotify'

@@ -38,8 +38,8 @@ export function MembersRibbonBackdrop() {
   return <CoffeePatternBg variant="ribbon-flow" />
 }
 
-export function MusicVinylBackdrop() {
-  return <CoffeePatternBg variant="vinyl-ripples" />
+export function MusicVinylBackdrop({ coverUrl = null }) {
+  return <CoffeePatternBg variant="vinyl-ripples" coverUrl={coverUrl} />
 }
 
 export function LinenArchBackdrop() {
