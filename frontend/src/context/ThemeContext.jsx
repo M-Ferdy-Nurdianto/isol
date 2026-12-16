@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect } from 'react'
 
 const ThemeContext = createContext({
   theme: 'dark',
@@ -7,7 +7,6 @@ const ThemeContext = createContext({
 })
 
 export const ThemeProvider = ({ children }) => {
-  // Default to 'dark' when entering, but persist choice if user manually toggles
   const [theme, setThemeState] = useState(() => {
     const saved = localStorage.getItem('ks-theme')
     return saved === 'light' ? 'light' : 'dark'
@@ -20,11 +19,13 @@ export const ThemeProvider = ({ children }) => {
     if (isAdmin || theme === 'dark') {
       root.classList.remove('light')
       root.classList.add('dark')
+      root.setAttribute('data-theme', 'dark')
       document.body.classList.remove('light-theme')
       document.body.classList.add('dark-theme')
     } else {
       root.classList.remove('dark')
       root.classList.add('light')
+      root.setAttribute('data-theme', 'light')
       document.body.classList.remove('dark-theme')
       document.body.classList.add('light-theme')
     }

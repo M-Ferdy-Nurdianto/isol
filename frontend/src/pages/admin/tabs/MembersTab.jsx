@@ -29,7 +29,6 @@ import { getAssetPath } from '../../../lib/pathUtils'
 import { showToast } from '../../../lib/toast'
 import { getInstagramDisplay, normalizeInstagramUsername } from '../../../utils/instagram'
 
-// Helper to resolve images safely with local fallbacks
 const resolveMemberImage = (url, memberId, stageName) => {
   const clean = (memberId || stageName || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -45,7 +44,6 @@ const resolveMemberImage = (url, memberId, stageName) => {
   return getAssetPath('/images/members/placeholder.webp')
 }
 
-// Helper to resolve shop images safely with local fallbacks
 const resolveMemberShopImage = (url, memberId, stageName) => {
   const clean = (memberId || stageName || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -62,17 +60,14 @@ const resolveMemberShopImage = (url, memberId, stageName) => {
 }
 
 const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
-  // View mode: 'list' | 'editor'
   const [viewMode, setViewMode] = useState('list')
   const [editingMember, setEditingMember] = useState(null)
   const isEditing = Boolean(editingMember)
   const isGroup = editingMember?.member_id === 'group'
 
-  // Search & Filter in list view (default hanya tampilkan member aktif)
   const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState('active') // active, all, inactive
+  const [filterStatus, setFilterStatus] = useState('active')
 
-  // Form State for Full Page Editor
   const [formData, setFormData] = useState({
     member_id: '',
     nama_panggung: '',
@@ -96,7 +91,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
   const [bannerPreview, setBannerPreview] = useState('')
   const [bannerFile, setBannerFile] = useState(null)
 
-  // Drag and drop states for photo uploads
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false)
   const [isDraggingShopAvatar, setIsDraggingShopAvatar] = useState(false)
   const [isDraggingBanner, setIsDraggingBanner] = useState(false)
@@ -107,7 +101,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
   const shopAvatarInputRef = useRef(null)
   const bannerInputRef = useRef(null)
 
-  // Open Full Page Editor
   const handleOpenEditor = (member = null) => {
     if (member) {
       setEditingMember(member)
@@ -173,7 +166,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     setIsDraggingShopAvatar(false)
   }
 
-  // Upload handler for member profile picture
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -182,7 +174,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // Drag & drop handlers for Avatar / Banner
   const handleAvatarDragOver = (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -209,7 +200,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // Upload handler for shop cheki picture
   const handleShopAvatarChange = (e) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -218,7 +208,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // Drag & drop handlers for Shop Cheki Avatar
   const handleShopAvatarDragOver = (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -245,7 +234,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // Upload handler for member landscape banner
   const handleBannerChange = (e) => {
     const file = e.target.files?.[0]
     if (file) {
@@ -254,7 +242,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // Drag & drop handlers for Landscape Banner
   const handleBannerDragOver = (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -302,19 +289,16 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
       let finalShopImageUrl = formData.shop_image_url
       let finalBannerImageUrl = formData.banner_image_url
 
-      // 1. Upload avatar if selected
       if (avatarFile) {
         showToast.info(isGroup ? 'Mengunggah banner grup...' : 'Mengunggah foto profil...')
         finalAvatarUrl = await uploadFile(avatarFile, isGroup ? 'banner' : 'avatars')
       }
 
-      // 2. Upload shop image if selected
       if (shopAvatarFile) {
         showToast.info('Mengunggah foto pajangan shop...')
         finalShopImageUrl = await uploadFile(shopAvatarFile, 'shop')
       }
 
-      // 3. Upload banner landscape if selected
       if (bannerFile) {
         showToast.info('Mengunggah foto banner landscape member...')
         finalBannerImageUrl = await uploadFile(bannerFile, 'banner')
@@ -350,7 +334,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
         showToast.success(`Member ${payload.nama_panggung} berhasil ditambahkan!`)
       }
 
-      // AUTO-SYNC TO HERO: Pastikan panggung Hero langsung mengenali member ini
       try {
         if (!isGroup) {
           const configRes = await api.get('/config')
@@ -365,7 +348,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
             let heroPhoto = finalAvatarUrl || getAssetPath('/images/members/placeholder.webp')
 
             if (payload.hadir === false) {
-              // Jika dinonaktifkan di form, hapus dari hero_settings
               heroConfig.members = heroConfig.members.filter(m => {
                 const hId = String(m.id || '').toLowerCase().trim()
                 const hName = String(m.name || '').toLowerCase().trim()
@@ -375,7 +357,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               heroConfig.members[existingIdx] = {
                 ...heroConfig.members[existingIdx],
                 name: payload.nama_panggung.toUpperCase(),
-                // Pertahankan warna hero khusus yang sudah diatur di Tab Hero (jangan ditimpa warna kartu member)
                 color: heroConfig.members[existingIdx].color || 'bg-[#3A2E24]',
                 photo: heroConfig.members[existingIdx].photo || heroPhoto
               }
@@ -383,7 +364,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               heroConfig.members.push({
                 id: mSlug || memberSlug,
                 name: payload.nama_panggung.toUpperCase(),
-                color: 'bg-[#3A2E24]', // Default Hero tint
+                color: 'bg-[#3A2E24]',
                 photo: heroPhoto,
                 posX: 50,
                 posY: 30,
@@ -422,7 +403,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
       const newStatus = !member.hadir
       await api.patch(`/members/${member.id}`, { hadir: newStatus })
 
-      // SINKRONISASI OTOMATIS KE HERO: Jika dinonaktifkan, langsung keluarkan dari Hero panggung
       try {
         const configRes = await api.get('/config')
         let heroConfig = configRes.data?.data?.hero_settings
@@ -434,7 +414,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
           const mName = String(member.nama_panggung || '').toLowerCase().trim()
 
           if (!newStatus) {
-            // Hapus dari hero_settings
             heroConfig.members = heroConfig.members.filter(m => {
               const hId = String(m.id || '').toLowerCase().trim()
               const hName = String(m.name || '').toLowerCase().trim()
@@ -442,7 +421,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
             })
             await api.patch('/config', { hero_settings: JSON.stringify(heroConfig) })
           } else {
-            // Jika diaktifkan kembali, tambahkan jika belum ada di hero
             const exists = heroConfig.members.some(m => {
               const hId = String(m.id || '').toLowerCase().trim()
               const hName = String(m.name || '').toLowerCase().trim()
@@ -501,7 +479,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
       try {
         await api.delete(`/members/${member.id}`)
 
-        // Bersihkan juga dari hero_settings jika ada
         try {
           const configRes = await api.get('/config')
           let heroConfig = configRes.data?.data?.hero_settings
@@ -528,13 +505,9 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     }
   }
 
-  // =========================================================
-  // VIEW MODE: FULL PAGE EDITOR
-  // =========================================================
   if (viewMode === 'editor') {
     return (
       <div className="space-y-6 animate-fade-in text-[var(--text-primary)] pb-16">
-        {/* Full Page Navigation Header */}
         <div className="bg-[var(--surface)] border border-[var(--border)] p-4 md:p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
           <div className="flex items-center gap-4">
             <button
@@ -574,11 +547,8 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
           </div>
         </div>
 
-        {/* Form Body - 2 Foto di atas, Nama & Jiko di bawahnya */}
         <form onSubmit={handleSaveMember} className="space-y-6">
-          {/* Row 1: 2 Foto Sejajar di Atas */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Foto Profil Card */}
             <div id="card-foto-profil" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <div>
                 <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
@@ -663,7 +633,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               </div>
             </div>
 
-            {/* Foto Cheki Card */}
             <div id="card-foto-shop" className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <div>
                 <label className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
@@ -749,7 +718,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
             </div>
           </div>
 
-          {/* Row 2: Identitas Panggung & Jikoshoukai di Bawah Foto */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
@@ -800,9 +768,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
             </div>
           </div>
 
-          {/* Row 3: Biodata (Hanya Member) & Pengaturan Tampilan */}
           <div className="space-y-6">
-            {/* Biodata & Social Card — tidak ditampilkan untuk Grup */}
             {!isGroup && (
               <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
                 <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
@@ -846,7 +812,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               </div>
             )}
 
-            {/* CMS Sorting & Status Settings */}
             <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-lg space-y-4">
               <h3 className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider pb-2 border-b border-[var(--border)]">
                 Pengaturan Tampilan & Status
@@ -916,7 +881,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               </div>
             </div>
 
-            {/* Action Buttons in Bottom */}
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -939,9 +903,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
     )
   }
 
-  // =========================================================
-  // VIEW MODE: LIST VIEW
-  // =========================================================
   const groupEntity = members.find(m => m.member_id === 'group')
   const individualMembers = members.filter(m => m.member_id !== 'group')
 
@@ -959,7 +920,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
 
   return (
     <div className="space-y-6 animate-fade-in text-[var(--text-primary)] pb-12">
-      {/* Top Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface)] border border-[var(--border)] p-4 md:p-6 rounded-2xl">
         <div>
           <h2 className="text-lg md:text-xl font-black uppercase tracking-wider">
@@ -987,7 +947,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
         </div>
       </div>
 
-      {/* Group Profile / Banner Section */}
       {groupEntity && (
         <div className="relative overflow-hidden rounded-2xl border border-[var(--primary)]/30 bg-[var(--surface)] p-4 md:p-6 shadow-xl">
           
@@ -1035,7 +994,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
         </div>
       )}
 
-      {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[var(--surface)] border border-[var(--border)] p-3.5 rounded-xl">
         <div className="relative w-full sm:w-72">
           <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] text-xs" />
@@ -1073,7 +1031,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
         </div>
       </div>
 
-      {/* Individual Members Grid */}
       {filteredMembers.length === 0 ? (
         <div className="text-center py-16 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6">
           <FaUsers className="mx-auto text-4xl text-[var(--text-secondary)] mb-2" />
@@ -1093,10 +1050,8 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                 }}
               >
                 <div>
-                  {/* Card Header: Avatar, Name, Color badge */}
                   <div className="flex items-start gap-3.5">
                     <div className="flex items-center gap-2 shrink-0">
-                      {/* Avatar Profil */}
                       <div
                         className="relative w-16 h-20 rounded-xl overflow-hidden border-2 shrink-0 shadow-md bg-[var(--surface)] group/img"
                         style={{ borderColor: memberColor }}
@@ -1116,7 +1071,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                         </span>
                       </div>
 
-                      {/* Foto Pajangan Shop */}
                       <div
                         className="relative w-14 h-20 rounded-xl overflow-hidden border border-[var(--primary)]/40 shrink-0 shadow-md bg-[var(--surface)] group/shop"
                         title="Foto Pajangan Shop (Tiket Cheki)"
@@ -1155,7 +1109,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                     </div>
                   </div>
 
-                  {/* Member Details */}
                   <div className="mt-3.5 pt-3 border-t border-[var(--border)] space-y-1 text-xs text-[var(--text-secondary)]">
                     {member.tanggal_lahir && (
                       <div className="flex items-center justify-between text-[11px]">
@@ -1171,7 +1124,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                     )}
                   </div>
 
-                  {/* 16:9 Landscape Banner Status / Preview */}
                   <div className="mt-3 pt-2.5 border-t border-[var(--border)]">
                     <div className="flex items-center justify-between text-[11px] mb-1.5">
                       <span className="text-[var(--text-secondary)] flex items-center gap-1 font-medium">
@@ -1226,7 +1178,6 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
                   </div>
                 </div>
 
-                {/* Card Footer: Status & Actions */}
                 <div className="mt-4 pt-3 border-t border-[var(--border)] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <button
@@ -1271,9 +1222,4 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
 }
 
 export default MembersTab
-
-
-
-
-
 

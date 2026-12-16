@@ -44,7 +44,6 @@ export const MaintenanceProvider = ({ children }) => {
   useEffect(() => {
     fetchConfig()
 
-    // Realtime subscription to 'config' table if Supabase is active
     let channel = null
     if (supabase) {
       try {

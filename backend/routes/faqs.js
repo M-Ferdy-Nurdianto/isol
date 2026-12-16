@@ -5,7 +5,6 @@ import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
-// GET: Fetch all FAQs
 router.get('/', cachePublic({ sMaxAge: 60, maxAge: 10, staleWhileRevalidate: 60 }), async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -22,7 +21,6 @@ router.get('/', cachePublic({ sMaxAge: 60, maxAge: 10, staleWhileRevalidate: 60 
   }
 })
 
-// POST: Create FAQ (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { tanya, jawab, urutan } = req.body
@@ -42,7 +40,6 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update FAQ
 router.patch('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -64,7 +61,6 @@ router.patch('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete FAQ
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params

@@ -4,14 +4,6 @@ import { showToast } from '../../../lib/toast'
 import { webAlert } from '../../../lib/webAlert'
 import api from '../../../lib/api'
 
-/**
- * UserOTSForm — Inline form untuk registrasi akun Fan On-The-Spot.
- * Tidak lagi berbentuk popup modal, langsung tampil di dalam halaman.
- *
- * Props:
- *  - onRefresh: () => void  — dipanggil setelah berhasil submit
- *  - onDone: () => void     — dipanggil untuk menutup/menyembunyikan form
- */
 const UserOTSModal = ({ onRefresh, onDone }) => {
   const [formData, setFormData] = useState({
     nama: '',
@@ -69,7 +61,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
 
   return (
     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden animate-slide-up">
-      {/* Header */}
       <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between bg-[var(--background)]">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/40 flex items-center justify-center shrink-0">
@@ -94,10 +85,8 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
         </button>
       </div>
 
-      {/* Form Body */}
       <form onSubmit={handleSubmit} className="p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Nama Lengkap */}
           <div>
             <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
               <FaUser className="text-[var(--primary)]" />
@@ -114,7 +103,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
             />
           </div>
 
-          {/* Email Aktif */}
           <div>
             <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
               <FaEnvelope className="text-[var(--primary)]" />
@@ -134,7 +122,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
             </p>
           </div>
 
-          {/* Nomor WhatsApp */}
           <div>
             <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
               <FaWhatsapp className="text-[var(--primary)]" />
@@ -150,7 +137,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
             />
           </div>
 
-          {/* Username Instagram */}
           <div>
             <label className="text-xs font-bold text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
               <FaInstagram className="text-[var(--primary)]" />
@@ -167,7 +153,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
           </div>
         </div>
 
-        {/* Password & Magic Link info note */}
         <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-[var(--primary)]/10 border border-[var(--primary)]/30">
           <FaBolt className="text-[var(--primary)] mt-0.5 shrink-0 text-sm" />
           <div className="space-y-0.5">
@@ -180,7 +165,6 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
           </div>
         </div>
 
-        {/* Actions */}
         <div className="flex items-center gap-3 pt-1 border-t border-[var(--border)]">
           <button
             type="button"

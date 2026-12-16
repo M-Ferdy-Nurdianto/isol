@@ -1,16 +1,12 @@
 import { useState, useCallback } from 'react'
 import api from '../lib/api'
 
-/**
- * Custom hook to handle admin and user password reset operations
- */
 export const usePasswordReset = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [history, setHistory] = useState([])
-  const [activeOtp, setActiveOtp] = useState(null) // { code, expiresAt, show: false }
+  const [activeOtp, setActiveOtp] = useState(null)
 
-  // 1. Admin: Send reset link to user's registered email
   const sendEmailReset = useCallback(async (userId) => {
     setLoading(true)
     setError(null)
@@ -26,7 +22,6 @@ export const usePasswordReset = () => {
     }
   }, [])
 
-  // 2. Admin: Generate secure 6-digit OTP code for user
   const generateOtpReset = useCallback(async (userId) => {
     setLoading(true)
     setError(null)
@@ -49,7 +44,6 @@ export const usePasswordReset = () => {
     }
   }, [])
 
-  // 3. Admin: Fetch last reset history for target user
   const fetchResetHistory = useCallback(async (userId) => {
     try {
       const res = await api.get(`/password-reset/admin/history/${userId}`)
@@ -63,7 +57,6 @@ export const usePasswordReset = () => {
     }
   }, [])
 
-  // 4. User: Verify OTP and set new password
   const verifyOtpReset = useCallback(async ({ identifier, code, newPassword }) => {
     setLoading(true)
     setError(null)

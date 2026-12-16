@@ -136,24 +136,19 @@ const AdminPage = () => {
   const [paymentRekening, setPaymentRekening] = useState('0902683273')
   const [paymentAtasNama, setPaymentAtasNama] = useState('Natasya Angelina Putri')
   const [paymentMethod, setPaymentMethod] = useState('Manual TF')
-  // Wide Cheki toggle
   const [wideChekiEnabled, setWideChekiEnabled] = useState(true)
-  // Regular Cheki toggle (independen dari Wide)
   const [regularChekiEnabled, setRegularChekiEnabled] = useState(true)
-  // Payment method toggles
   const [paymentEnableCash, setPaymentEnableCash] = useState(true)
   const [paymentEnableTf, setPaymentEnableTf] = useState(true)
   const [paymentEnableQris, setPaymentEnableQris] = useState(false)
   const [paymentQrisImageUrl, setPaymentQrisImageUrl] = useState('')
   const [paymentQrisMerchantName, setPaymentQrisMerchantName] = useState('')
   const [paymentQrisPayload, setPaymentQrisPayload] = useState('')
-  // 'static' | 'dynamic' — controls how checkout renders QRIS.
   const [paymentQrisMode, setPaymentQrisMode] = useState('dynamic')
   const [maintenanceMode, setMaintenanceMode] = useState(false)
   const [maintenanceMessage, setMaintenanceMessage] = useState('')
   const [maintenanceEstimatedEnd, setMaintenanceEstimatedEnd] = useState('')
   const [configLoading, setConfigLoading] = useState(false)
-  // Cheki Grup (foto semua member — terpisah dari Wide Cheki)
   const [chekiGrupEnabled, setChekiGrupEnabled] = useState(false)
   const [hargaChekiGrupPo, setHargaChekiGrupPo] = useState('150000')
   const [hargaChekiGrupOts, setHargaChekiGrupOts] = useState('170000')
@@ -212,9 +207,6 @@ const AdminPage = () => {
   useEffect(() => {
     checkAuth()
     fetchAll()
-
-    document.documentElement.classList.add('dark')
-    document.body.classList.add('dark-theme')
 
     let subscription = null
     let merchSubscription = null
@@ -332,7 +324,7 @@ const AdminPage = () => {
       })
       .catch(() => {})
 
-    api.get('/music?isAdmin=true')
+    api.get('/music', { params: { isAdmin: 'true', _t: Date.now() } })
       .then((res) => {
         adminTabCache.musicList = res.data?.data || []
       })
@@ -429,7 +421,6 @@ const AdminPage = () => {
       const eventList = res.data.data || []
       setEvents(eventList)
 
-      // Otomatis pilih event aktif jika belum ada atau jika eventFilter sebelumnya sudah dihapus
       setEventFilter(prev => {
         if (eventList.length === 0) return 'all'
         if (prev === null || prev === undefined || prev === '') {
@@ -465,11 +456,8 @@ const AdminPage = () => {
       if (configData.payment_rekening) setPaymentRekening(configData.payment_rekening)
       if (configData.payment_atas_nama) setPaymentAtasNama(configData.payment_atas_nama)
       if (configData.payment_method) setPaymentMethod(configData.payment_method)
-      // Wide Cheki toggle
       setWideChekiEnabled(configData.wide_cheki_enabled !== 'false' && configData.wide_cheki_enabled !== false)
-      // Regular Cheki toggle
       setRegularChekiEnabled(configData.regular_cheki_enabled !== 'false' && configData.regular_cheki_enabled !== false)
-      // Payment toggles
       setPaymentEnableTf(configData.payment_enable_tf !== 'false' && configData.payment_enable_tf !== false)
       setPaymentEnableQris(configData.payment_enable_qris === 'true' || configData.payment_enable_qris === true)
       if (configData.payment_qris_image_url !== undefined) setPaymentQrisImageUrl(configData.payment_qris_image_url || '')
@@ -478,13 +466,11 @@ const AdminPage = () => {
       if (configData.payment_qris_mode !== undefined) {
         setPaymentQrisMode(configData.payment_qris_mode === 'static' ? 'static' : 'dynamic')
       } else {
-        // Legacy installs: payload present means dynamic was in use.
         setPaymentQrisMode(configData.payment_qris_payload ? 'dynamic' : 'static')
       }
       setMaintenanceMode(configData.maintenance_mode === 'true' || configData.maintenance_mode === true)
       if (configData.maintenance_message !== undefined) setMaintenanceMessage(configData.maintenance_message || '')
       if (configData.maintenance_estimated_end !== undefined) setMaintenanceEstimatedEnd(configData.maintenance_estimated_end || '')
-      // Cheki Grup (foto semua member, terpisah dari Wide)
       setChekiGrupEnabled(configData.cheki_grup_enabled === 'true' || configData.cheki_grup_enabled === true)
       if (configData.harga_cheki_grup_po) setHargaChekiGrupPo(configData.harga_cheki_grup_po)
       if (configData.harga_cheki_grup_ots) setHargaChekiGrupOts(configData.harga_cheki_grup_ots)
@@ -558,11 +544,9 @@ const AdminPage = () => {
   }
 
   const handleStatusChange = async (orderId, newStatus) => {
-    // 1. Simpan snapshot data untuk rollback jika update gagal
     const previousOrders = [...orders]
     const targetStatus = newStatus === 'checked' ? 'paid' : newStatus
 
-    // 2. Optimistic Update: Langsung ubah di state lokal (0ms delay, tidak ada flicker/refresh)
     setOrders(prev => prev.map(order => {
       if (order.id === orderId) {
         return { ...order, status: targetStatus }
@@ -570,14 +554,11 @@ const AdminPage = () => {
       return order
     }))
 
-    // Tandai order sedang disinkronkan ke server (tampilkan spinner mikro pada dropdown status)
     setUpdatingOrderIds(prev => new Set(prev).add(orderId))
 
     try {
-      // 3. Kirim request update ke server di background
       const res = await api.patch(`/orders/${orderId}/status`, { status: newStatus })
 
-      // Jika server mengembalikan row terbaru, gabungkan data secara mulus
       if (res.data?.data) {
         const serverData = res.data.data
         setOrders(prev => prev.map(order => (order.id === orderId ? { ...order, ...serverData } : order)))
@@ -585,11 +566,9 @@ const AdminPage = () => {
 
       showToast.success('Status pesanan berhasil diperbarui!')
 
-      // 4. Background silent sync (tanpa memicu loading spinner tabel)
       fetchOrders({ silent: true })
       fetchPendingNotifications()
     } catch (error) {
-      // Rollback jika terjadi kegagalan jaringan atau server
       setOrders(previousOrders)
       webAlert.error('Gagal Update Status', error.response?.data?.error || error.message)
     } finally {
@@ -989,7 +968,6 @@ const AdminPage = () => {
       const previousMerchOrders = [...merchOrders]
       const targetStatus = newStatus === 'checked' ? 'paid' : newStatus
 
-      // Optimistic update
       setMerchOrders(prev => prev.map(m => {
         if (m.id === orderId) {
           const updated = { ...m, status: targetStatus, ...trackingData }
@@ -1049,7 +1027,6 @@ const AdminPage = () => {
     }
   }
 
-  // Bottom nav items (4 primary + More)
   const bottomNavItems = [
     { id: 'orders', label: 'Orders', icon: FaShoppingCart },
     { id: 'events', label: 'Events', icon: FaCalendar },
@@ -1068,7 +1045,6 @@ const AdminPage = () => {
 
   return (
     <div className="admin-layout min-h-screen md:h-screen md:overflow-hidden bg-[var(--background)] text-[var(--text-primary)] flex flex-col md:flex-row selection:bg-[var(--primary)] selection:text-white">
-      {/* SIDEBAR â€” desktop only */}
       <aside className="hidden md:flex w-64 md:sticky md:top-0 md:h-screen md:overflow-hidden bg-[var(--surface)] border-r border-[var(--border)] p-6 flex-col justify-between shadow-2xl z-20">
         <div>
           <div className="mb-10 px-2 flex items-center justify-between">
@@ -1107,19 +1083,21 @@ const AdminPage = () => {
                   }}
                   className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 ${
                     activeTab === item.id 
-                      ? 'bg-[var(--primary)] text-[var(--text-primary)] shadow-[0_0_12px_rgba(232,148,74,0.35)] translate-x-1' 
+                      ? (adminTheme === 'light'
+                          ? 'bg-[var(--primary)] text-white shadow-sm translate-x-1'
+                          : 'bg-[var(--primary)] text-[var(--text-primary)] shadow-[0_0_12px_rgba(232,148,74,0.35)] translate-x-1')
                       : 'text-[var(--text-secondary)] hover:bg-[var(--border)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <item.icon className={`text-lg shrink-0 ${activeTab === item.id ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`} />
+                    <item.icon className={`text-lg shrink-0 ${activeTab === item.id ? (adminTheme === 'light' ? 'text-white' : 'text-[var(--text-primary)]') : 'text-[var(--text-secondary)]'}`} />
                     <span className="truncate">{item.label}</span>
                   </div>
                   {item.id === 'orders' && pendingCount > 0 && (
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 transition-all ${
                       activeTab === item.id
-                        ? 'bg-black text-[var(--primary)]'
-                        : 'bg-amber-500 text-black shadow-sm'
+                        ? (adminTheme === 'light' ? 'bg-white text-[#9A470A]' : 'bg-black text-[var(--primary)]')
+                        : (adminTheme === 'light' ? 'bg-[#D97706] text-white shadow-sm' : 'bg-amber-500 text-black shadow-sm')
                     }`}>
                       {pendingCount > 99 ? '99+' : pendingCount}
                     </span>
@@ -1142,21 +1120,24 @@ const AdminPage = () => {
         </button>
       </aside>
 
-      {/* FLOATING TOP-RIGHT CONTROLS: Theme Toggle + Notification */}
       <div ref={notifRef} className="fixed top-4 right-4 md:top-6 md:right-8 z-50 flex items-center gap-2.5">
         <button
           type="button"
           onClick={toggleAdminTheme}
           aria-label={adminTheme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'}
           title={adminTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-          className="w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center bg-[var(--surface)] border border-[var(--border)] text-[var(--primary)] hover:border-[var(--primary)]/50 transition-all duration-200 shadow-lg active:scale-95"
+          className={`w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center bg-[var(--surface)] border border-[var(--border)] text-[var(--primary)] hover:border-[var(--primary)]/50 transition-all duration-200 active:scale-95 ${
+            adminTheme === 'light' ? 'shadow-sm' : 'shadow-lg'
+          }`}
         >
           {adminTheme === 'dark' ? <FaSun className="text-base" /> : <FaMoon className="text-base" />}
         </button>
         <button
           type="button"
           onClick={() => setNotifBoxOpen(prev => !prev)}
-          className={`relative w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center transition-all duration-200 select-none shadow-[0_4px_24px_rgba(0,0,0,0.7)] ${
+          className={`relative w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center transition-all duration-200 select-none ${
+            adminTheme === 'light' ? 'shadow-sm' : 'shadow-[0_4px_24px_rgba(0,0,0,0.7)]'
+          } ${
             (pendingChekiOrders.length + pendingMerchOrders.length) > 0
               ? 'bg-[var(--surface)] border-2 border-amber-500/80 text-amber-400 hover:bg-amber-500/10 hover:border-amber-400'
               : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--primary)]/50'
@@ -1169,7 +1150,9 @@ const AdminPage = () => {
             className={(pendingChekiOrders.length + pendingMerchOrders.length) > 0 ? 'animate-bounce text-amber-400' : ''}
           />
           {(pendingChekiOrders.length + pendingMerchOrders.length) > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-amber-500 text-black text-[10px] font-black rounded-full flex items-center justify-center shadow-lg border-2 border-[var(--surface)]">
+            <span className={`absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-[var(--surface)] ${
+              adminTheme === 'light' ? 'bg-[#D97706] text-white' : 'bg-amber-500 text-black'
+            }`}>
               {(pendingChekiOrders.length + pendingMerchOrders.length) > 99
                 ? '99+'
                 : (pendingChekiOrders.length + pendingMerchOrders.length)}
@@ -1177,10 +1160,8 @@ const AdminPage = () => {
           )}
         </button>
 
-        {/* Floating Dropdown Modal */}
         {notifBoxOpen && (
           <div className="absolute right-0 top-14 w-[calc(100vw-2rem)] sm:w-96 max-w-sm rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-[0_20px_50px_rgba(0,0,0,0.9)] p-4 animate-fade-in text-[var(--text-primary)] max-h-[85vh] flex flex-col z-50">
-            {/* Header Dropdown */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)] shrink-0">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
@@ -1212,7 +1193,6 @@ const AdminPage = () => {
               </div>
             </div>
 
-            {/* Quick Switch Pills */}
             <div className="grid grid-cols-2 gap-2 my-3 shrink-0">
               <button
                 type="button"
@@ -1256,7 +1236,6 @@ const AdminPage = () => {
               </button>
             </div>
 
-            {/* List of Orders */}
             <div className="overflow-y-auto custom-scrollbar space-y-2 pr-0.5 flex-1 max-h-[50vh]">
               {(pendingChekiOrders.length + pendingMerchOrders.length) === 0 ? (
                 <div className="py-6 text-center space-y-1.5">
@@ -1334,7 +1313,6 @@ const AdminPage = () => {
               )}
             </div>
 
-            {/* Footer Link */}
             {(pendingChekiOrders.length + pendingMerchOrders.length) > 0 && (
               <div className="pt-2.5 mt-2.5 border-t border-[var(--border)] text-center shrink-0">
                 <button
@@ -1354,9 +1332,7 @@ const AdminPage = () => {
         )}
       </div>
 
-      {/* MAIN CONTENT */}
       <main className="flex-1 p-4 md:p-10 md:h-screen md:overflow-y-auto pb-24 md:pb-10 space-y-6">
-        {/* MOBILE HEADER (mobile only) */}
         <div className="md:hidden flex items-center justify-between pb-2 border-b border-[var(--border)] pr-14">
           <div>
             <h1 className="text-base font-black text-[var(--text-primary)] tracking-tight uppercase">
@@ -1366,9 +1342,12 @@ const AdminPage = () => {
           </div>
         </div>
 
-        {/* GUEST SANDBOX NOTICE BANNER */}
         {isGuest && (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-[0_0_20px_rgba(245,158,11,0.15)] animate-fade-in">
+          <div className={`rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in border ${
+            adminTheme === 'light'
+              ? 'bg-[#FFFBEB] border-[#D97706]/40 shadow-sm'
+              : 'bg-amber-500/10 border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+          }`}>
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
                 <FaShieldAlt className="text-base" />
@@ -1385,7 +1364,11 @@ const AdminPage = () => {
             </div>
             <button
               onClick={() => window.location.reload()}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--border)] hover:bg-[var(--primary)]/15 text-[var(--text-primary)] text-xs font-bold transition-all border border-[var(--border)]"
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[var(--text-primary)] text-xs font-bold transition-all border ${
+                adminTheme === 'light'
+                  ? 'bg-white border-[var(--input-border)] hover:border-primary hover:text-[var(--primary-text)]'
+                  : 'bg-[var(--border)] hover:bg-[var(--primary)]/15 border-[var(--border)]'
+              }`}
               title="Reset semua simulasi ke data awal"
             >
               <FaSync className="text-[10px]" /> Reset Layar (Refresh)
@@ -1676,7 +1659,6 @@ const AdminPage = () => {
         />
       )}
 
-      {/* â”€â”€ BOTTOM NAVBAR (mobile only) â”€â”€ */}
       {!isOtsCartActive && (
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] shadow-[0_-4px_20px_rgba(26,21,18,0.8)]">
           <div className="flex items-stretch">
@@ -1716,7 +1698,6 @@ const AdminPage = () => {
                 </button>
               )
             })}
-            {/* More button */}
             <button
               onClick={() => setShowMoreDrawer(prev => !prev)}
               className={`flex-1 flex flex-col items-center justify-center gap-1 py-3 text-[10px] font-bold transition-all ${
@@ -1732,15 +1713,12 @@ const AdminPage = () => {
         </nav>
       )}
 
-      {/* â”€â”€ MORE DRAWER (mobile) â”€â”€ */}
       {!isOtsCartActive && showMoreDrawer && (
         <>
-          {/* Overlay */}
           <div
             className="md:hidden fixed inset-0 z-30 bg-black/85"
             onClick={() => setShowMoreDrawer(false)}
           />
-          {/* Drawer */}
           <div className="md:hidden fixed bottom-[60px] left-0 right-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] shadow-[0_-8px_32px_rgba(0,0,0,0.7)] rounded-t-2xl px-4 py-4 animate-fade-in">
             <div className="w-10 h-1 bg-[var(--border)] rounded-full mx-auto mb-4" />
             <div className="space-y-2">
@@ -1786,7 +1764,4 @@ const AdminPage = () => {
 }
 
 export default AdminPage
-
-
-
 

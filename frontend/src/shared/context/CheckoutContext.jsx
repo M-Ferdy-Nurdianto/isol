@@ -12,17 +12,15 @@ export function CheckoutProvider({ children }) {
   const eventId = paramEventId || searchParams.get('eventId')
   const { fanUser, isLoggedIn, openAuthModal } = useFanAuth()
 
-  const [ticketType, setTicketType] = useState(() => searchParams.get('type') || 'member') // 'member' or 'group'
+  const [ticketType, setTicketType] = useState(() => searchParams.get('type') || 'member')
   const memberId = searchParams.get('memberId')
 
-  // Data states
   const [event, setEvent] = useState(null)
   const [allMembers, setAllMembers] = useState([])
   const [selectedMember, setSelectedMember] = useState(null)
   const [config, setConfig] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Order cart & form states (persisted per eventId so hard refresh doesn't lose progress)
   const storageKey = eventId ? `ks_checkout_draft_${eventId}` : null
   const readDraft = () => {
     if (!storageKey || typeof window === 'undefined') return null
@@ -37,8 +35,8 @@ export function CheckoutProvider({ children }) {
 
   const [cartItems, setCartItems] = useState(() => Array.isArray(initialDraft?.cartItems) ? initialDraft.cartItems : [])
   const [quantity, setQuantity] = useState(1)
-  const [chekiVariant, setChekiVariant] = useState('regular') // 'regular' | 'wide' | custom
-  const [sesiMode, setSesiMode] = useState(() => initialDraft?.sesiMode === '1SHT' ? '1SHT' : '2SHT') // '2SHT' (Hadir Event) | '1SHT' (Tidak Datang)
+  const [chekiVariant, setChekiVariant] = useState('regular')
+  const [sesiMode, setSesiMode] = useState(() => initialDraft?.sesiMode === '1SHT' ? '1SHT' : '2SHT')
   const [catatan, setCatatan] = useState(() => typeof initialDraft?.catatan === 'string' ? initialDraft.catatan : '')
 
   const [form, setForm] = useState({
@@ -48,7 +46,6 @@ export function CheckoutProvider({ children }) {
     instagram: '',
   })
 
-  // Payment states
   const [file, setFile] = useState(null)
   const [filePreview, setFilePreview] = useState(null)
   const [uploading, setUploading] = useState(false)
@@ -65,11 +62,9 @@ export function CheckoutProvider({ children }) {
         JSON.stringify({ cartItems, sesiMode, catatan, paymentMethodSelected })
       )
     } catch {
-      // Ignore storage quota errors
     }
   }, [storageKey, cartItems, sesiMode, catatan, paymentMethodSelected, orderSuccess])
 
-  // Group member record from allMembers if present
   const groupMember = useMemo(() => {
     return allMembers.find(m => {
       const idStr = String(m.id || m.member_id || '').toLowerCase()
@@ -78,7 +73,6 @@ export function CheckoutProvider({ children }) {
     })
   }, [allMembers])
 
-  // 3 Toggle Independent
   const isRegularEnabled = useMemo(() => {
     if (!config) return true
     return config.regular_cheki_enabled !== 'false' && config.regular_cheki_enabled !== false
@@ -97,7 +91,6 @@ export function CheckoutProvider({ children }) {
 
   const isGroupEnabled = chekiGrupEnabled
 
-  // Filter active individual members
   const filteredMembers = useMemo(() => {
     const eventLineup = event?.event_lineup || event?.lineup || []
     const hasLineup = Array.isArray(eventLineup) && eventLineup.length > 0
@@ -130,14 +123,12 @@ export function CheckoutProvider({ children }) {
     })
   }, [allMembers, event])
 
-  // Enforce fan authentication on load
   useEffect(() => {
     if (!isLoggedIn) {
       openAuthModal()
     }
   }, [isLoggedIn])
 
-  // Pre-fill form from logged-in fan user
   useEffect(() => {
     if (fanUser) {
       setForm({
@@ -149,15 +140,12 @@ export function CheckoutProvider({ children }) {
     }
   }, [fanUser])
 
-  // Fetch event and member details
   useEffect(() => {
     const fetchData = async () => {
       try {
         const [eventRes, membersRes, configRes] = await Promise.allSettled([
-          // Fresh fetch so deleted/updated events are never shown from stale cache.
           api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/members'),
-          // Always fetch fresh config so QRIS/payment updates apply immediately.
           api.get('/config', { params: { _t: Date.now() }, skipCache: true }),
         ])
 
@@ -196,8 +184,6 @@ export function CheckoutProvider({ children }) {
     fetchData()
   }, [eventId, memberId])
 
-  // Keep payment/QRIS config fresh while the checkout page stays open.
-  // Admin may replace the QRIS image/payload after the user already loaded checkout.
   useEffect(() => {
     let active = true
     const refreshConfig = async () => {
@@ -206,7 +192,6 @@ export function CheckoutProvider({ children }) {
         const res = await api.get('/config', { params: { _t: Date.now() }, skipCache: true })
         if (active && res.data?.success) setConfig(res.data.data)
       } catch {
-        // keep last known config on network error
       }
     }
     window.addEventListener('focus', refreshConfig)
@@ -218,7 +203,6 @@ export function CheckoutProvider({ children }) {
     }
   }, [])
 
-  // Automatically adjust ticketType if group is disabled or selectedMember is invalid
   useEffect(() => {
     if (!isGroupEnabled && ticketType === 'group') {
       setTicketType('member')
@@ -228,10 +212,8 @@ export function CheckoutProvider({ children }) {
     }
   }, [isGroupEnabled, ticketType, filteredMembers, selectedMember])
 
-  // Custom Price Options removed
   const customOptions = []
 
-  // Auto-select first available chekiVariant when toggles change
   useEffect(() => {
     if (chekiVariant === 'regular' && !isRegularEnabled) {
       if (wideChekiEnabled) setChekiVariant('wide')
@@ -243,12 +225,10 @@ export function CheckoutProvider({ children }) {
     }
   }, [isRegularEnabled, wideChekiEnabled, chekiVariant, customOptions])
 
-  // Pricelist
   const regularPrice = config?.harga_cheki_per_member ? Number(config.harga_cheki_per_member) : 40000
   const widePrice = config?.harga_cheki_grup ? Number(config.harga_cheki_grup) : 70000
   const groupChekiPrice = config?.harga_cheki_grup_po ? Number(config.harga_cheki_grup_po) : 150000
 
-  // Pricing calculations
   const basePrice = useMemo(() => {
     if (ticketType === 'group') {
       return groupChekiPrice
@@ -400,14 +380,11 @@ export function CheckoutProvider({ children }) {
     return cartItems.reduce((acc, item) => acc + item.totalPrice, 0)
   }, [cartItems])
 
-  // Payment settings
   const enableTf = config ? (config.payment_enable_tf !== 'false' && config.payment_enable_tf !== false) : true
   const enableQris = config ? (config.payment_enable_qris === 'true' || config.payment_enable_qris === true) : false
   const qrisImageUrl = config?.payment_qris_image_url || ''
   const qrisPayload = config?.payment_qris_payload || ''
   const qrisMerchantName = config?.payment_qris_merchant_name || 'Kohi Sekai Official'
-  // 'static' = buyer types the nominal manually, 'dynamic' = nominal locked in the QR.
-  // Legacy installs without the key fall back to dynamic only when a payload exists.
   const qrisMode = config?.payment_qris_mode === 'static' || config?.payment_qris_mode === 'dynamic'
     ? config.payment_qris_mode
     : (qrisPayload ? 'dynamic' : 'static')
@@ -533,7 +510,6 @@ export function CheckoutProvider({ children }) {
           try {
             window.localStorage.removeItem(storageKey)
           } catch {
-            // Ignore
           }
         }
         kohiToast.success('Pesanan tiket berhasil dikonfirmasi!')
@@ -550,7 +526,6 @@ export function CheckoutProvider({ children }) {
   }
 
   const value = {
-    // Event & members
     eventId,
     event,
     allMembers,
@@ -566,7 +541,6 @@ export function CheckoutProvider({ children }) {
     wideChekiEnabled,
     chekiGrupEnabled,
     isGroupEnabled,
-    // Pricing
     config,
     customOptions,
     regularPrice,
@@ -580,7 +554,6 @@ export function CheckoutProvider({ children }) {
     setSesiMode,
     quantity,
     setQuantity,
-    // Cart
     cartItems,
     setCartItems,
     handleAddToCart,
@@ -591,13 +564,11 @@ export function CheckoutProvider({ children }) {
     grandTotal,
     catatan,
     setCatatan,
-    // Form & Auth
     form,
     setForm,
     fanUser,
     isLoggedIn,
     openAuthModal,
-    // Payment
     file,
     setFile,
     filePreview,

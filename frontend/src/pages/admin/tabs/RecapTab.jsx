@@ -77,7 +77,6 @@ const getMemberAccent = (name = '', color) => {
 const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, setRecapEventFilter }) => {
   const sortedEvents = useMemo(() => sortEventsByNearest(events), [events])
 
-  // Default ke event terdekat jika belum ada filter terpilih
   useEffect(() => {
     if (!recapEventFilter && sortedEvents.length > 0) {
       setRecapEventFilter(sortedEvents[0].id)
@@ -107,7 +106,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
   const checkedCount = filteredRecapOrders.filter(o => o.status === 'checked').length
   const completed = filteredRecapOrders.filter(o => o.status === 'completed' || o.status === 'cupon').length
 
-  // Daftar nama member resmi (urut terpanjang dulu supaya matching akurat)
   const knownMembers = useMemo(() => {
     return [...members]
       .filter(m => m?.nama || m?.name)
@@ -117,7 +115,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
   const memberCards = useMemo(() => {
     const map = {}
 
-    // Seed semua member aktif agar yang penjualan 0 tetap tampil
     knownMembers.forEach(m => {
       const name = m.nama || m.name
       map[name] = {
@@ -217,7 +214,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
       <div className="flex justify-between items-center flex-wrap gap-4">
         <div>
           <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight">
@@ -236,7 +232,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
         />
       </div>
 
-      {/* Baris utama */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 bg-[var(--surface)] border border-[var(--primary)]/30 p-6 rounded-2xl flex items-center justify-between">
           <div>
@@ -271,7 +266,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
         </div>
       </div>
 
-      {/* Strip status order */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl px-2 py-1 flex flex-wrap divide-x divide-[var(--border)]">
         {statusItems.map((item, i) => (
           <div key={i} className="flex-1 min-w-[110px] px-4 py-3 text-center sm:text-left">
@@ -281,7 +275,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
         ))}
       </div>
 
-      {/* Rekap per Member */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-[var(--text-primary)]">Rekap per Member</h3>
@@ -299,7 +292,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                   isEmpty ? 'opacity-50' : ''
                 }`}
               >
-                {/* Card Header */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     {m.imageUrl ? (
@@ -334,7 +326,6 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                   </div>
                 </div>
 
-                {/* Rincian per tipe cheki */}
                 {m.typeList.length > 0 ? (
                   <div className="border-t border-[var(--border)] pt-3 space-y-2">
                     <div className="grid grid-cols-12 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] pb-1">

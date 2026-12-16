@@ -1,11 +1,5 @@
-/**
- * FooterWithConfig — DesktopFooter yang fetch config-nya sendiri.
- * Dipakai di halaman publik (Music, Shop, About, Profile) yang tidak
- * menerima config dari parent.  Home sudah pakai DesktopFooter langsung
- * karena useHomeData sudah mengambil config.
- */
 import { useState, useEffect } from 'react'
-import DesktopFooter from './DesktopFooter'
+import KSFooter from '../KSFooter'
 import api from '../../lib/api'
 
 let _cachedFooterConfig = null
@@ -29,5 +23,5 @@ export default function FooterWithConfig() {
     return () => { alive = false }
   }, [])
 
-  return <DesktopFooter config={config} />
+  return <KSFooter config={config} />
 }

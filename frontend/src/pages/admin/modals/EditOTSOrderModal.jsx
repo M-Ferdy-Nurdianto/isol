@@ -276,7 +276,6 @@ const EditOTSOrderModal = ({
         </div>
       </div>
 
-      {/* Selected Items */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
@@ -410,9 +409,7 @@ const EditOTSOrderModal = ({
 
   return (
     <>
-      {/* ── DESKTOP: Fullscreen Overlay (AGENTS.md compliant) ── */}
       <div className="hidden md:flex fixed inset-0 z-50 bg-[var(--background)] flex-col overflow-hidden animate-fade-in">
-        {/* Fixed Header */}
         <div className="bg-[var(--surface)] border-b border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <button
@@ -444,7 +441,6 @@ const EditOTSOrderModal = ({
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="max-w-6xl mx-auto w-full p-8 grid grid-cols-2 gap-6 items-start">
             {renderBuyerSection()}
@@ -452,7 +448,6 @@ const EditOTSOrderModal = ({
           </div>
         </div>
 
-        {/* Fixed Footer */}
         <div className="bg-[var(--surface)] border-t border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
           <div className="text-sm text-[var(--text-secondary)]">
             Total Baru:{' '}
@@ -482,10 +477,8 @@ const EditOTSOrderModal = ({
         </div>
       </div>
 
-      {/* ── MOBILE: Bottom-Sheet Drawer (AGENTS.md compliant) ── */}
       <div className="md:hidden fixed inset-0 z-50 bg-black/90" onClick={() => !saving && onClose?.()} />
       <div className="md:hidden fixed inset-x-0 bottom-0 rounded-t-3xl max-h-[92vh] flex flex-col bg-[var(--surface)] border-t border-[var(--border)] shadow-2xl z-50 animate-slide-up">
-        {/* Drag Bar & Header */}
         <div className="px-5 pt-3 pb-3 border-b border-[var(--border)] shrink-0">
           <div className="w-10 h-1 bg-[var(--border)] rounded-full mx-auto mb-3" />
           <div className="flex items-center justify-between">
@@ -503,13 +496,11 @@ const EditOTSOrderModal = ({
           </div>
         </div>
 
-        {/* Scrollable 1-Col Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
           {renderBuyerSection()}
           {renderMemberPickerSection()}
         </div>
 
-        {/* Sticky Bottom Action Bar */}
         <div className="sticky bottom-0 bg-[var(--surface)] border-t border-[var(--border)] p-4 flex items-center gap-2.5 shrink-0">
           <button
             type="button"

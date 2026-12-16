@@ -15,7 +15,6 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey)
 async function seed() {
   console.log('--- SEEDING & UPDATING DUMMY ORDERS FOR LEADERBOARD ---')
 
-  // 1. Fetch events
   const { data: events, error: eventsErr } = await supabase
     .from('events')
     .select('*')
@@ -32,7 +31,6 @@ async function seed() {
     return
   }
 
-  // 2. Update all existing pending orders for dummy users to 'approved'
   const { error: updateErr } = await supabase
     .from('orders')
     .update({ status: 'approved' })
@@ -42,7 +40,6 @@ async function seed() {
     console.warn('Update pending status warn:', updateErr.message)
   }
 
-  // 3. Fetch members
   const { data: members } = await supabase
     .from('members')
     .select('*')
@@ -50,7 +47,6 @@ async function seed() {
     .neq('member_id', 'kohisekai')
     .eq('is_secret', false)
 
-  // 4. Fetch users
   const { data: users } = await supabase
     .from('users')
     .select('*')
@@ -61,7 +57,6 @@ async function seed() {
     return
   }
 
-  // Insert 10 additional high point orders with 'approved' and 'completed' status
   const statuses = ['approved', 'completed', 'approved']
   const chekiOptions = [
     { name: '2-Shot Cheki (Polaroid)', price: 35000 },
@@ -74,7 +69,7 @@ async function seed() {
     const randomUser = users[i % users.length]
     const randomMember = members[i % members.length]
     const randomOption = chekiOptions[i % chekiOptions.length]
-    const qty = Math.floor(Math.random() * 4) + 1 // 1 - 4
+    const qty = Math.floor(Math.random() * 4) + 1
     const totalHarga = randomOption.price * qty
     const randomStatus = statuses[i % statuses.length]
     const orderNumber = `KS${Date.now()}${Math.floor(Math.random() * 1000)}`

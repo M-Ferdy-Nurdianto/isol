@@ -1,12 +1,6 @@
-/**
- * KohiToast.jsx — Kohi Sekai Custom Toast System (Pure Framer Motion)
- * Design System: Deep Coffee
- * Icons: react-icons (flat, monochrome)
- */
-
 import { createPortal } from 'react-dom'
 import React, { useState, useEffect, useCallback, useRef, forwardRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   FaCheckCircle,
   FaTimesCircle,
@@ -17,7 +11,6 @@ import {
 } from 'react-icons/fa'
 import { webAlert, kohiAlert } from '../../lib/webAlert'
 
-// ── Event Bus Global ──────────────────────────────────────────────────────────
 let _dispatch = null
 const bus = {
   subscribe: (fn) => { _dispatch = fn },
@@ -30,7 +23,6 @@ const nextId = () => ++_id
 
 const DURATION = 2200
 
-// Icon map — flat react-icons
 const ICON_MAP = {
   success: FaCheckCircle,
   error: FaTimesCircle,
@@ -49,7 +41,6 @@ const ICON_COLOR = {
   merch: '#E8944A',
 }
 
-// ── Single Toast Pill Component ──
 const ToastCard = forwardRef(({ t, onDismiss }, ref) => {
   const IconComp = ICON_MAP[t.type] || FaInfoCircle
   const iconColor = ICON_COLOR[t.type] || '#E8944A'
@@ -75,7 +66,6 @@ const ToastCard = forwardRef(({ t, onDismiss }, ref) => {
 })
 ToastCard.displayName = 'ToastCard'
 
-// ── Toast Container Portal ────────────────────────────────────────────────────
 export const KohiToastContainer = () => {
   const [toasts, setToasts] = useState([])
   const timers = useRef({})
@@ -111,10 +101,8 @@ export const KohiToastContainer = () => {
   )
 }
 
-// Backwards compatibility alias
 export const RBToastContainer = KohiToastContainer
 
-// ── Public API ────────────────────────────────────────────────────────────────
 export const kohiToast = {
   cart: (memberName, qty = 1) => {
     bus.emit({
@@ -144,7 +132,6 @@ export const kohiToast = {
   alert: webAlert,
 }
 
-// Backwards compatibility export
 export const rbToast = kohiToast
 export { webAlert, kohiAlert }
 export default kohiToast

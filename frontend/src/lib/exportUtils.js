@@ -316,7 +316,6 @@ export const generatePDF = async ({ api, scope, value, params, events }) => {
           URL.revokeObjectURL(image.src)
           return canvas.toDataURL('image/png')
         } catch (error) {
-          // Try next logo path
         }
       }
       return null

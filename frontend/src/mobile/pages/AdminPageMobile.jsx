@@ -1,4 +1,3 @@
-// Mobile AdminPage - Initialized in Fase 2, ready for Fase 3 & 4 Native UI
 import React from 'react'
 import AdminPageDesktop from '../../desktop/pages/AdminPageDesktop'
 import '../styles/mobile.css'

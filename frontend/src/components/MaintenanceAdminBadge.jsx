@@ -21,12 +21,10 @@ const MaintenanceAdminBadge = () => {
     }
 
     checkAdmin()
-    // Dengarkan event storage bila login/logout di tab lain
     window.addEventListener('storage', checkAdmin)
     return () => window.removeEventListener('storage', checkAdmin)
   }, [])
 
-  // Hanya tampilkan jika website dalam mode maintenance DAN user adalah admin
   if (!isMaintenance || !isAdmin) {
     return null
   }
@@ -50,13 +48,11 @@ const MaintenanceAdminBadge = () => {
         </button>
       ) : (
         <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[var(--background)] hover:bg-[var(--surface)] border border-amber-500/40 shadow-[0_8px_32px_rgba(0,0,0,0.6),0_0_15px_rgba(245,158,11,0.2)] transition-all">
-          {/* Status Dot */}
           <div className="relative flex items-center justify-center">
             <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-amber-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
           </div>
 
-          {/* Label Info */}
           <div className="flex flex-col leading-tight pr-1">
             <div className="flex items-center gap-1.5">
               <FaTools className="text-[10px] text-amber-400" />
@@ -69,7 +65,6 @@ const MaintenanceAdminBadge = () => {
             </span>
           </div>
 
-          {/* Quick link ke Admin Panel */}
           <Link
             to="/admin"
             className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95 hover:text-white"
@@ -78,7 +73,6 @@ const MaintenanceAdminBadge = () => {
             <FaExternalLinkAlt className="text-[8px]" />
           </Link>
 
-          {/* Minimize button */}
           <button
             onClick={() => setIsMinimized(true)}
             title="Kecilkan indikator"

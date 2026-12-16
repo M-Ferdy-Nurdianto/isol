@@ -1,201 +1,342 @@
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { FaCrown, FaCamera, FaCoffee } from 'react-icons/fa'
+import { useEffect, useState } from 'react'
 import api from '../../../lib/api'
 import { getMemberFlavor } from '../../../shared/memberFlavors'
+import {
+  buildMobilePodiumSlots,
+  buildRankFourToTen,
+  CHEKI_TYPE_OPTIONS,
+  getInitials,
+  getRankTheme,
+  normalizeLeaderboardRows,
+  PERIOD_OPTIONS,
+} from '../../../shared/leaderboardUtils'
+import { LeaderboardBackdrop } from '../../../components/home/SectionBackdrops'
+import PodiumStatsBox from '../../../components/home/PodiumStatsBox'
 
-const getInitials = (name) => {
-  if (!name) return 'KS'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  return name.slice(0, 2).toUpperCase()
-}
-
-const KSLeaderboardMobile = ({ members = [], labels = {} }) => {
-  const [leaderboard, setLeaderboard] = useState([])
-  const [loading, setLoading] = useState(true)
+const KSLeaderboardMobile = ({ members = [], labels = {}, initialLeaderboard = null }) => {
+  const [leaderboard, setLeaderboard] = useState(() =>
+    Array.isArray(initialLeaderboard) ? normalizeLeaderboardRows(initialLeaderboard) : []
+  )
+  const [loading, setLoading] = useState(!Array.isArray(initialLeaderboard))
   const [period, setPeriod] = useState('all')
   const [memberId, setMemberId] = useState('all')
-
-  const fetchLeaderboard = async () => {
-    try {
-      setLoading(true)
-      const res = await api.get(`/leaderboard?period=${period}&member_id=${memberId}&cheki_type=all`)
-      if (res.data?.success) {
-        const raw = res.data.data || []
-        const seen = new Map()
-        raw.forEach((entry) => {
-          const key = (entry.name || '').trim().toUpperCase()
-          const existing = seen.get(key)
-          if (!existing || entry.chekiCount > existing.chekiCount) {
-            seen.set(key, entry)
-          }
-        })
-        const deduped = Array.from(seen.values())
-          .sort((a, b) => b.chekiCount - a.chekiCount)
-          .slice(0, 10)
-        setLeaderboard(deduped)
-      }
-    } catch (err) {
-      console.error('KSLeaderboardMobile fetch error:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [chekiType, setChekiType] = useState('all')
 
   useEffect(() => {
-    fetchLeaderboard()
-  }, [period, memberId])
+    let mounted = true
+    const fetchLeaderboard = async () => {
+      try {
+        setLoading(true)
+        const res = await api.get(
+          `/leaderboard?period=${period}&member_id=${memberId}&cheki_type=${chekiType}`
+        )
+        if (!mounted) return
+        if (res.data?.success) {
+          setLeaderboard(normalizeLeaderboardRows(res.data.data || []))
+        }
+      } catch (err) {
+        console.error('KSLeaderboardMobile fetch error:', err)
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
 
-  const displayMembers = members.filter((m) => m.member_id !== 'group')
-  const topFan = leaderboard[0] || null
-  const restFans = leaderboard.slice(1)
+    fetchLeaderboard()
+    return () => {
+      mounted = false
+    }
+  }, [period, memberId, chekiType])
+
+  const displayMembers = Array.isArray(members)
+    ? members.filter((m) => m.member_id !== 'group')
+    : []
+
+  const podiumSlots = buildMobilePodiumSlots(leaderboard)
+  const rankFourToTen = buildRankFourToTen(leaderboard)
 
   return (
-    <section className="relative overflow-hidden bg-[var(--bg-surface-alt)] py-12">
-      <div className="mx-auto w-full max-w-md px-4">
-        <h2
-          className="font-display font-black tracking-[-0.02em] text-[var(--text-primary)]"
-          style={{ fontSize: 'clamp(2.25rem, 10vw, 3.25rem)', lineHeight: 1.02 }}
-        >
-          {labels?.leaderboard_title || 'Top Cheki Regulars'}
-        </h2>
-        <p className="mt-2 text-base leading-relaxed text-[var(--text-secondary)]">
-          {labels?.leaderboard_desc || 'Podium cangkir kolektor cheki Kohi Sekai.'}
-        </p>
+    <section
+      id="barista"
+      className="relative overflow-hidden border-t border-[var(--border-section)] bg-[var(--bg-canvas)] px-4 py-16"
+      aria-label="Leaderboard Barista"
+    >
+      <LeaderboardBackdrop />
 
-        {/* Pill Filters */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {[
-            { id: 'all', label: 'Semua' },
-            { id: 'month', label: 'Bulan Ini' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setPeriod(item.id)}
-              className={`min-h-[38px] rounded-full px-4 text-xs font-bold ${
-                period === item.id
-                  ? 'bg-[var(--bg-contrast-band)] text-[var(--text-on-dark)] dark:bg-[var(--primary)] dark:text-[var(--on-primary)]'
-                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] dark:bg-[var(--surface)]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setMemberId('all')}
-            className={`min-h-[38px] rounded-full px-4 text-xs font-bold ${
-              memberId === 'all'
-                ? 'bg-[var(--accent-primary)] text-[var(--on-primary)]'
-                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] dark:bg-[var(--surface)]'
-            }`}
-          >
-            Semua Member
-          </button>
-
-          {displayMembers.map((m, idx) => {
-            const fl = getMemberFlavor(m, idx)
-            const active = String(memberId) === String(m.member_id)
-            return (
-              <button
-                key={m.member_id}
-                type="button"
-                onClick={() => setMemberId(m.member_id)}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold ${
-                  active
-                    ? 'bg-[var(--bg-contrast-band)] text-[var(--text-on-dark)] dark:bg-[var(--primary)] dark:text-[var(--on-primary)]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] dark:bg-[var(--surface)]'
-                }`}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: m.color || fl.accent }} aria-hidden="true" />
-                {m.nama_panggung}
-              </button>
-            )
-          })}
+      <div className="relative z-10">
+        <div className="mb-6 border-b border-[var(--border-section)] pb-5">
+          <h2 className="ks-zine-title">
+            {!labels?.leaderboard_title || /^papan\s+peringkat$/i.test(labels.leaderboard_title)
+              ? 'Leaderboard'
+              : labels.leaderboard_title}
+          </h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+            {labels?.leaderboard_desc ||
+              'Podium apresiasi untuk para kolektor cheki resmi Kohi Sekai.'}
+          </p>
         </div>
 
-        <div className="mt-5">
-          {loading ? (
-            <div className="rounded-[28px] bg-[var(--bg-surface)] p-6 text-center text-sm text-[var(--text-secondary)] dark:bg-[var(--surface)]">
-              Menyeduh papan peringkat...
-            </div>
-          ) : leaderboard.length === 0 ? (
-            <div className="rounded-[28px] bg-[var(--bg-surface)] p-6 text-center shadow-[0_10px_24px_rgba(42,22,14,0.08)] dark:bg-[var(--surface)]">
-              <p className="text-base font-medium text-[var(--text-secondary)]">
-                Belum ada catatan cheki pada periode ini.
-              </p>
-              <Link
-                to="/shop"
-                className="mt-4 inline-flex min-h-[42px] items-center rounded-full bg-[var(--accent-primary)] px-6 text-xs font-bold text-[var(--on-primary)]"
+        <div className="space-y-2 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-2.5">
+          <div
+            className="grid gap-1.5"
+            style={{
+              gridTemplateColumns:
+                displayMembers.length <= 3
+                  ? `repeat(${1 + displayMembers.length}, minmax(0, 1fr))`
+                  : 'repeat(2, minmax(0, 1fr))',
+            }}
+            role="group"
+            aria-label="Filter member"
+          >
+            <button
+              type="button"
+              onClick={() => setMemberId('all')}
+              className={`flex min-h-[44px] items-center justify-center rounded-[4px] border px-1.5 text-center text-[11px] font-bold leading-tight transition-colors ${
+                memberId === 'all'
+                  ? 'border-[var(--accent-action)] bg-[var(--accent-action)] text-[var(--on-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+              }`}
+            >
+              All Members
+            </button>
+            {displayMembers.map((m, idx) => {
+              const flavor = getMemberFlavor(m, idx)
+              const active = String(memberId) === String(m.member_id)
+              return (
+                <button
+                  key={m.member_id}
+                  type="button"
+                  onClick={() => setMemberId(m.member_id)}
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[4px] border px-1.5 text-center text-[11px] font-bold leading-tight transition-colors ${
+                    active
+                      ? 'border-[var(--accent-action)] bg-[var(--accent-action)] text-[var(--on-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-[2px]"
+                    style={{ backgroundColor: flavor.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{m.nama_panggung}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Filter waktu">
+            {PERIOD_OPTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPeriod(item.id)}
+                className={`flex min-h-[44px] items-center justify-center rounded-[4px] border px-1 text-center text-[11px] font-bold leading-tight transition-colors ${
+                  period === item.id
+                    ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-canvas)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                }`}
               >
-                Pesan Tiket Cheki
-              </Link>
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Filter tipe cheki">
+            {CHEKI_TYPE_OPTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setChekiType(item.id)}
+                className={`flex min-h-[44px] items-center justify-center rounded-[4px] border px-1.5 text-center text-[11px] font-bold leading-tight transition-colors ${
+                  chekiType === item.id
+                    ? 'border-[var(--accent-action)] bg-[var(--accent-action)] text-[var(--on-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6">
+          {loading ? (
+            <div className="space-y-4" aria-busy="true" aria-label="Loading leaderboard">
+              <div className="space-y-3">
+                {[1, 2, 3].map((rank) => (
+                  <div
+                    key={`mob-podium-skel-${rank}`}
+                    className="rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-12 w-12 shrink-0 rounded-full bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="space-y-2">
+                        <div className="h-4 w-16 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                        <div className="h-5 w-28 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      </div>
+                    </div>
+                    <div className="mt-3.5 h-[56px] w-full rounded-[4px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
+                {[4, 5, 6, 7, 8, 9, 10].map((rank) => (
+                  <div
+                    key={`mob-rank-skel-${rank}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-7 shrink-0 font-mono text-xs font-bold tabular-nums text-[var(--text-muted)]">
+                        #{rank}
+                      </span>
+                      <div className="h-3.5 w-28 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    </div>
+                    <div className="h-3.5 w-14 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
-            <div className="space-y-3">
-              {topFan && (
-                <div className="relative overflow-hidden rounded-t-[28px] rounded-b-[40px] bg-[var(--bg-surface)] p-6 text-center shadow-[0_16px_36px_rgba(42,22,14,0.12)] dark:bg-[var(--surface)]">
-                  <div className="absolute inset-x-0 top-0 h-2.5 bg-[var(--accent-gold)]" aria-hidden="true" />
+            <div className="space-y-4">
+              <div className="space-y-3">
+                {podiumSlots.map(({ rank, entry }) => {
+                  const theme = getRankTheme(rank)
 
-                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-gold)] px-3.5 py-1 text-xs font-bold text-[#2A160E]">
-                    <FaCrown aria-hidden="true" />
-                    Peringkat #1
-                  </span>
+                  if (!entry) {
+                    return (
+                      <div
+                        key={`mob-podium-${rank}-empty`}
+                        className="rounded-[6px] border border-dashed border-[var(--border-card)] bg-[var(--bg-surface)] p-4 opacity-80"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--border-card)] bg-[var(--bg-canvas)] font-display text-base font-extrabold text-[var(--text-muted)]">
+                            &ndash;
+                          </div>
+                          <div className="min-w-0">
+                            <span
+                              className="inline-flex items-center rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
+                              style={{
+                                borderColor: theme.border,
+                                backgroundColor: theme.bg,
+                                color: theme.sub,
+                              }}
+                            >
+                              Top #{rank}
+                            </span>
+                            <h3 className="mt-1 text-base font-bold text-[var(--text-secondary)]">
+                              Open Spot
+                            </h3>
+                            <p className="text-[11px] text-[var(--text-muted)]">No cheki recorded yet</p>
+                          </div>
+                        </div>
 
-                  <div className="mx-auto mt-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-contrast-band)] font-display text-lg font-bold text-[var(--text-on-dark)]">
-                    {topFan.avatarUrl ? (
-                      <img src={topFan.avatarUrl} alt={topFan.name} className="h-full w-full object-cover" />
-                    ) : (
-                      getInitials(topFan.name)
-                    )}
-                  </div>
+                        <PodiumStatsBox empty className="mt-3.5" />
+                      </div>
+                    )
+                  }
 
-                  <h3 className="mt-3 font-display text-2xl font-bold text-[var(--text-primary)]">
-                    {topFan.name}
-                  </h3>
-                  {topFan.oshiName && (
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--accent-primary)]">
-                      Oshi: {topFan.oshiName}
-                    </p>
-                  )}
-
-                  <div className="mt-4 inline-flex items-baseline gap-2 rounded-full bg-[var(--bg-surface-alt)] px-5 py-1.5 dark:bg-[var(--background)]">
-                    <FaCamera className="text-xs text-[var(--accent-primary)]" aria-hidden="true" />
-                    <span className="font-display text-2xl font-black text-[var(--text-primary)]">{topFan.chekiCount}</span>
-                    <span className="text-xs font-semibold text-[var(--text-secondary)]">Cheki</span>
-                  </div>
-                </div>
-              )}
-
-              {restFans.length > 0 && (
-                <div className="space-y-2.5">
-                  {restFans.map((entry, idx) => (
+                  const oshiLabel = entry.memberName || entry.oshiName || ''
+                  return (
                     <div
-                      key={`${entry.name}-${idx}`}
-                      className="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--bg-surface)] px-4 py-3 shadow-[0_6px_16px_rgba(42,22,14,0.07)] dark:bg-[var(--surface)]"
+                      key={`mob-podium-${rank}-${entry.name}`}
+                      className="rounded-[6px] border p-4"
+                      style={{
+                        backgroundColor: theme.bg,
+                        borderColor: theme.border,
+                      }}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface-alt)] font-mono text-xs font-bold text-[var(--text-primary)] dark:bg-[var(--background)]">
-                          <FaCoffee className="mr-0.5 text-[10px] text-[var(--accent-primary)]" aria-hidden="true" />
-                          {idx + 2}
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-contrast-band)] font-display text-base font-extrabold text-[var(--text-on-dark)]">
+                          {entry.avatarUrl ? (
+                            <img src={entry.avatarUrl} alt={entry.name} className="h-full w-full object-cover" />
+                          ) : (
+                            getInitials(entry.name)
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <span
+                            className="inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em]"
+                            style={{
+                              backgroundColor: theme.badgeBg,
+                              color: theme.badgeFg,
+                            }}
+                          >
+                            Top #{rank}
+                          </span>
+                          <h3 className="mt-1 truncate font-display text-xl font-extrabold uppercase leading-tight text-[var(--text-primary)]">
+                            {entry.name}
+                          </h3>
+                          {oshiLabel ? (
+                            <p className="mt-0.5 text-xs font-semibold" style={{ color: theme.sub }}>
+                              Oshi: {oshiLabel}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <PodiumStatsBox
+                        chekiCount={entry.chekiCount}
+                        points={entry.points}
+                        className="mt-3.5"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
+                {rankFourToTen.map(({ rank, entry }) => {
+                  if (!entry) {
+                    return (
+                      <div
+                        key={`mob-rank-${rank}`}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 text-[var(--text-muted)]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="w-7 shrink-0 font-mono text-xs font-bold tabular-nums">
+                            #{rank}
+                          </span>
+                          <span className="truncate text-xs">Open spot</span>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs">&ndash;</span>
+                      </div>
+                    )
+                  }
+
+                  const oshiLabel = entry.memberName || entry.oshiName || ''
+                  return (
+                    <div
+                      key={`mob-rank-${rank}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <div className="flex min-w-0 items-baseline gap-2.5">
+                        <span className="w-7 shrink-0 font-mono text-xs font-bold tabular-nums text-[var(--accent-text)]">
+                          #{rank}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[var(--text-primary)]">{entry.name}</p>
-                          {entry.oshiName && (
-                            <p className="text-xs text-[var(--text-secondary)]">Oshi: {entry.oshiName}</p>
-                          )}
+                          {oshiLabel ? (
+                            <p className="truncate text-[11px] text-[var(--text-secondary)]">Oshi: {oshiLabel}</p>
+                          ) : null}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[var(--bg-surface-alt)] px-3 py-1 text-xs font-bold text-[var(--text-primary)] dark:bg-[var(--background)]">
-                        {entry.chekiCount} Cheki
-                      </span>
+                      <div className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap font-mono text-[11px] tabular-nums">
+                        <span className="font-bold text-[var(--text-primary)]">
+                          {entry.chekiCount} Cheki
+                        </span>
+                        {entry.points !== undefined && entry.points !== null ? (
+                          <>
+                            <span className="text-[var(--text-muted)]" aria-hidden="true">
+                              &middot;
+                            </span>
+                            <span className="text-[var(--text-secondary)]">{entry.points} Poin</span>
+                          </>
+                        ) : null}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>

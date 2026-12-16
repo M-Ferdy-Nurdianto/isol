@@ -1,6 +1,14 @@
 import { Link, useLocation } from 'react-router-dom'
-import { motion } from 'motion/react'
-import { FaHome, FaUsers, FaStore, FaMusic, FaUser, FaSun, FaMoon, FaShoppingBag } from 'react-icons/fa'
+import {
+  FaHome,
+  FaUsers,
+  FaStore,
+  FaMusic,
+  FaUser,
+  FaSun,
+  FaMoon,
+  FaShoppingBag,
+} from 'react-icons/fa'
 import { useTheme } from '../context/ThemeContext'
 import { useFanAuth } from '../context/FanAuthContext'
 import { useMerchCart } from '../context/MerchCartContext'
@@ -50,163 +58,124 @@ const KSHeader = () => {
 
   return (
     <>
-      {/* =========================================================================
-          DESKTOP FLOATING ISLAND NAVBAR (hidden md:flex)
-          Floating island pill without screen-wide background strip
-          ========================================================================= */}
-      <header className="hidden md:flex fixed top-0 inset-x-0 z-50 justify-center px-6 pt-4 pointer-events-none bg-transparent border-none shadow-none">
-        <div className="relative w-full max-w-4xl lg:max-w-5xl pointer-events-auto">
-          <nav 
-            className="w-full rounded-full border px-6 h-14 flex items-center justify-between transition-all duration-300 relative z-50 bg-[#FFFDF9] dark:bg-[#342B23] border-[#1C130E]/30 dark:border-[#46392F] shadow-[0_12px_28px_rgba(28,19,14,0.14)] dark:shadow-lg dark:shadow-black/25"
+      <header className="hidden md:block sticky top-0 inset-x-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between gap-6 px-6 lg:px-10">
+          <Link
+            to="/"
+            className="flex shrink-0 items-center transition-opacity hover:opacity-85"
+            aria-label="Kohi Sekai, beranda"
           >
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group flex-shrink-0" aria-label="Kohi Sekai, beranda">
-              <div className="relative">
-                <span className="text-xl font-black tracking-tighter text-[#1C130E] dark:text-text-primary group-hover:text-primary transition-colors duration-200">
-                  KOHI
-                </span>
-                <span className="text-xl font-black tracking-tighter text-primary">
-                  SEKAI
-                </span>
-              </div>
-            </Link>
-
-            {/* Desktop Navigation - Centered Pill Group */}
-            <div 
-              className="flex items-center gap-1 p-1 rounded-full border transition-all duration-200 bg-[#E8DDD0] dark:bg-[#28211B] border-[#1C130E]/20 dark:border-[#3E3228]"
-            >
-              {navLinks.map((link) => {
-                const active = isActive(link.href)
-                return (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    className={`relative px-4 py-1.5 text-xs font-semibold tracking-wider uppercase transition-colors duration-200 rounded-full ${
-                      active
-                        ? 'bg-[var(--primary)] text-white shadow-sm'
-                        : 'text-[#5C4738] dark:text-[#B0A599] hover:text-[#1C130E] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="relative z-10">{link.name}</span>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* Actions: Theme Toggle, Cart & Fan Profile */}
-            <div className="flex items-center gap-2.5 flex-shrink-0">
-              {/* Cart Button */}
-              <button
-                type="button"
-                data-cart-icon
-                onClick={openCart}
-                className="relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 border bg-[#E8DDD0] dark:bg-[#28211B] border-[#1C130E]/20 dark:border-[#3E3228] text-[#5C4738] dark:text-[#B0A599] hover:text-[#1C130E] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
-                aria-label="Keranjang Belanja"
-                title="Buka Keranjang"
-              >
-                <FaShoppingBag size={13} />
-                {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--accent-primary)] text-white text-[9px] font-mono font-black flex items-center justify-center shadow-md animate-pulse">
-                    {totalItems}
-                  </span>
-                )}
-              </button>
-
-              {/* Theme Toggle Button */}
-              <button
-                onClick={toggleTheme}
-                className="w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 border bg-[#E8DDD0] dark:bg-[#28211B] border-[#1C130E]/20 dark:border-[#3E3228] text-[#5C4738] dark:text-[#B0A599] hover:text-[#1C130E] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
-                aria-label="Toggle theme"
-              >
-                {theme === 'dark' ? <FaSun size={14} /> : <FaMoon size={14} />}
-              </button>
-
-              {/* Fan User Button */}
-              <Link
-                to={isLoggedIn ? "/profile" : "/login"}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 border bg-[#E8DDD0] dark:bg-[#28211B] border-[#1C130E]/20 dark:border-[#3E3228] hover:bg-black/5 dark:hover:bg-white/10 overflow-hidden ${
-                  isLoggedIn 
-                    ? 'text-primary' 
-                    : 'text-[#5C4738] dark:text-white hover:text-[#1C130E]'
-                }`}
-                aria-label="Profil Penggemar"
-              >
-                {isLoggedIn && fanUser?.image_url ? (
-                  <img 
-                    src={getAssetPath(fanUser.image_url)} 
-                    alt={fanUser?.nama || 'Profil'} 
-                    className="w-full h-full object-cover" 
-                    onError={(e) => { e.currentTarget.style.display = 'none'; if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'inline-block'; }}
-                  />
-                ) : null}
-                <FaUser size={13} style={{ display: isLoggedIn && fanUser?.image_url ? 'none' : 'inline-block' }} />
-              </Link>
-            </div>
-          </nav>
-        </div>
-      </header>
-
-      {/* =========================================================================
-          MOBILE TOP BAR (md:hidden)
-          Brand Logo di kiri + Tombol Ganti Tema di ATAS KANAN SAJA
-          Warna Selaras & Sedikit Lebih Terang (#28211B)
-          ========================================================================= */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-50 flex items-center justify-between px-4 pt-3 pb-2.5 bg-[#FFFDF9] dark:bg-[#28211B] border-b border-[#1C130E]/20 dark:border-[#3E3228] shadow-[0_4px_14px_rgba(28,19,14,0.08)] dark:shadow-sm">
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2 group flex-shrink-0" aria-label="Kohi Sekai, beranda">
-          <div className="relative">
-            <span className="text-lg font-black tracking-tighter text-[#1C130E] dark:text-text-primary">
-              KOHI <span className="text-primary">SEKAI</span>
+            <span className="whitespace-nowrap font-display text-2xl font-extrabold tracking-[0.02em] leading-none text-[var(--text-primary)]">
+              KOHI<span className="text-[var(--accent-primary)]">SEKAI</span>
             </span>
+          </Link>
+
+          <nav className="flex items-center gap-1" aria-label="Navigasi utama">
+            {navLinks.map((link) => {
+              const active = isActive(link.href)
+              return (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  onClick={(e) => {
+                    if (e.detail > 0) e.currentTarget.blur()
+                  }}
+                  className={`whitespace-nowrap rounded-[4px] px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] transition-colors focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${active
+                    ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                    }`}
+                >
+                  {link.name}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] bg-[var(--bg-surface)] px-3.5 text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              aria-label="Ganti Mode Terang atau Gelap"
+              title="Ganti Tema"
+            >
+              {theme === 'dark' ? <FaSun size={12} aria-hidden="true" /> : <FaMoon size={12} aria-hidden="true" />}
+              <span>{theme === 'dark' ? 'Dark' : 'Light'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-cart-icon
+              onClick={openCart}
+              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] bg-[var(--bg-surface)] px-3.5 text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              aria-label="Keranjang Belanja"
+              title="Buka Keranjang"
+            >
+              <FaShoppingBag size={12} aria-hidden="true" />
+              <span className="tabular-nums">Cart ({totalItems})</span>
+            </button>
+
+            <Link
+              to={isLoggedIn ? '/profile' : '/login'}
+              className="flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] bg-[var(--bg-surface-alt)] px-4 text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-action)] hover:text-[var(--on-primary)]"
+              aria-label={isLoggedIn ? 'Profil Penggemar' : 'Masuk'}
+            >
+              {isLoggedIn && fanUser?.image_url ? (
+                <img
+                  src={getAssetPath(fanUser.image_url)}
+                  alt={fanUser?.nama || 'Profil'}
+                  className="h-5 w-5 rounded-[2px] object-cover"
+                />
+              ) : (
+                <FaUser size={11} aria-hidden="true" />
+              )}
+              <span>{isLoggedIn ? 'Profil' : 'Login'}</span>
+            </Link>
           </div>
-        </Link>
-
-        {/* Top Right Controls: Cart Button (always visible on mobile) & Theme Toggle */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-cart-icon
-            onClick={openCart}
-            className="relative w-9 h-9 rounded-full flex items-center justify-center border bg-[#E8DDD0] dark:bg-[#342B23] border-[#1C130E]/20 dark:border-[#46392F] text-primary active:scale-95 transition-transform shadow-sm"
-            aria-label="Keranjang Belanja"
-            title="Keranjang Belanja"
-          >
-            <FaShoppingBag size={13} />
-            {totalItems > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--accent-primary)] text-white text-[9px] font-mono font-black flex items-center justify-center shadow-md animate-pulse">
-                {totalItems}
-              </span>
-            )}
-          </button>
-
-          {/* Tombol Ganti Tema - Di Atas Kanan Saja */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-9 h-9 rounded-full flex items-center justify-center border bg-[#E8DDD0] dark:bg-[#342B23] border-[#1C130E]/20 dark:border-[#46392F] text-[#5C4738] dark:text-[#B0A599] active:scale-95 transition-transform shadow-sm"
-            aria-label="Ganti Tema"
-            title="Ganti Tema"
-          >
-            {theme === 'dark' ? <FaSun size={14} className="text-[#E8944A]" /> : <FaMoon size={14} className="text-[#5C4738]" />}
-          </button>
         </div>
       </header>
 
-      {/* =========================================================================
-          MOBILE FLOATING CIRCLE CAPSULE BOTTOM NAVBAR (md:hidden)
-          Icon Only (Tanpa Teks) + Shop Icon Store + Safe Area Padding
-          Warna Selaras & Sedikit Lebih Terang (#28211B)
-          Disembunyikan otomatis bila ada sheet, checkout, atau overlay aksi aktif
-          ========================================================================= */}
+      <header
+        className="md:hidden sticky top-0 inset-x-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 text-[var(--text-primary)]"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="flex h-14 items-center justify-between gap-2">
+          <Link to="/" className="inline-flex min-h-[44px] items-center" aria-label="Kohi Sekai, beranda">
+            <span className="font-display text-xl font-extrabold tracking-[0.02em] leading-none text-[var(--text-primary)]">
+              KOHI<span className="text-[var(--accent-primary)]">SEKAI</span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-cart-icon
+              onClick={openCart}
+              className="relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-[4px] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-primary)]"
+              aria-label="Keranjang Belanja"
+            >
+              <FaShoppingBag size={12} aria-hidden="true" />
+              <span className="tabular-nums">{totalItems}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-11 w-11 items-center justify-center rounded-[4px] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              aria-label="Ganti Tema"
+            >
+              {theme === 'dark' ? <FaSun size={13} aria-hidden="true" /> : <FaMoon size={13} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
       {!shouldHideBottomNav && (
-        <div 
-          className="md:hidden fixed bottom-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        <div
+          className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 pt-1.5"
+          style={{ paddingBottom: 'calc(6px + env(safe-area-inset-bottom, 0px))' }}
         >
-          <nav
-            aria-label="Mobile Navigation"
-            className="pointer-events-auto w-full max-w-[320px] rounded-full p-1.5 flex items-center justify-between border bg-[#FFFDF9] dark:bg-[#28211B] border-[#1C130E]/25 dark:border-[#3E3228] shadow-[0_14px_30px_rgba(28,19,14,0.18)] dark:shadow-2xl dark:shadow-black/60"
-          >
+          <nav aria-label="Mobile Navigation" className="grid grid-cols-5 gap-1">
             {bottomTabs.map((tab) => {
               const active = isTabActive(tab)
               const Icon = tab.icon
@@ -216,27 +185,24 @@ const KSHeader = () => {
                   key={tab.name}
                   to={tab.href}
                   aria-label={tab.name}
-                  title={tab.name}
-                  style={active ? { backgroundColor: 'var(--primary)', color: '#ffffff' } : {}}
-                  className={`w-11 h-11 flex items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
-                    active
-                      ? 'shadow-md shadow-primary/30 text-white font-black'
-                      : 'text-[#5C4738] dark:text-[#B0A599] hover:text-[#1C130E] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
+                  className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[4px] text-[10px] font-semibold transition-colors ${active
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-text)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+                    }`}
                 >
+                  {active ? (
+                    <span className="absolute inset-x-2 top-0 h-[2px] bg-[var(--accent-action)]" aria-hidden="true" />
+                  ) : null}
                   {tab.name === 'Profil' && isLoggedIn && fanUser?.image_url ? (
-                    <div className="w-6 h-6 rounded-full overflow-hidden border border-current shrink-0">
-                      <img 
-                        src={getAssetPath(fanUser.image_url)} 
-                        alt="PP" 
-                        className="w-full h-full object-cover" 
-                        onError={(e) => { e.currentTarget.style.display = 'none'; if (e.currentTarget.nextElementSibling) e.currentTarget.nextElementSibling.style.display = 'block'; }}
-                      />
-                      <Icon size={18} style={{ display: 'none' }} />
-                    </div>
+                    <img
+                      src={getAssetPath(fanUser.image_url)}
+                      alt="Profil"
+                      className="h-4 w-4 rounded-[2px] object-cover"
+                    />
                   ) : (
-                    <Icon size={18} />
+                    <Icon size={14} aria-hidden="true" />
                   )}
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.04em]">{tab.name}</span>
                 </Link>
               )
             })}
@@ -244,7 +210,6 @@ const KSHeader = () => {
         </div>
       )}
 
-      {/* Global Modal for Fan Order History */}
       <FanOrderHistoryModal />
     </>
   )

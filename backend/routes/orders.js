@@ -7,7 +7,6 @@ import { deletePaymentProofFiles } from '../utils/storageCleaner.js'
 
 const router = express.Router()
 
-// GET: Fetch all orders with filters
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const { status, dateFrom, dateTo, search, is_ots, event_id } = req.query
@@ -29,7 +28,6 @@ router.get('/', authMiddleware, async (req, res) => {
       `)
       .order('created_at', { ascending: false })
 
-    // Filter by status
     if (status && status !== 'all') {
       if (status === 'checked') {
         query = query.in('status', ['checked', 'paid', 'approved'])
@@ -38,18 +36,15 @@ router.get('/', authMiddleware, async (req, res) => {
       }
     }
 
-    // Filter by OTS
     if (is_ots !== undefined && is_ots !== 'all') {
       query = query.eq('is_ots', is_ots === 'true')
     }
 
-    // Filter by event_id
     if (event_id && event_id !== 'all') {
       console.log('[Orders] Filtering by event_id:', event_id)
       query = query.eq('event_id', event_id)
     }
 
-    // Filter by date range
     if (dateFrom) {
       query = query.gte('created_at', dateFrom)
     }
@@ -57,7 +52,6 @@ router.get('/', authMiddleware, async (req, res) => {
       query = query.lte('created_at', dateTo)
     }
 
-    // Search by name or order number
     if (search) {
       query = query.or(`nama_lengkap.ilike.%${search}%,email.ilike.%${search}%,order_number.ilike.%${search}%`)
     }
@@ -75,7 +69,6 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 })
 
-// GET: Fetch single order by ID
 router.get('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -105,12 +98,8 @@ router.get('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// POST: Create new PO order (from customer - Pre-Order checkout)
-// Updated 2026-10-02: Support cheki_type (regular/wide/grup), validate each toggle
-//   + recalculate price from config (never trust client price)
 router.post('/', async (req, res) => {
   try {
-    // Check maintenance mode (Admin with valid token can bypass for testing)
     let isAdmin = false
     const token = req.headers.authorization?.split(' ')[1]
     if (token) {
@@ -136,7 +125,6 @@ router.post('/', async (req, res) => {
 
     const { event_id, nama_lengkap, kontak, items, payment_proof_url, catatan, user_id } = req.body
 
-    // Validate event_id
     if (!event_id) {
       return res.status(400).json({ error: 'Event ID is required' })
     }
@@ -149,14 +137,13 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket.' })
     }
 
-    // ── 1. Baca config toggles & harga PO ───────────────────────────────
     const getConfig = async (key, fallback = null) => {
       const { data } = await supabase.from('config').select('value').eq('key', key).maybeSingle()
       return data ? data.value : fallback
     }
     const regularChekiEnabled = (await getConfig('regular_cheki_enabled', 'true')) !== 'false'
     const wideChekiEnabled    = (await getConfig('wide_cheki_enabled', 'true'))    !== 'false'
-    const chekiGrupEnabled    = (await getConfig('cheki_grup_enabled', 'false')) === 'true' // default OFF
+    const chekiGrupEnabled    = (await getConfig('cheki_grup_enabled', 'false')) === 'true'
     const hargaPoRegular      = Number(await getConfig('harga_cheki_per_member', '40000')) || 40000
     const hargaPoWide         = Number(await getConfig('harga_cheki_grup', '70000'))        || 70000
     const hargaPoChekiGrup    = Number(await getConfig('harga_cheki_grup_po', '150000'))   || 150000
@@ -173,16 +160,13 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // ── 2. Validasi items per cheki_type + recalc harga (JANGAN PERCAYA CLIENT) ─
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     let total_harga = 0
     const cleanedItems = []
 
     for (const itm of items) {
-      // Tentukan cheki_type (backward compat: item dengan member_id='group' berarti CHEKI GRUP (jika tanpa field cheki_type)
       const legacyIsGroup = itm.member_id === 'group' || itm.member_id === 'grup'
       let type = itm.cheki_type || (legacyIsGroup ? 'grup' : 'regular')
-      // Jika label item.name mengandung 'wide' tapi bukan grup, anggap wide (bukan grup)
       if (!itm.cheki_type && !legacyIsGroup && typeof itm.name && /\bwide\b/i.test(itm.name)) {
         type = 'wide'
       }
@@ -192,7 +176,6 @@ router.post('/', async (req, res) => {
       let memberIdDb = null
 
       if (type === 'grup' || legacyIsGroup) {
-        // ── Cheki Grup (semua member) ──
         if (!chekiGrupEnabled) {
           return res.status(400).json({ error: 'Cheki Grup (Semua Member) saat ini tidak tersedia.' })
         }
@@ -200,7 +183,6 @@ router.post('/', async (req, res) => {
         itemName = itm.name || 'Cheki Grup (Semua Member)'
         memberIdDb = null
       } else if (type === 'wide') {
-        // ── Wide Cheki PER MEMBER ──
         if (!wideChekiEnabled) {
           return res.status(400).json({ error: 'Wide Cheki saat ini tidak tersedia.' })
         }
@@ -211,7 +193,6 @@ router.post('/', async (req, res) => {
         itemName = itm.name || `Wide Cheki ${itm.member_id}`
         memberIdDb = itm.member_id
       } else {
-        // ── Default: Regular Cheki PER MEMBER ──
         if (!regularChekiEnabled) {
           return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
         }
@@ -235,15 +216,12 @@ router.post('/', async (req, res) => {
 
     const orderNumber = `KS${Date.now()}`
 
-    // Generate auto email from timestamp
     const autoEmail = `order-${Date.now()}@kohisekai.com`
 
-    // Determine if kontak is phone or instagram
     const isPhone = kontak && /^[0-9+\-\s()]+$/.test(kontak)
     const whatsapp = isPhone ? kontak : '-'
     const instagram = !isPhone && kontak ? kontak : '-'
 
-    // Insert order
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
@@ -265,7 +243,6 @@ router.post('/', async (req, res) => {
 
     if (orderError) throw orderError
 
-    // Insert order items WITH cheki_type
     const orderItemsDb = cleanedItems.map(itm => ({ ...itm, order_id: order.id }))
     const { error: itemsError } = await supabase.from('order_items').insert(orderItemsDb)
 
@@ -278,14 +255,10 @@ router.post('/', async (req, res) => {
   }
 })
 
-// POST: Create OTS (On The Spot) order by admin
-// Updated 2026-10-02: Support cheki_type (regular/wide/grup), validate each toggle
-//   + recalculate price from config (never trust client price)
 router.post('/ots', authMiddleware, async (req, res) => {
   try {
     const { event_id, nama_lengkap, whatsapp, email, instagram, items, payment_method, user_id } = req.body
 
-    // ── 1. Batch baca config toggles & harga (1 batch DB query) ──────
     const { data: configs } = await supabase
       .from('config')
       .select('key, value')
@@ -306,7 +279,6 @@ router.post('/ots', authMiddleware, async (req, res) => {
     const hargaOtsWide        = isMemberOts ? memberOtsWide    : (Number(cfgMap.get('harga_ots_grup_non_member')) || memberOtsWide)
     const hargaOtsChekiGrup   = isMemberOts ? memberOtsGrup    : (Number(cfgMap.get('harga_cheki_grup_ots_non_member')) || memberOtsGrup)
 
-    // ── 2. Validasi event ─────────────────────────────────────────────
     if (!event_id) {
       return res.status(400).json({ error: 'Event ID is required' })
     }
@@ -333,7 +305,6 @@ router.post('/ots', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket cheki.' })
     }
 
-    // ── 3. Validasi items per cheki_type + recalc harga (JANGAN PERCAYA CLIENT) ─
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     let total_harga = 0
     const cleanedItems = []
@@ -390,7 +361,6 @@ router.post('/ots', authMiddleware, async (req, res) => {
         itemName = itm.name || `Wide Cheki ${itm.member_id}`
         memberIdDb = itm.member_id
       } else {
-        // Default: Regular Cheki (per member)
         if (!regularChekiEnabled) {
           return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
         }
@@ -412,7 +382,6 @@ router.post('/ots', authMiddleware, async (req, res) => {
       })
     }
 
-    // ── 4. Insert ORDER (checked=lunas, created_by=admin, is_ots=true) ─
     const orderNumber = `KS-OTS${Date.now()}`
     const { data: order, error: orderError } = await supabase
       .from('orders')
@@ -435,7 +404,6 @@ router.post('/ots', authMiddleware, async (req, res) => {
 
     if (orderError) throw orderError
 
-    // ── 5. Insert ORDER_ITEMS (dengan cheki_type terisi) ─────────────
     const orderItemsDb = cleanedItems.map(itm => ({ ...itm, order_id: order.id }))
     const { error: itemsError } = await supabase.from('order_items').insert(orderItemsDb)
     if (itemsError) throw itemsError
@@ -447,12 +415,10 @@ router.post('/ots', authMiddleware, async (req, res) => {
   }
 })
 
-// POST: Create OTS (On The Spot) order by LOGGED IN FAN USER
 router.post('/ots-user', async (req, res) => {
   try {
     const { event_id, items, payment_method, user_id: bodyUserId } = req.body
 
-    // ── 1. Verifikasi fan token (MANDATORY) ─────────────────────────────
     const token = req.headers.authorization?.split(' ')[1]
     if (!token) {
       return res.status(401).json({ error: 'Login terlebih dahulu untuk order OTS' })
@@ -467,12 +433,10 @@ router.post('/ots-user', async (req, res) => {
     if (!fanUserId) {
       return res.status(401).json({ error: 'Token tidak memuat data user' })
     }
-    // Cegah user memalsukan user_id milik orang lain (injection block)
     if (bodyUserId && String(bodyUserId) !== String(fanUserId)) {
       return res.status(403).json({ error: 'Anda hanya boleh membuat order atas nama akun sendiri.' })
     }
 
-    // ── 2. Ambil data fan user dari DB (nama dari DB, bukan body client) ─
     const { data: fanUser, error: fanUserError } = await supabase
       .from('users')
       .select('id, nama, email, whatsapp, instagram')
@@ -482,7 +446,6 @@ router.post('/ots-user', async (req, res) => {
       return res.status(404).json({ error: 'Akun fan tidak ditemukan di database.' })
     }
 
-    // ── 3. Batch baca CONFIG toggles dan harga (1 query) ────────────────
     const { data: configs } = await supabase
       .from('config')
       .select('key, value')
@@ -498,7 +461,6 @@ router.post('/ots-user', async (req, res) => {
     const hargaOtsWide        = Number(cfgMap.get('harga_ots_grup'))        || 80000
     const hargaOtsChekiGrup   = Number(cfgMap.get('harga_cheki_grup_ots')) || 150000
 
-    // ── 4. Validasi event harus AKTIF ───────────────────────────────────
     if (!event_id) return res.status(400).json({ error: 'Event ID wajib dipilih' })
     const { data: eventData, error: evErr } = await supabase
       .from('events')
@@ -516,7 +478,6 @@ router.post('/ots-user', async (req, res) => {
       }
       effectiveUserOtsRegular = Number(eventData.harga_cheki_ots) || Number(eventData.harga_cheki_po) || hargaOtsRegular
     }
-    // Cek tanggal event >= hari ini
     const months = { 'Januari': 0, 'Februari': 1, 'Maret': 2, 'April': 3, 'Mei': 4, 'Juni': 5, 'Juli': 6, 'Agustus': 7, 'September': 8, 'Oktober': 9, 'November': 10, 'Desember': 11 }
     const evDate = new Date(eventData.tahun, months[eventData.bulan] || 0, eventData.tanggal)
     const today = new Date(); today.setHours(0, 0, 0, 0)
@@ -524,7 +485,6 @@ router.post('/ots-user', async (req, res) => {
       return res.status(400).json({ error: 'Event ini sudah lewat, tidak bisa order OTS.' })
     }
 
-    // ── 5. Validasi items + recalculate harga dari config (JANGAN PERCAYA CLIENT) ─
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket cheki.' })
     }
@@ -567,7 +527,6 @@ router.post('/ots-user', async (req, res) => {
           itemName = `${itemName} (${itm.size})`
         }
       } else if (type === 'grup') {
-        // ── Validasi Cheki Grup ──
         if (!chekiGrupEnabled) {
           return res.status(400).json({ error: 'Cheki Grup (Semua Member) saat ini tidak tersedia.' })
         }
@@ -575,7 +534,6 @@ router.post('/ots-user', async (req, res) => {
         itemName = itm.name || 'Cheki Grup (Semua Member)'
         memberIdDb = null
       } else if (type === 'wide') {
-        // ── Validasi Wide Cheki (per member) ──
         if (!wideChekiEnabled) {
           return res.status(400).json({ error: 'Wide Cheki saat ini tidak tersedia.' })
         }
@@ -586,7 +544,6 @@ router.post('/ots-user', async (req, res) => {
         itemName = itm.name || `Wide Cheki ${itm.member_id}`
         memberIdDb = itm.member_id
       } else {
-        // ── Default: Regular Cheki (per member) ──
         if (!regularChekiEnabled) {
           return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
         }
@@ -608,29 +565,27 @@ router.post('/ots-user', async (req, res) => {
       })
     }
 
-    // ── 6. Insert ORDER (pending, created_by='customer', is_ots=true) ──
     const orderNumber = `KS-OTSU${Date.now()}`
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
         order_number: orderNumber,
         event_id,
-        user_id: fanUserId, // DIPAKSA dari token, bukan body client
-        nama_lengkap: fanUser.nama, // Nama dari DB fan user
+        user_id: fanUserId,
+        nama_lengkap: fanUser.nama,
         whatsapp: fanUser.whatsapp || '-',
         email: fanUser.email || `ots-user-${Date.now()}@kohisekai.com`,
         instagram: fanUser.instagram || '-',
         total_harga,
-        status: 'pending', // Status awal PENDING sampai admin konfirmasi di venue
+        status: 'pending',
         is_ots: true,
-        created_by: 'customer', // SUMBER: user (OTS - User)
+        created_by: 'customer',
         payment_proof_url: payment_method || 'Cash'
       })
       .select()
       .single()
     if (orderError) throw orderError
 
-    // ── 7. Insert ORDER_ITEMS (dengan cheki_type terisi) ────────────────
     const orderItemsDb = cleanedItems.map(itm => ({ ...itm, order_id: order.id }))
     const { error: itemsError } = await supabase.from('order_items').insert(orderItemsDb)
     if (itemsError) throw itemsError
@@ -642,9 +597,6 @@ router.post('/ots-user', async (req, res) => {
   }
 })
 
-// Also UPDATE existing OTS ADMIN endpoint to include cheki_type & Cheki Grup validation
-// (in-place edit / override handled above by admin flow, keep endpoint compatible with old items)
-// PUT: Edit an existing OTS order (items, buyer info, payment method, event)
 router.put('/:id/ots', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -775,7 +727,6 @@ router.put('/:id/ots', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update order status
 router.patch('/:id/status', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -802,7 +753,6 @@ router.patch('/:id/status', authMiddleware, async (req, res) => {
   }
 })
 
-// GET: Export orders to Excel
 router.get('/export/excel', authMiddleware, async (req, res) => {
   try {
     const { dateFrom, dateTo, status, is_ots, search, event_id } = req.query
@@ -821,7 +771,6 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
       `)
       .order('created_at', { ascending: false })
 
-    // Apply filters
     if (status && status !== 'all') query = query.eq('status', status)
     if (is_ots !== undefined && is_ots !== 'all') query = query.eq('is_ots', is_ots === 'true')
     if (event_id && event_id !== 'all') query = query.eq('event_id', event_id)
@@ -833,7 +782,6 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
 
     if (error) throw error
 
-    // Create Excel workbook
     const workbook = new ExcelJS.Workbook()
     const worksheet = workbook.addWorksheet('KOHI_SEKAI_REPORT')
 
@@ -1131,7 +1079,6 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete order (Admin only)
 router.delete('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params
@@ -1150,7 +1097,6 @@ router.delete('/:id', authMiddleware, requireAdmin, async (req, res) => {
   }
 })
 
-// DELETE: Bulk delete orders with filters (Clean DB + Purge Storage Files) (Admin only)
 router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { deleteType, eventId, weeks, months } = req.body
@@ -1159,7 +1105,6 @@ router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
 
     let query = supabase.from('orders').select('id, payment_proof_url')
 
-    // Apply filters based on delete type
     if (deleteType === 'event' && eventId) {
       query = query.eq('event_id', eventId)
     } else if (deleteType === 'weeks' && weeks) {
@@ -1174,7 +1119,6 @@ router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Invalid delete type' })
     }
 
-    // Get orders to delete
     const { data: ordersToDelete, error: selectError } = await query
 
     if (selectError) throw selectError
@@ -1188,12 +1132,10 @@ router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
       .map(o => o.payment_proof_url)
       .filter(url => url && (url.startsWith('http://') || url.startsWith('https://')))
 
-    // 1. Purge physical files from Supabase Storage
     if (paymentUrls.length > 0) {
       await deletePaymentProofFiles(paymentUrls, 'payment-proofs')
     }
 
-    // 2. Delete order_items first (foreign key constraint)
     const { error: itemsError } = await supabase
       .from('order_items')
       .delete()
@@ -1201,7 +1143,6 @@ router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
 
     if (itemsError) throw itemsError
 
-    // 3. Delete orders
     const { error: ordersError } = await supabase
       .from('orders')
       .delete()
@@ -1222,13 +1163,11 @@ router.post('/bulk-delete', authMiddleware, requireAdmin, async (req, res) => {
   }
 })
 
-// POST: Purge old payment proof images (> 1 month / 30 days) from Supabase Storage (Admin only)
 router.post('/purge-old-payments', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const oneMonthAgo = new Date()
     oneMonthAgo.setDate(oneMonthAgo.getDate() - 30)
 
-    // Find orders created more than 30 days ago that still have payment_proof_url
     const { data: oldOrders, error: fetchErr } = await supabase
       .from('orders')
       .select('id, payment_proof_url')
@@ -1245,10 +1184,8 @@ router.post('/purge-old-payments', authMiddleware, requireAdmin, async (req, res
       .map(o => o.payment_proof_url)
       .filter(url => url && (url.startsWith('http://') || url.startsWith('https://')))
 
-    // 1. Remove from storage
     const { deletedCount } = await deletePaymentProofFiles(paymentUrls, 'payment-proofs')
 
-    // 2. Set payment_proof_url = null in DB to free reference
     const orderIds = oldOrders.map(o => o.id)
     const { error: updateErr } = await supabase
       .from('orders')

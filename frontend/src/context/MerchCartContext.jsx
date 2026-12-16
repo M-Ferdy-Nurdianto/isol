@@ -19,7 +19,6 @@ export const MerchCartProvider = ({ children }) => {
 
   const [isCartOpen, setIsCartOpen] = useState(false)
 
-  // Sync to localStorage whenever cart changes
   useEffect(() => {
     try {
       localStorage.setItem('ks_merch_cart', JSON.stringify(cart))
@@ -28,7 +27,6 @@ export const MerchCartProvider = ({ children }) => {
     }
   }, [cart])
 
-  // Add item to cart
   const addToCart = useCallback((item, size = '', quantity = 1, startPos = null) => {
     if (!item) return
 
@@ -62,7 +60,6 @@ export const MerchCartProvider = ({ children }) => {
       }
     })
 
-    // Trigger flying animation if startPos given
     if (startPos && triggerFly) {
       const imgUrl = item.gambar_url ? item.gambar_url : null
       triggerFly(startPos, imgUrl)
@@ -71,7 +68,6 @@ export const MerchCartProvider = ({ children }) => {
     kohiToast.success(`${item.nama} ${size ? `(${size}) ` : ''}ditambahkan ke keranjang!`)
   }, [triggerFly])
 
-  // Update quantity (+1 or -1 or custom)
   const updateQuantity = useCallback((cartId, delta) => {
     setCart(prev => {
       const item = prev.find(i => i.cartId === cartId)
@@ -88,7 +84,6 @@ export const MerchCartProvider = ({ children }) => {
     })
   }, [])
 
-  // Remove single item
   const removeFromCart = useCallback((cartId) => {
     setCart(prev => {
       const item = prev.find(i => i.cartId === cartId)
@@ -99,7 +94,6 @@ export const MerchCartProvider = ({ children }) => {
     })
   }, [])
 
-  // Clear all items
   const clearCart = useCallback(() => {
     setCart([])
   }, [])

@@ -10,9 +10,6 @@ import {
 } from 'react-icons/fa'
 import UserSecuritySection from '../components/UserSecuritySection'
 
-/**
- * User Account Detail Modal for Admin Dashboard
- */
 const UserDetailModal = ({ isOpen, onClose, user, onRefresh }) => {
   React.useEffect(() => {
     const handleKeyDown = (e) => {
@@ -32,7 +29,6 @@ const UserDetailModal = ({ isOpen, onClose, user, onRefresh }) => {
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 animate-fade-in"
     >
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scrollbar text-[var(--text-primary)]">
-        {/* Header */}
         <div className="p-5 border-b border-[var(--border)] flex justify-between items-center bg-[var(--background)] sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full overflow-hidden bg-[var(--border)] border border-[var(--primary)]/40 flex items-center justify-center text-[var(--text-secondary)] shrink-0">
@@ -74,9 +70,7 @@ const UserDetailModal = ({ isOpen, onClose, user, onRefresh }) => {
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="p-5 space-y-5">
-          {/* User Profile Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
               <span className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block mb-1">
@@ -109,7 +103,6 @@ const UserDetailModal = ({ isOpen, onClose, user, onRefresh }) => {
             </div>
           </div>
 
-          {/* Account Security & Password Reset Section */}
           <UserSecuritySection user={user} onActionSuccess={onRefresh} />
         </div>
       </div>

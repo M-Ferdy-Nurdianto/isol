@@ -2,13 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { buildDynamicQris, buildStaticQris } from '../../utils/qris'
 
-/**
- * Renders a QRIS QR code.
- * - mode="dynamic" (default): locks `amount` into the QR (010212 + Tag 54).
- * - mode="static": renders the clean static QR (010211, no amount) so the
- *   buyer types the nominal manually.
- * If `payload` is not configured, falls back to `fallbackImageUrl`.
- */
 export const QrisDynamicCode = ({
   payload,
   amount,
@@ -39,7 +32,6 @@ export const QrisDynamicCode = ({
     }
     QRCode.toString(qrPayload, {
       type: 'svg',
-      // Quiet zone is important for scanner reliability on dark UIs.
       margin: 4,
       width: size,
       color: {
@@ -62,7 +54,7 @@ export const QrisDynamicCode = ({
   if (svgMarkup) {
     return (
       <div
-        className={`bg-white p-4 rounded-xl inline-block shadow-sm ${className}`}
+        className={`inline-block rounded-[4px] border border-[var(--border-subtle)] bg-[#FFFFFF] p-3 ${className}`}
         style={{ lineHeight: 0 }}
         dangerouslySetInnerHTML={{ __html: svgMarkup }}
         aria-label={isStatic ? 'QRIS Statis' : 'QRIS Dinamis'}
@@ -75,7 +67,7 @@ export const QrisDynamicCode = ({
       <img
         src={fallbackImageUrl}
         alt={isStatic ? 'QRIS Statis' : 'QRIS Dinamis'}
-        className={`bg-white p-2 rounded-xl object-contain ${className}`}
+        className={`rounded-[4px] border border-[var(--border-subtle)] bg-[#FFFFFF] p-2 object-contain ${className}`}
         style={{ width: size, height: size }}
       />
     )

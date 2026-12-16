@@ -1,17 +1,5 @@
 import Swal from 'sweetalert2'
 
-/**
- * webAlert — Kohi Sekai Unified Web Alert & Confirmation System
- * Design System: Deep Coffee
- * 
- * Sesuai manifesto:
- * - Solid color background (#241E19 surface, #1A1512 background, #3A2E24 border)
- * - Anti-blur / Tanpa glassmorphism (solid backdrop overlay)
- * - Warna fungsional: Merah (#D65656), Hijau (#6FAE73), Kuning (#E5A93C), Brand Primary (#E8944A)
- * - Reusable di seluruh komponen (Admin, Modals, Checkout, User OTS, dll.)
- */
-
-// Custom classNames untuk styling yang presisi
 const DEFAULT_CUSTOM_CLASS = {
   container: 'kohi-swal-container',
   popup: 'kohi-swal-popup',
@@ -22,9 +10,6 @@ const DEFAULT_CUSTOM_CLASS = {
   actions: 'kohi-swal-actions'
 }
 
-/**
- * Base configuration dengan token Deep Coffee
- */
 const getBaseConfig = () => ({
   background: '#241E19',
   color: '#F5E6D3',
@@ -32,15 +17,11 @@ const getBaseConfig = () => ({
   cancelButtonColor: '#1A1512',
   backdrop: 'rgba(10, 8, 6, 0.88)',
   customClass: DEFAULT_CUSTOM_CLASS,
-  reverseButtons: true, // Cancel di kiri, Confirm di kanan
+  reverseButtons: true,
   buttonsStyling: true,
 })
 
 export const webAlert = {
-  /**
-   * Dialog konfirmasi aksi (contoh: Hapus data, Logout, Perubahan status)
-   * Mengembalikan Promise<boolean> (true jika user konfirmasi, false jika batal)
-   */
   confirm: async ({
     title = 'Konfirmasi Aksi',
     text = 'Apakah Anda yakin ingin melanjutkan?',
@@ -66,9 +47,6 @@ export const webAlert = {
     return result.isConfirmed
   },
 
-  /**
-   * Alert Sukses (bisa auto-close timer atau dengan tombol OK)
-   */
   success: (title = 'Berhasil!', text = '', { timer = 1800, showConfirmButton = false } = {}) => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -83,9 +61,6 @@ export const webAlert = {
     })
   },
 
-  /**
-   * Alert Error / Gagal
-   */
   error: (title = 'Terjadi Kesalahan', text = '', { confirmText = 'Tutup' } = {}) => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -98,9 +73,6 @@ export const webAlert = {
     })
   },
 
-  /**
-   * Alert Peringatan / Validasi
-   */
   warning: (title = 'Perhatian', text = '', { confirmText = 'Mengerti' } = {}) => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -113,9 +85,6 @@ export const webAlert = {
     })
   },
 
-  /**
-   * Alert Informasi
-   */
   info: (title = 'Informasi', text = '', { confirmText = 'OK' } = {}) => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -128,9 +97,6 @@ export const webAlert = {
     })
   },
 
-  /**
-   * Loading state modal (misal saat download file berat atau sinkronisasi)
-   */
   loading: (title = 'Memproses...', text = 'Mohon tunggu beberapa saat') => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -146,16 +112,10 @@ export const webAlert = {
     })
   },
 
-  /**
-   * Menutup alert/loading yang sedang aktif
-   */
   close: () => {
     Swal.close()
   },
 
-  /**
-   * Raw Swal wrapper dengan default tema Kohi Sekai tetap aktif
-   */
   fire: (options = {}) => {
     const config = getBaseConfig()
     return Swal.fire({
@@ -169,7 +129,6 @@ export const webAlert = {
   }
 }
 
-// Aliases
 export const kohiAlert = webAlert
 export default webAlert
 

@@ -58,7 +58,6 @@ const MerchTab = ({
             </button>
           </div>
 
-          {/* Tombol Filter Kategori */}
           <div className="flex flex-wrap items-center gap-2">
             {[
               { id: 'all', label: `Semua (${merch.length})` },
@@ -83,7 +82,6 @@ const MerchTab = ({
             })}
           </div>
 
-          {/* ── MOBILE: Card List (< md) ── */}
           <div className="md:hidden space-y-3">
             {filteredMerch.length === 0 ? (
               <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] py-12 px-4 text-center text-xs text-[var(--text-secondary)]">
@@ -169,7 +167,6 @@ const MerchTab = ({
             )}
           </div>
 
-          {/* ── DESKTOP: Table (≥ md) ── */}
           <div className="hidden md:block bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-xl overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse">
@@ -249,7 +246,6 @@ const MerchTab = ({
           </div>
         </>
       ) : (
-        /* Full-page Edit/Create Form matching EventsTab style */
         <div className="space-y-6 animate-fade-in max-w-5xl">
           <div className="flex items-center gap-3">
             <button
@@ -271,9 +267,7 @@ const MerchTab = ({
 
           <form onSubmit={handleMerchSubmit} className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Kolom Kiri */}
               <div className="space-y-4">
-                {/* Pilihan Kategori */}
                 <div>
                   <label className="block text-xs text-[var(--text-secondary)] mb-1.5 font-bold">Kategori Merchandise *</label>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -360,7 +354,6 @@ const MerchTab = ({
                   </div>
                 </div>
 
-                {/* Section Ukuran Tersedia */}
                 <div className="pt-3 border-t border-[var(--border)] space-y-3">
                   {merchForm.kategori !== 'aksesoris' && (
                     <label className="block text-xs text-[var(--text-secondary)] font-bold">
@@ -445,7 +438,6 @@ const MerchTab = ({
                 </div>
               </div>
 
-              {/* Kolom Kanan: Upload Foto Produk & Foto Size Chart */}
               <div className="space-y-4">
                 <div>
                   <ImageUploadDropzone
@@ -488,7 +480,6 @@ const MerchTab = ({
               </div>
             </div>
 
-            {/* Footer Buttons */}
             <div className="flex gap-3 mt-6 pt-4 border-t border-[var(--border)] justify-end">
               <button
                 type="button"
@@ -513,6 +504,4 @@ const MerchTab = ({
 }
 
 export default MerchTab
-
-
 

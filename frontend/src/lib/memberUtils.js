@@ -1,6 +1,3 @@
-// Shared member data for consistent color usage across all pages
-// Deep Coffee palette for Kohi Sekai
-
 export const memberData = {
     'dea': {
         color: '#E8944A',
@@ -26,7 +23,6 @@ export const memberData = {
         color: '#E8944A',
         name: 'Kohi Sekai'
     },
-    // Compatibility aliases mapped to coffee tones
     'sinta': {
         color: '#C68B59',
         name: 'Sinta'
@@ -61,13 +57,11 @@ export const memberData = {
     }
 }
 
-// Sanitize name for lookup
 export const sanitizeName = (name) => {
     if (!name) return ''
     return name.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
-// Get member color by member object or name
 export const getMemberColor = (memberOrName) => {
     if (typeof memberOrName === 'object' && memberOrName !== null) {
         if (memberOrName.color) return memberOrName.color
@@ -78,21 +72,18 @@ export const getMemberColor = (memberOrName) => {
     return memberData[clean]?.color || '#E8944A'
 }
 
-// Get member data by name
 export const getMemberData = (name) => {
     const clean = sanitizeName(name)
     if (clean === 'aca') return memberData['acaa']
     return memberData[clean] || memberData['group']
 }
 
-// Get clean member display name
 export const getMemberDisplayName = (name) => {
     const clean = sanitizeName(name)
     if (clean === 'aca') return memberData['acaa']?.name || 'Unknown'
     return memberData[clean]?.name || name
 }
 
-// Format member name (tanpa emoji)
 export const formatMemberName = (name) => {
     return getMemberDisplayName(name)
 }

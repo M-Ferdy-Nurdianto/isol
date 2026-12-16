@@ -5,8 +5,7 @@ import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
-// GET: Fetch all music items (public access only for published items)
-router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 300 }), async (req, res) => {
+router.get('/', cachePublic({ sMaxAge: 30, maxAge: 10, staleWhileRevalidate: 30 }), async (req, res) => {
   try {
     const { isAdmin } = req.query
     
@@ -23,7 +22,6 @@ router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 
   }
 })
 
-// POST: Create music item (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { platform, title, link, thumbnail_url, order, theme_color, description } = req.body
@@ -43,7 +41,6 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update music item
 router.patch('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -65,13 +62,10 @@ router.patch('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Reorder music items
 router.patch('/bulk/reorder', authMiddleware, async (req, res) => {
   try {
-    const { items } = req.body // array of { id, order }
+    const { items } = req.body
 
-    // Supabase JS doesn't have a built-in bulk update for different rows easily without a stored procedure.
-    // We can do it in a loop with Promise.all for now since the array is small.
     const promises = items.map(item => 
       supabase.from('music_items').update({ order: item.order }).eq('id', item.id)
     )
@@ -85,7 +79,6 @@ router.patch('/bulk/reorder', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete music item
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params

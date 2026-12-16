@@ -8,7 +8,7 @@ const CustomSelect = ({
   onChange,
   placeholder = 'Select...',
   className = '',
-  variant = 'filter', // 'filter' or 'status'
+  variant = 'filter',
   disabled = false,
   loading = false
 }) => {
@@ -18,7 +18,6 @@ const CustomSelect = ({
   const menuRef = useRef(null)
   const [fixedCoords, setFixedCoords] = useState({ top: 0, left: 0, width: 0 })
 
-  // Close dropdown on click outside
   useEffect(() => {
     if (!isOpen) return
     const handleClickOutside = (e) => {
@@ -34,7 +33,6 @@ const CustomSelect = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isOpen])
 
-  // For table cell portal ('status'): calculate viewport-relative fixed coordinates
   useLayoutEffect(() => {
     if (isOpen && variant === 'status' && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect()
@@ -76,7 +74,6 @@ const CustomSelect = ({
 
   const selectedOption = options.find(opt => String(opt.value) === String(value))
 
-  // Status badge styling (Deep Coffee functional palette: warning / primary / success)
   const getStatusStyle = (statusVal) => {
     switch (statusVal) {
       case 'pending':
@@ -140,7 +137,6 @@ const CustomSelect = ({
         )}
       </button>
 
-      {/* RENDER IN-PLACE FOR FORMS & FILTERS (Rock solid, 100% reliable positioning) */}
       {isOpen && variant !== 'status' && (
         <div
           ref={menuRef}
@@ -165,7 +161,6 @@ const CustomSelect = ({
         </div>
       )}
 
-      {/* RENDER PORTAL FIXED FOR TABLE CELLS TO ESCAPE OVERFLOW */}
       {isOpen && variant === 'status' && createPortal(
         <div
           ref={menuRef}

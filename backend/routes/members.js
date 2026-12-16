@@ -5,7 +5,6 @@ import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
-// GET: Fetch all members
 router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 300 }), async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -22,7 +21,6 @@ router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 
   }
 })
 
-// GET: Fetch single member by member_id
 router.get('/:member_id', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 300 }), async (req, res) => {
   try {
     const { member_id } = req.params
@@ -42,7 +40,6 @@ router.get('/:member_id', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRe
   }
 })
 
-// POST: Create new member (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const {
@@ -100,13 +97,11 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update member
 router.patch('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
     const updates = { ...req.body }
 
-    // Avoid updating non-column fields if present
     delete updates.created_at
     delete updates.updated_at
 
@@ -130,7 +125,6 @@ router.patch('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete member
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params

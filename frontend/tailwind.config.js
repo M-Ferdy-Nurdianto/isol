@@ -70,9 +70,10 @@ export default {
       fontFamily: {
         'sans': ['Plus Jakarta Sans', 'sans-serif'],
         'poppins': ['Plus Jakarta Sans', 'sans-serif'],
-        'marker': ['M PLUS Rounded 1c', 'sans-serif'],
-        'signature': ['M PLUS Rounded 1c', 'sans-serif'],
-        'display': ['M PLUS Rounded 1c', 'Plus Jakarta Sans', 'sans-serif'],
+        'mono': ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        'marker': ['Barlow Condensed', 'sans-serif'],
+        'signature': ['Barlow Condensed', 'sans-serif'],
+        'display': ['Barlow Condensed', 'Plus Jakarta Sans', 'sans-serif'],
       },
       backgroundImage: {
         'gradient-primary': 'linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%)',

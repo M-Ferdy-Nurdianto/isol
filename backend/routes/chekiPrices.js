@@ -4,7 +4,6 @@ import { authMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// GET: Fetch cheki prices (optional filters: event_id, member_id)
 router.get('/', async (req, res) => {
   try {
     const { event_id, member_id } = req.query
@@ -57,7 +56,6 @@ router.get('/', async (req, res) => {
   }
 })
 
-// GET: Fetch single cheki price by ID
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params
@@ -93,7 +91,6 @@ router.get('/:id', async (req, res) => {
   }
 })
 
-// POST: Create a new cheki price option (admin)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { event_id, member_id, jenis_sesi, price, slot_available, is_available } = req.body
@@ -102,7 +99,6 @@ router.post('/', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'event_id wajib diisi' })
     }
 
-    // Convert member_id string 'group' or empty to null
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const resolvedMemberId = (member_id && UUID_REGEX.test(member_id)) ? member_id : null
 
@@ -136,7 +132,6 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PUT/PATCH: Update existing cheki price (admin)
 router.all('/:id', authMiddleware, async (req, res) => {
   if (req.method !== 'PUT' && req.method !== 'PATCH' && req.method !== 'DELETE') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -160,7 +155,6 @@ router.all('/:id', authMiddleware, async (req, res) => {
     }
   }
 
-  // Update
   try {
     const { jenis_sesi, price, slot_available, is_available, member_id } = req.body
 
@@ -199,13 +193,11 @@ router.all('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// POST: Bulk Initialize standard pricing for an event
 router.post('/bulk-init/:eventId', authMiddleware, async (req, res) => {
   try {
     const { eventId } = req.params
     const { defaultChekiPrice = 25000, groupChekiPrice = 35000, defaultSlots = 30 } = req.body
 
-    // 1. Get active members
     const { data: members, error: memErr } = await supabase
       .from('members')
       .select('id, nama_panggung')
@@ -214,7 +206,6 @@ router.post('/bulk-init/:eventId', authMiddleware, async (req, res) => {
     if (memErr) throw memErr
 
     const pricesToInsert = [
-      // Group Cheki
       {
         event_id: eventId,
         member_id: null,
@@ -223,7 +214,6 @@ router.post('/bulk-init/:eventId', authMiddleware, async (req, res) => {
         slot_available: Number.parseInt(defaultSlots, 10) + 10,
         is_available: true
       },
-      // Individual Member 2-Shot Cheki
       ...(members || []).map(m => ({
         event_id: eventId,
         member_id: m.id,

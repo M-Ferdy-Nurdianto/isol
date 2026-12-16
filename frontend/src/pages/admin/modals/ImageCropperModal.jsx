@@ -1,4 +1,4 @@
-﻿import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback } from 'react'
 import Cropper from 'react-easy-crop'
 import { FaTimes, FaCheck } from 'react-icons/fa'
 
@@ -16,11 +16,9 @@ const getCroppedImg = async (imageSrc, pixelCrop, rotation = 0) => {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
 
-  // Set width and height to crop size
   canvas.width = pixelCrop.width
   canvas.height = pixelCrop.height
 
-  // Draw the cropped image
   ctx.drawImage(
     image,
     pixelCrop.x,
@@ -57,7 +55,6 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
       setIsProcessing(true)
       const croppedBlob = await getCroppedImg(imageSrc, croppedAreaPixels, rotation)
       
-      // Create a File object from the blob
       const file = new File([croppedBlob], `cropped-${Date.now()}.webp`, { type: 'image/webp' })
       onCropComplete(file)
     } catch (e) {
@@ -74,7 +71,6 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
       <div className="absolute inset-0 bg-black/90" onClick={onClose} />
       <div className="relative w-full max-w-3xl bg-background border border-border rounded-2xl overflow-hidden shadow-2xl flex flex-col">
         
-        {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border bg-surface">
           <h3 className="font-bold text-lg">Sesuaikan Gambar</h3>
           <button onClick={onClose} className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--border)]">
@@ -82,7 +78,6 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
           </button>
         </div>
 
-        {/* Cropper Area */}
         <div className="relative w-full h-[50vh] bg-[var(--background)]">
           <Cropper
             image={imageSrc}
@@ -99,7 +94,6 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
           />
         </div>
 
-        {/* Controls */}
         <div className="p-6 bg-surface border-t border-border space-y-6">
           <div className="space-y-4">
             <div>
@@ -140,7 +134,7 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
             <button
               onClick={handleSave}
               disabled={isProcessing}
-              className="px-6 py-2 rounded-xl text-sm font-bold bg-primary hover:bg-primary/90 text-[var(--text-primary)] flex items-center gap-2 transition-all shadow-lg shadow-primary/20"
+              className="px-6 py-2 rounded-xl text-sm font-bold bg-primary hover:bg-primary/90 text-white flex items-center gap-2 transition-all shadow-sm"
             >
               <FaCheck /> {isProcessing ? 'Memproses...' : 'Terapkan & Simpan (WebP)'}
             </button>
@@ -152,5 +146,4 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete, aspect =
 }
 
 export default ImageCropperModal
-
 

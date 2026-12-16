@@ -1,70 +1,91 @@
-/* =========================================================================
-   KOHI SEKAI DESIGN TOKENS v2 - Stage Light
-   Shared source of truth for Desktop & Mobile.
-   Light Mode: Susu, Espresso, Karamel, member colors.
-   Dark Mode tokens are frozen and must keep their existing values.
-   ========================================================================= */
-
-/* Light Mode: stage light on warm milk */
 :root {
-  /* Core Light Palette */
-  --bg-canvas: #FFFBF7;
-  --bg-surface: #FFFFFF;
-  --bg-surface-alt: #FBF1E8;
-  --bg-contrast-band: #231310;
-  --text-primary: #231310;
-  --text-secondary: #5F443B;
-  --accent-primary: #C85A17;
+  --bg-canvas: #F6F1E8;
+  --bg-surface: #EAE0D0;
+  --bg-surface-alt: #DFD1BD;
+  --bg-contrast-band: #221914;
+  --text-primary: #221914;
+  --text-secondary: #4E3D33;
+  --text-muted: #5B493E;
+  --accent-primary: #C06C30;
   --accent-primary-hover: #A3440C;
   --accent-action: #A3440C;
-  --accent-secondary: #43B8F0;
-  --accent-gold: #C85A17;
-  --accent-cherry: #F0447D;
-  --accent-mocha: #5F443B;
-  --stage-pink: #F0447D;
-  --stage-blue: #43B8F0;
-  --member-latte: #F3DFC6;
-  --member-macchiato: #E8892F;
-  --member-affogato: #8E4B9E;
-  --border-subtle: rgba(35, 19, 16, 0.12);
-  --border-card: rgba(35, 19, 16, 0.18);
-  --border-strong: #231310;
-  --text-on-dark: #FFFBF7;
-  --text-on-dark-muted: #D9C7BC;
+  --accent-secondary: #8A5A3B;
+  --accent-gold: #C06C30;
+  --accent-cherry: #A3440C;
+  --accent-mocha: #4E3D33;
+  --stage-pink: #A3440C;
+  --stage-blue: #655246;
+  --member-latte: #DFC8AC;
+  --member-macchiato: #D99152;
+  --member-affogato: #7E5B4C;
+  --border-subtle: rgba(34, 25, 20, 0.14);
+  --border-section: rgba(34, 25, 20, 0.16);
+  --border-card: rgba(34, 25, 20, 0.24);
+  --border-strong: rgba(34, 25, 20, 0.36);
+  --cal-event-bg: rgba(192, 108, 48, 0.24);
+  --cal-event-hover-bg: rgba(192, 108, 48, 0.32);
+  --cal-event-border: rgba(163, 68, 12, 0.78);
+  --cal-event-chip-bg: rgba(192, 108, 48, 0.32);
+  --cal-selected-bg: rgba(192, 108, 48, 0.36);
+  --cal-past-bg: rgba(78, 61, 51, 0.08);
+  --cal-past-border: rgba(78, 61, 51, 0.24);
+  --cal-past-chip-bg: rgba(78, 61, 51, 0.14);
+  --bg-contact-banner: #DFC8AC;
+  --contact-banner-kicker: #7E3208;
+  --rank-1-bg: #F2E4C2;
+  --rank-1-border: #C29124;
+  --rank-1-badge-bg: #E2B03E;
+  --rank-1-badge-fg: #221914;
+  --rank-1-sub: #6B4B0D;
+  --rank-2-bg: #F3DFCC;
+  --rank-2-border: #C96B2B;
+  --rank-2-badge-bg: #A8460C;
+  --rank-2-badge-fg: #FAF5EC;
+  --rank-2-sub: #8A3A0A;
+  --rank-3-bg: #E7DBCE;
+  --rank-3-border: #8A6550;
+  --rank-3-badge-bg: #6D4C3D;
+  --rank-3-badge-fg: #FAF5EC;
+  --rank-3-sub: #5A3E2E;
+  --text-on-dark: #F4EFE6;
+  --text-on-dark-muted: #C9B9A6;
 
-  /* Legacy aliases kept for every existing page */
-  --primary: #C85A17;
-  --on-primary: #FFFBF7;
+  --wave-stroke: rgba(114, 78, 49, 0.11);
+  --wave-stroke-alt: rgba(163, 68, 12, 0.08);
+  --grain-opacity: 0.036;
+
+  --primary: #C06C30;
+  --on-primary: #F4EFE6;
   --primary-text: #A3440C;
-  --secondary: #F3DFC6;
-  --accent: #C85A17;
+  --secondary: #DFD1BD;
+  --accent: #C06C30;
   --accent-text: #A3440C;
-  --background: #FFFBF7;
-  --surface: #FFFFFF;
-  --border: rgba(35, 19, 16, 0.14);
-  --success: #2F7A4D;
-  --warning: #B8672E;
+  --background: #F6F1E8;
+  --surface: #EAE0D0;
+  --border: rgba(34, 25, 20, 0.16);
+  --success: #22613C;
+  --warning: #8F4A17;
   --danger: #A3262F;
-  --radius-pill: 9999px;
-  --radius-item: 16px;
-  --radius-card: 28px;
-  --radius-panel: 36px;
-  --radius-arch: 999px;
-  --radius-sm: 16px;
-  --radius-md: 20px;
-  --radius-lg: 28px;
-  --radius-xl: 36px;
+  --radius-pill: 4px;
+  --radius-item: 4px;
+  --radius-card: 6px;
+  --radius-panel: 6px;
+  --radius-arch: 6px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
   --radius-full: 9999px;
-  --shadow-warm-sm: 0 6px 18px rgba(35, 19, 16, 0.08);
-  --shadow-warm-md: 0 12px 28px rgba(35, 19, 16, 0.12);
-  --shadow-warm-lg: 0 20px 44px rgba(35, 19, 16, 0.15);
-  --card-shadow: 0 12px 28px rgba(35, 19, 16, 0.10);
+  --shadow-warm-sm: 0 2px 8px rgba(34, 25, 20, 0.06);
+  --shadow-warm-md: 0 6px 16px rgba(34, 25, 20, 0.08);
+  --shadow-warm-lg: 0 12px 24px rgba(34, 25, 20, 0.10);
+  --card-shadow: 0 4px 14px rgba(34, 25, 20, 0.08);
   --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  --font-signature: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif;
+  --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-signature: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Dark Mode: Deep Coffee Default. Do not change these hex values. */
 .dark, [data-theme='dark'] {
   --primary: #E8944A;
   --on-primary: #1A1512;
@@ -73,37 +94,69 @@
   --accent: #D98A2B;
   --accent-text: #E8944A;
   --background: #1A1512;
-  --surface: #241E19;
+  --surface: #27201B;
   --text-primary: #F5E6D3;
   --text-secondary: #B0A599;
+  --text-muted: #AA9886;
   --border: #3A2E24;
   --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   --success: #6FAE73;
   --warning: #E5A93C;
-  --danger: #D65656;
+  --danger: #EA7676;
 
-  /* New aliases map to the existing frozen palette */
   --bg-canvas: #1A1512;
-  --bg-surface: #241E19;
-  --bg-surface-alt: #241E19;
-  --bg-contrast-band: #1A1512;
+  --bg-surface: #27201B;
+  --bg-surface-alt: #322922;
+  --bg-contrast-band: #14100D;
   --accent-primary: #E8944A;
-  --accent-primary-hover: #E8944A;
+  --accent-primary-hover: #DDA06A;
   --accent-action: #E8944A;
   --accent-secondary: #D98A2B;
   --accent-gold: #E8944A;
-  --accent-cherry: #F0447D;
+  --accent-cherry: #E8944A;
   --accent-mocha: #C98A6B;
-  --stage-pink: #F0447D;
-  --stage-blue: #43B8F0;
-  --member-latte: #F3DFC6;
-  --member-macchiato: #E8892F;
-  --member-affogato: #8E4B9E;
-  --border-subtle: rgba(58, 46, 36, 0.9);
-  --border-card: rgba(245, 230, 211, 0.16);
-  --border-strong: rgba(245, 230, 211, 0.28);
+  --stage-pink: #E8944A;
+  --stage-blue: #B0A599;
+  --member-latte: #DFC8AC;
+  --member-macchiato: #D99152;
+  --member-affogato: #7E5B4C;
+  --border-subtle: rgba(245, 230, 211, 0.14);
+  --border-section: rgba(245, 230, 211, 0.15);
+  --border-card: rgba(245, 230, 211, 0.24);
+  --border-strong: rgba(245, 230, 211, 0.36);
+  --cal-event-bg: rgba(229, 138, 60, 0.14);
+  --cal-event-hover-bg: rgba(229, 138, 60, 0.21);
+  --cal-event-border: rgba(232, 148, 74, 0.58);
+  --cal-event-chip-bg: rgba(229, 138, 60, 0.22);
+  --cal-selected-bg: rgba(229, 138, 60, 0.25);
+  --cal-past-bg: rgba(176, 165, 153, 0.08);
+  --cal-past-border: rgba(176, 165, 153, 0.24);
+  --cal-past-chip-bg: rgba(176, 165, 153, 0.14);
+  --bg-contact-banner: #2E231C;
+  --contact-banner-kicker: #E8944A;
+  --rank-1-bg: #2B2418;
+  --rank-1-border: #C9982E;
+  --rank-1-badge-bg: #E2B03E;
+  --rank-1-badge-fg: #1A1512;
+  --rank-1-sub: #E5BA4E;
+  --rank-2-bg: #2D2118;
+  --rank-2-border: #C97636;
+  --rank-2-badge-bg: #E8944A;
+  --rank-2-badge-fg: #1A1512;
+  --rank-2-sub: #E8944A;
+  --rank-3-bg: #261E19;
+  --rank-3-border: #8F6956;
+  --rank-3-badge-bg: #7E5B4C;
+  --rank-3-badge-fg: #F5E6D3;
+  --rank-3-sub: #C9A992;
   --text-on-dark: #F5E6D3;
   --text-on-dark-muted: #B0A599;
-  --font-display: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  --font-signature: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif;
+
+  --wave-stroke: rgba(232, 148, 74, 0.14);
+  --wave-stroke-alt: rgba(245, 230, 211, 0.10);
+  --grain-opacity: 0.055;
+
+  --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-signature: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
 }

@@ -5,37 +5,53 @@ import { getAssetPath } from '../../../lib/pathUtils'
 import { FaSave, FaUpload, FaTrash, FaPlus, FaCrop } from 'react-icons/fa'
 import ImageCropperModal from '../modals/ImageCropperModal'
 import DragDropZone from '../components/DragDropZone'
-
+import { formatNewsDateTime, resolveNewsTimestamp } from '../../../shared/newsUtils'
 import { adminTabCache } from '../adminTabCache'
 
 const DEFAULT_SECTION_LABELS = {
-  group_label: 'Grup',
-  group_title: 'Manifesto',
-  group_cta: 'Kenali member',
-  members_label: 'Member',
-  members_cta: 'Semua member',
-  news_label: 'Berita',
-  news_desc: '',
-  leaderboard_label: 'Fanclub',
-  leaderboard_title: 'Papan Peringkat',
-  leaderboard_desc: '',
-  upcoming_label: 'Jadwal',
-  upcoming_title: 'Panggung Berikutnya',
+  upcoming_title: 'Upcoming Event',
   upcoming_desc: '',
-  upcoming_cta: 'Semua jadwal',
-  social_label: 'Koneksi',
-  social_title: 'Kanal Resmi',
-  social_desc: '',
-  faq_label: 'FAQ',
-  faq_title: 'Pertanyaan Umum',
-  faq_desc: '',
+  members_title: 'Members',
+  music_title: 'Music',
+  merch_title: 'Cheki & Merch',
+  merch_cheki_desc: 'Pilih member favoritmu dan pesan tiket cheki langsung melalui Shop.',
+  leaderboard_title: 'Leaderboard',
+  leaderboard_desc: 'Podium apresiasi untuk para kolektor cheki resmi Kohi Sekai.',
+  faq_title: 'FAQ',
+  faq_desc: 'Hal-hal yang paling sering ditanyakan seputar event, cheki, dan merch Kohi Sekai.',
+  contact_title: 'Ingin bekerja sama dengan Kohi Sekai?',
+  contact_desc: 'Untuk keperluan event, booking panggung, atau kolaborasi, silakan hubungi tim manajemen Kohi Sekai.',
+  social_desc: 'Ikuti update panggung, konten behind the scenes, dan aktivitas harian Kohi Sekai.',
 }
+
+const DEFAULT_SHOP_SETTINGS = {
+  cheki_desc: 'Pilih tanggal event pada kalender di bawah, tentukan member favoritmu, lalu pesan tiket 2-Shot Cheki langsung ke halaman checkout.',
+  lineup_title: 'Member Cheki Lineup',
+  lineup_desc: 'Pilih member favoritmu untuk sesi 2-Shot Cheki di event terpilih.',
+  grup_title: 'Cheki Grup (Semua Member)',
+  grup_desc: 'Foto polaroid eksklusif bersama seluruh member Kohi Sekai dalam satu frame kenangan.',
+  merch_desc: 'Koleksi merchandise resmi Kohi Sekai untuk menemani keseharian dan momen live show bersama.',
+  past_stages_title: 'PAST STAGES',
+}
+
+const DEFAULT_MUSIC_SETTINGS = {
+  hero_desc: 'Setiap lagu Kohi Sekai menyimpan cerita hangat yang menemani harimu, seperti secangkir kopi favorit di meja pertama.',
+  spotify_title: 'Spotify Releases',
+  youtube_title: 'Watch On YouTube',
+  artist_desc: 'Ikuti halaman artis Kohi Sekai untuk mendapat notifikasi saat single berikutnya dirilis.',
+}
+
+const UnsavedBadge = ({ show }) =>
+  show ? (
+    <span className="inline-flex items-center rounded-lg border border-[var(--warning)]/50 bg-[var(--warning)]/15 px-2.5 py-1 text-[11px] font-bold text-[var(--warning)]">
+      Ada perubahan belum disimpan
+    </span>
+  ) : null
 
 const HomeCmsTab = () => {
   const [subTab, setSubTab] = useState('hero')
   const [loading, setLoading] = useState(!adminTabCache.homeConfig)
   const [saving, setSaving] = useState(false)
-  const [config, setConfig] = useState({})
   const [uploadingGroupPhoto, setUploadingGroupPhoto] = useState(false)
   const [cropModalOpen, setCropModalOpen] = useState(false)
   const [cropImageSrc, setCropImageSrc] = useState(null)
@@ -44,55 +60,53 @@ const HomeCmsTab = () => {
   const [aboutCropImageSrc, setAboutCropImageSrc] = useState(null)
   const [aboutCropIndex, setAboutCropIndex] = useState(null)
 
-  const [heroSection, setHeroSection] = useState({ 
-    title: '', 
-    subtitle: '', 
-    tagline: '', 
-    cta_1_text: '', 
-    cta_1_link: '', 
-    cta_2_text: '', 
-    cta_2_link: '',
-    corner_left_1: '',
-    corner_left_2: '',
-    corner_right_1: '',
-    corner_right_2: ''
+  const [heroSection, setHeroSection] = useState({
+    title: '',
+    subtitle: '',
+    tagline: '',
   })
-  const [membersSection, setMembersSection] = useState({ title: '', description: '' })
   const [sectionLabels, setSectionLabels] = useState(DEFAULT_SECTION_LABELS)
+  const [eventsSection, setEventsSection] = useState({ empty_text: '' })
+  const [shopSettings, setShopSettings] = useState(DEFAULT_SHOP_SETTINGS)
+  const [musicSettings, setMusicSettings] = useState(DEFAULT_MUSIC_SETTINGS)
   const [newsTitle, setNewsTitle] = useState('News')
   const [newsItems, setNewsItems] = useState([])
-  const [eventsSection, setEventsSection] = useState({ empty_text: '' })
+  const [uploadingNewsIndex, setUploadingNewsIndex] = useState(null)
   const [socialLinks, setSocialLinks] = useState([
     { platform: 'Instagram', url: '' },
     { platform: 'TikTok', url: '' },
     { platform: 'YouTube', url: '' },
     { platform: 'Twitter', url: '' },
     { platform: 'WhatsApp', url: '' },
-    { platform: 'Spotify', url: '' }
+    { platform: 'Spotify', url: '' },
+    { platform: 'Discord', url: '' },
+    { platform: 'Facebook', url: '' },
   ])
   const [faqItems, setFaqItems] = useState([{ q: '', a: '' }])
-  const [faqCp, setFaqCp] = useState({ name: '', phone: '', note: '' })
+  const [faqCp, setFaqCp] = useState({ name: '', phone: '', email: '', note: '' })
   const [footerSection, setFooterSection] = useState({
     brand_description: '',
     copyright_text: '',
-    tagline: '',
     location: '',
-    tagline_jp: 'コーヒーの世界',
-    brand_subtitle_jp: 'コーヒーの世界へようこそ',
     creator_text: '@ikifer',
-    creator_url: 'https://instagram.com/ikifer'
+    creator_url: 'https://instagram.com/ikifer',
   })
-  const [groupPhoto, setGroupPhoto] = useState({ url: '', overlay_text: '', overlay_desc: '' })
-  const [aboutUs, setAboutUs] = useState({ 
-    title: '', 
-    subtitle: '', 
-    description: '', 
-    since: '2026', 
-    images: [], 
-    members_badge: 'Members', 
-    members_title: 'TIGA\nRASA KOPI', 
-    members_desc: 'Klik pada member untuk melihat profil lengkap.' 
+  const [groupPhoto, setGroupPhoto] = useState({ url: '', overlay_text: '' })
+  const [aboutUs, setAboutUs] = useState({
+    title: '',
+    subtitle: '',
+    description: '',
+    location: 'Yogyakarta',
+    since: '2026',
+    carousel_caption: '',
+    images: [],
+    members_title: 'Members',
+    members_desc: '',
+    journey_title: 'STAGE JOURNEY',
+    journey_desc: 'Rekam jejak panggung dan momen kebersamaan Kohi Sekai dari kota ke kota.',
   })
+
+  const [snapshots, setSnapshots] = useState({})
 
   useEffect(() => {
     if (adminTabCache.homeConfig) {
@@ -103,94 +117,143 @@ const HomeCmsTab = () => {
 
   const applyConfigData = async (configData) => {
     if (!configData) return
-      
-      const parseJson = (val) => {
-        if (!val) return {}
-        if (typeof val === 'string') {
-          try { return JSON.parse(val) } catch(e) { return {} }
-        }
-        return val
-      }
 
-      const rawHero = parseJson(configData.hero_settings) || {}
-      setHeroSection({
-        title: rawHero.title || 'KOHI SEKAI',
-        subtitle: rawHero.subtitle || 'Tiga rasa, satu dunia. Kohi Sekai hadir membawa energi idol yang hangat, kuat, dan penuh semangat.',
-        tagline: rawHero.tagline || 'WE ARE',
-        cta_1_text: rawHero.cta_1_text || 'Lihat Jadwal',
-        cta_1_link: rawHero.cta_1_link || '/shop',
-        cta_2_text: rawHero.cta_2_text || 'Kenali Kami',
-        cta_2_link: rawHero.cta_2_link || '/about',
-        corner_left_1: rawHero.corner_left_1 || 'コーヒーの世界へ',
-        corner_left_2: rawHero.corner_left_2 || 'Kohi Sekai 2026',
-        corner_right_1: rawHero.corner_right_1 || 'ラテ · マキアート',
-        corner_right_2: rawHero.corner_right_2 || 'アフォガート'
-      })
-      setMembersSection(parseJson(configData.members_section) || { title: '', description: '' })
-      setSectionLabels({ ...DEFAULT_SECTION_LABELS, ...(parseJson(configData.section_labels) || {}) })
-      setNewsTitle(configData.news_title || 'News')
-      const parsedNews = parseJson(configData.news_items)
-      setNewsItems(Array.isArray(parsedNews) ? parsedNews : [])
-      setEventsSection(parseJson(configData.events_section) || { empty_text: '' })
-      const parsedSocial = parseJson(configData.social_links)
-      const defaultPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Twitter', 'WhatsApp', 'Spotify']
-      const initialSocials = defaultPlatforms.map(platform => {
-        const existing = Array.isArray(parsedSocial) ? parsedSocial.find(s => s.platform === platform || (platform === 'Twitter' && (s.platform === 'Twitter / X' || s.platform === 'Twitter'))) : null;
-        return { platform, url: existing ? existing.url : '' }
-      })
-      setSocialLinks(initialSocials)
-      const parsedFaq = parseJson(configData.faq_items)
-      if (Array.isArray(parsedFaq) && parsedFaq.length > 0) {
-        setFaqItems(parsedFaq)
-      } else {
-        try {
-          const faqRes = await api.get('/faqs')
-          if (faqRes.data?.data && faqRes.data.data.length > 0) {
-            setFaqItems(faqRes.data.data.map(f => ({ q: f.tanya || f.q || '', a: f.jawab || f.a || '' })))
-          } else {
-            setFaqItems([{ q: '', a: '' }])
-          }
-        } catch {
-          setFaqItems([{ q: '', a: '' }])
-        }
+    const parseJson = (val) => {
+      if (!val) return {}
+      if (typeof val === 'string') {
+        try { return JSON.parse(val) } catch { return {} }
       }
-      const parsedCp = parseJson(configData.faq_cp)
-      if (parsedCp) {
-        setFaqCp(parsedCp)
-      }
-      const rawFooter = parseJson(configData.footer_settings) || {}
-      setFooterSection({
-        brand_description: rawFooter.brand_description || '',
-        copyright_text: rawFooter.copyright_text || '',
-        tagline: rawFooter.tagline || '',
-        location: rawFooter.location || '',
-        tagline_jp: rawFooter.tagline_jp || 'コーヒーの世界',
-        brand_subtitle_jp: rawFooter.brand_subtitle_jp || 'コーヒーの世界へようこそ',
-        creator_text: rawFooter.creator_text || '@ikifer',
-        creator_url: rawFooter.creator_url || 'https://instagram.com/ikifer'
-      })
-      const rawGroupPhoto = parseJson(configData.group_photo) || {}
-      const groupUrl = (rawGroupPhoto.url && !rawGroupPhoto.url.includes('placeholder'))
-        ? rawGroupPhoto.url
-        : '/images/members/group.webp'
-      setGroupPhoto({
-        url: groupUrl,
-        overlay_text: rawGroupPhoto.overlay_text || 'KOHI SEKAI',
-        overlay_desc: rawGroupPhoto.overlay_desc || 'Tiga rasa kopi yang berbeda, satu dunia...'
-      })
-      const rawAbout = parseJson(configData.about_us) || {}
-      setAboutUs({
-        title: rawAbout.title || '',
-        subtitle: rawAbout.subtitle || '',
-        description: rawAbout.description || '',
-        since: rawAbout.since || '2026',
-        images: Array.isArray(rawAbout.images) ? rawAbout.images : [],
-        members_badge: rawAbout.members_badge || 'Members',
-        members_title: rawAbout.members_title || 'TIGA\nRASA KOPI',
-        members_desc: rawAbout.members_desc || 'Klik pada member untuk melihat profil lengkap.'
-      })
+      return val
+    }
 
-      setConfig(configData)
+    const rawHero = parseJson(configData.hero_settings) || {}
+    const nextHero = {
+      title: rawHero.title || 'KOHI SEKAI',
+      subtitle: rawHero.subtitle || 'Tiga rasa, satu dunia. Kohi Sekai hadir membawa energi idol yang hangat, kuat, dan penuh semangat.',
+      tagline: rawHero.tagline || 'WE ARE',
+    }
+    setHeroSection(nextHero)
+
+    const rawLabels = parseJson(configData.section_labels) || {}
+    const {
+      upcoming_cta: _unusedUpcomingCta,
+      members_cta: _unusedMembersCta,
+      music_cta: _unusedMusicCta,
+      merch_cta: _unusedMerchCta,
+      ...restLabels
+    } = rawLabels
+    const nextLabels = {
+      ...DEFAULT_SECTION_LABELS,
+      ...restLabels,
+      members_title: rawLabels.members_title || rawLabels.members_label || DEFAULT_SECTION_LABELS.members_title,
+    }
+    setSectionLabels(nextLabels)
+
+    const rawEventsSec = parseJson(configData.events_section) || {}
+    const nextEventsSec = {
+      empty_text: rawEventsSec.empty_text || '',
+    }
+    setEventsSection(nextEventsSec)
+
+    const rawShop = parseJson(configData.shop_settings) || {}
+    const nextShop = { ...DEFAULT_SHOP_SETTINGS, ...rawShop }
+    setShopSettings(nextShop)
+
+    const rawMusic = parseJson(configData.music_settings) || {}
+    const nextMusic = { ...DEFAULT_MUSIC_SETTINGS, ...rawMusic }
+    setMusicSettings(nextMusic)
+
+    const nextNewsTitle = configData.news_title || 'News'
+    setNewsTitle(nextNewsTitle)
+    const parsedNews = parseJson(configData.news_items)
+    const nextNewsItems = Array.isArray(parsedNews) ? parsedNews : []
+    setNewsItems(nextNewsItems)
+
+    const parsedSocial = parseJson(configData.social_links)
+    const defaultPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Twitter', 'WhatsApp', 'Spotify', 'Discord', 'Facebook']
+    const initialSocials = defaultPlatforms.map((platform) => {
+      const existing = Array.isArray(parsedSocial)
+        ? parsedSocial.find((s) => s.platform === platform || (platform === 'Twitter' && (s.platform === 'Twitter / X' || s.platform === 'Twitter')))
+        : null
+      return { platform, url: existing ? existing.url : '' }
+    })
+    setSocialLinks(initialSocials)
+
+    const parsedFaq = parseJson(configData.faq_items)
+    let nextFaqItems = [{ q: '', a: '' }]
+    if (Array.isArray(parsedFaq) && parsedFaq.length > 0) {
+      nextFaqItems = parsedFaq
+    } else {
+      try {
+        const faqRes = await api.get('/faqs')
+        if (faqRes.data?.data && faqRes.data.data.length > 0) {
+          nextFaqItems = faqRes.data.data.map((f) => ({ q: f.tanya || f.q || '', a: f.jawab || f.a || '' }))
+        }
+      } catch {
+      }
+    }
+    setFaqItems(nextFaqItems)
+
+    const parsedCp = parseJson(configData.faq_cp) || {}
+    const nextFaqCp = {
+      name: parsedCp.name || '',
+      phone: parsedCp.phone || '',
+      email: parsedCp.email || '',
+      note: parsedCp.note || '',
+    }
+    setFaqCp(nextFaqCp)
+
+    const rawFooter = parseJson(configData.footer_settings) || {}
+    const nextFooter = {
+      brand_description: rawFooter.brand_description || '',
+      copyright_text: rawFooter.copyright_text || '',
+      location: rawFooter.location || '',
+      creator_text: rawFooter.creator_text || '@ikifer',
+      creator_url: rawFooter.creator_url || 'https://instagram.com/ikifer',
+    }
+    setFooterSection(nextFooter)
+
+    const rawGroupPhoto = parseJson(configData.group_photo) || {}
+    const groupUrl = rawGroupPhoto.url && !rawGroupPhoto.url.includes('placeholder')
+      ? rawGroupPhoto.url
+      : '/images/members/group.webp'
+    const nextGroupPhoto = {
+      url: groupUrl,
+      overlay_text: rawGroupPhoto.overlay_text || 'KOHI SEKAI',
+    }
+    setGroupPhoto(nextGroupPhoto)
+
+    const rawAbout = parseJson(configData.about_us) || {}
+    const cleanMembersDesc = /klik\s+pada\s+member/i.test(String(rawAbout.members_desc || ''))
+      ? ''
+      : (rawAbout.members_desc || '')
+    const rawAboutMembersTitle = String(rawAbout.members_title || '').trim()
+    const nextAboutUs = {
+      title: rawAbout.title || 'ABOUT\nKOHI SEKAI',
+      subtitle: rawAbout.subtitle || 'Japanese-Style Idol Group dari Yogyakarta',
+      description: rawAbout.description || '',
+      location: rawAbout.location || 'Yogyakarta',
+      since: rawAbout.since || '2026',
+      carousel_caption: rawAbout.carousel_caption || '',
+      images: Array.isArray(rawAbout.images) ? rawAbout.images : [],
+      members_title: !rawAboutMembersTitle || /^tiga\s+rasa\s+kopi$/i.test(rawAboutMembersTitle) ? 'Members' : rawAboutMembersTitle,
+      members_desc: cleanMembersDesc,
+      journey_title: rawAbout.journey_title || 'STAGE JOURNEY',
+      journey_desc: rawAbout.journey_desc || 'Rekam jejak panggung dan momen kebersamaan Kohi Sekai dari kota ke kota.',
+    }
+    setAboutUs(nextAboutUs)
+
+    setSnapshots({
+      hero: JSON.stringify(nextHero),
+      groupPhoto: JSON.stringify(nextGroupPhoto),
+      homeSections: JSON.stringify({ sectionLabels: nextLabels, eventsSection: nextEventsSec }),
+      about: JSON.stringify(nextAboutUs),
+      shopMusic: JSON.stringify({ shopSettings: nextShop, musicSettings: nextMusic }),
+      news: JSON.stringify({ newsTitle: nextNewsTitle, newsItems: nextNewsItems }),
+      faq: JSON.stringify({ faqItems: nextFaqItems, faqCp: nextFaqCp }),
+      social: JSON.stringify(initialSocials),
+      footer: JSON.stringify(nextFooter),
+    })
   }
 
   const fetchConfig = async ({ silent = false } = {}) => {
@@ -207,20 +270,64 @@ const HomeCmsTab = () => {
     }
   }
 
+  const handleSave = async (key, value) => {
+    try {
+      setSaving(true)
+      await api.patch('/config', { [key]: JSON.stringify(value) })
+      showToast.success('Konfigurasi berhasil disimpan!')
+      fetchConfig()
+    } catch {
+      showToast.error('Gagal menyimpan konfigurasi')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleSaveHomeSections = async () => {
+    try {
+      setSaving(true)
+      await api.patch('/config', {
+        section_labels: JSON.stringify(sectionLabels),
+        events_section: JSON.stringify(eventsSection),
+      })
+      showToast.success('Teks section Home berhasil disimpan!')
+      fetchConfig()
+    } catch {
+      showToast.error('Gagal menyimpan teks section Home')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleSaveShopAndMusic = async () => {
+    try {
+      setSaving(true)
+      await api.patch('/config', {
+        shop_settings: JSON.stringify(shopSettings),
+        music_settings: JSON.stringify(musicSettings),
+      })
+      showToast.success('Pengaturan teks Shop & Music berhasil disimpan!')
+      fetchConfig()
+    } catch {
+      showToast.error('Gagal menyimpan pengaturan Shop & Music')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleSaveFaq = async () => {
-    // filter out empty
-    const filtered = faqItems.filter(item => item.q.trim() !== '' && item.a.trim() !== '')
+    const filtered = faqItems.filter((item) => item.q.trim() !== '' && item.a.trim() !== '')
     try {
       setSaving(true)
       await api.patch('/config', {
         faq_items: JSON.stringify(filtered),
-        faq_cp: JSON.stringify(faqCp)
+        faq_cp: JSON.stringify(faqCp),
       })
-      showToast.success('FAQ berhasil disimpan!')
+      showToast.success('FAQ & Kontak berhasil disimpan!')
       fetchConfig()
     } catch (err) {
       console.error(err)
-      showToast.error('Gagal menyimpan FAQ')
+      showToast.error('Gagal menyimpan FAQ & Kontak')
     } finally {
       setSaving(false)
     }
@@ -247,38 +354,21 @@ const HomeCmsTab = () => {
     try {
       setSaving(true)
       await api.patch('/config', {
-        social_links: JSON.stringify(socialLinks)
+        social_links: JSON.stringify(socialLinks),
       })
       showToast.success('Social Links berhasil disimpan!')
       fetchConfig()
-    } catch (err) {
+    } catch {
       showToast.error('Gagal menyimpan Social Links')
     } finally {
       setSaving(false)
     }
   }
 
-
-
   const updateSocialLink = (index, field, value) => {
     const newLinks = [...socialLinks]
     newLinks[index][field] = value
     setSocialLinks(newLinks)
-  }
-
-  const handleSave = async (key, value) => {
-    try {
-      setSaving(true)
-      await api.patch('/config', {
-        [key]: JSON.stringify(value)
-      })
-      showToast.success('Konfigurasi berhasil disimpan!')
-      fetchConfig()
-    } catch (error) {
-      showToast.error('Gagal menyimpan konfigurasi')
-    } finally {
-      setSaving(false)
-    }
   }
 
   const handleGroupPhotoFileSelect = (e) => {
@@ -301,17 +391,17 @@ const HomeCmsTab = () => {
       const formData = new FormData()
       formData.append('file', file)
       const res = await api.post('/upload/member-image?type=hero', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
       })
       const imageUrl = res.data?.data?.url
       if (imageUrl) {
-        setGroupPhoto(prev => {
+        setGroupPhoto((prev) => {
           const updated = { ...prev, url: imageUrl }
           handleSave('group_photo', updated)
           return updated
         })
       }
-    } catch (err) {
+    } catch {
       showToast.error('Gagal upload foto grup')
     } finally {
       setUploadingGroupPhoto(false)
@@ -319,22 +409,27 @@ const HomeCmsTab = () => {
   }
 
   const handleNewsImageUpload = async (e, index) => {
-    const file = e.target.files[0]
+    const file = e.target?.files?.[0]
     if (!file) return
     try {
+      setUploadingNewsIndex(index)
       const formData = new FormData()
       formData.append('file', file)
       const res = await api.post('/upload/member-image?type=news', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
       })
       const imageUrl = res.data?.data?.url
       if (imageUrl) {
-        const newItems = [...newsItems]
-        newItems[index].image_url = imageUrl
-        setNewsItems(newItems)
+        setNewsItems((prev) => prev.map((it, i) => (i === index ? { ...it, image_url: imageUrl } : it)))
+        showToast.success('Gambar berita diperbarui! Klik Simpan untuk menerapkan.')
       }
-    } catch (err) {
+    } catch {
       showToast.error('Gagal upload foto berita')
+    } finally {
+      setUploadingNewsIndex(null)
+      if (e.target && typeof e.target.value === 'string') {
+        try { e.target.value = '' } catch {}
+      }
     }
   }
 
@@ -367,25 +462,22 @@ const HomeCmsTab = () => {
       const formData = new FormData()
       formData.append('file', croppedFile)
       const res = await api.post('/upload/member-image?type=about', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
       })
       const imageUrl = res.data?.data?.url
       if (imageUrl) {
-        let updatedAboutUs = null
-        setAboutUs(prev => {
+        setAboutUs((prev) => {
           const newImages = [...(prev.images || [])]
           if (aboutCropIndex !== null && aboutCropIndex >= 0) {
             newImages[aboutCropIndex] = imageUrl
           } else {
             newImages.push(imageUrl)
           }
-          updatedAboutUs = { ...prev, images: newImages.slice(0, 3) }
-          return updatedAboutUs
+          return { ...prev, images: newImages.slice(0, 3) }
         })
 
-        // Auto save to DB
         setTimeout(() => {
-          setAboutUs(current => {
+          setAboutUs((current) => {
             handleSave('about_us', current)
             return current
           })
@@ -393,7 +485,7 @@ const HomeCmsTab = () => {
 
         showToast.success('Foto carousel berhasil di-crop & disimpan!')
       }
-    } catch (err) {
+    } catch {
       showToast.error('Gagal memproses & upload foto')
     } finally {
       setSaving(false)
@@ -402,7 +494,7 @@ const HomeCmsTab = () => {
   }
 
   const removeAboutImage = (index) => {
-    setAboutUs(prev => {
+    setAboutUs((prev) => {
       const newImages = [...(prev.images || [])]
       newImages.splice(index, 1)
       const updated = { ...prev, images: newImages }
@@ -416,7 +508,10 @@ const HomeCmsTab = () => {
       showToast.error('Maksimal 9 berita')
       return
     }
-    setNewsItems([...newsItems, { id: Date.now().toString(), title: '', summary: '', image_url: '', ig_link: '' }])
+    setNewsItems([
+      ...newsItems,
+      { id: Date.now().toString(), title: '', image_url: '', ig_link: '', created_at: '', _isDraft: true },
+    ])
   }
 
   const removeNewsItem = (index) => {
@@ -432,116 +527,175 @@ const HomeCmsTab = () => {
   const handleSaveNews = async () => {
     try {
       setSaving(true)
+      const nowIso = new Date().toISOString()
+      const stampedNews = (Array.isArray(newsItems) ? newsItems : []).map((it) => {
+        const { _isDraft, ...rest } = it || {}
+        const existingTs = _isDraft ? '' : resolveNewsTimestamp(it)
+        return {
+          ...rest,
+          created_at: existingTs || nowIso,
+        }
+      })
       await api.patch('/config', {
         news_title: newsTitle,
-        news_items: JSON.stringify(newsItems)
+        news_items: JSON.stringify(stampedNews),
       })
+      setNewsItems(stampedNews)
       showToast.success('Berita berhasil disimpan!')
       fetchConfig()
-    } catch (error) {
+    } catch {
       showToast.error('Gagal menyimpan berita')
     } finally {
       setSaving(false)
     }
   }
 
-
+  const isDirtyHero = Boolean(snapshots.hero && snapshots.hero !== JSON.stringify(heroSection))
+  const isDirtyGroupPhoto = Boolean(snapshots.groupPhoto && snapshots.groupPhoto !== JSON.stringify(groupPhoto))
+  const isDirtyHomeSections = Boolean(
+    snapshots.homeSections &&
+      snapshots.homeSections !== JSON.stringify({ sectionLabels, eventsSection })
+  )
+  const isDirtyAbout = Boolean(snapshots.about && snapshots.about !== JSON.stringify(aboutUs))
+  const isDirtyShopMusic = Boolean(
+    snapshots.shopMusic && snapshots.shopMusic !== JSON.stringify({ shopSettings, musicSettings })
+  )
+  const isDirtyNews = Boolean(snapshots.news && snapshots.news !== JSON.stringify({ newsTitle, newsItems }))
+  const isDirtyFaq = Boolean(snapshots.faq && snapshots.faq !== JSON.stringify({ faqItems, faqCp }))
+  const isDirtySocial = Boolean(snapshots.social && snapshots.social !== JSON.stringify(socialLinks))
+  const isDirtyFooter = Boolean(snapshots.footer && snapshots.footer !== JSON.stringify(footerSection))
 
   const tabs = [
-    { id: 'hero', label: 'Hero' },
-    { id: 'about', label: 'About Us' },
-    { id: 'news', label: 'News' },
-    { id: 'faq', label: 'FAQ' },
-    { id: 'social', label: 'Social Media' },
-    { id: 'footer', label: 'Footer' },
+    { id: 'hero', label: 'Home & Hero', dirty: isDirtyHero || isDirtyGroupPhoto || isDirtyHomeSections },
+    { id: 'about', label: 'About Us', dirty: isDirtyAbout },
+    { id: 'shop_music', label: 'Shop & Music', dirty: isDirtyShopMusic },
+    { id: 'news', label: 'News', dirty: isDirtyNews },
+    { id: 'faq', label: 'FAQ & Contact', dirty: isDirtyFaq },
+    { id: 'social', label: 'Social Media', dirty: isDirtySocial },
+    { id: 'footer', label: 'Footer', dirty: isDirtyFooter },
   ]
 
-  if (loading) return <div className="text-center py-10">Loading...</div>
+  const inputClass =
+    'w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--input-focus)] focus:outline-none transition-colors'
+  const textareaClass = `${inputClass} resize-y leading-relaxed`
+  const saveBtnClass =
+    'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60'
+  const groupCardClass = 'space-y-4 rounded-xl border border-border bg-[var(--background)] p-4 sm:p-5'
+
+  if (loading) return <div className="py-10 text-center">Loading...</div>
 
   return (
     <div className="space-y-6">
-      <div className="bg-surface border border-border p-5 rounded-2xl flex flex-wrap gap-2">
-        {tabs.map(t => (
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-4">
+        {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => setSubTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${subTab === t.id ? 'bg-primary text-white' : 'bg-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+              subTab === t.id
+                ? 'bg-primary text-white shadow-sm'
+                : 'border border-[var(--input-border)] bg-[var(--subtab-bg,var(--background))] text-[var(--text-primary)] hover:border-primary hover:text-[var(--primary-text)]'
+            }`}
           >
-            {t.label}
+            <span>{t.label}</span>
+            {t.dirty && (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  subTab === t.id ? 'bg-white' : 'bg-[var(--warning)]'
+                }`}
+                title="Ada perubahan belum disimpan"
+              />
+            )}
           </button>
         ))}
       </div>
 
       {subTab === 'hero' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between bg-surface p-4 rounded-2xl border border-border">
-            <h2 className="text-xl font-bold">Hero Section Settings</h2>
-            <button onClick={() => handleSave('hero_settings', heroSection)} disabled={saving} className="bg-primary text-[var(--text-primary)] px-6 py-2 rounded-lg font-bold flex items-center gap-2">
-              <FaSave /> Simpan
-            </button>
+          <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-[var(--text-primary)]">Hero — Tagline, Judul &amp; Deskripsi</h2>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  Teks pembuka utama pada bagian paling atas halaman Home.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <UnsavedBadge show={isDirtyHero} />
+                <button
+                  onClick={() => handleSave('hero_settings', heroSection)}
+                  disabled={saving}
+                  className={saveBtnClass}
+                >
+                  <FaSave /> Simpan Hero
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Tagline Kecil</label>
+                <input
+                  type="text"
+                  value={heroSection.tagline}
+                  onChange={(e) => setHeroSection({ ...heroSection, tagline: e.target.value })}
+                  className={inputClass}
+                  placeholder="WE ARE"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Utama</label>
+                <input
+                  type="text"
+                  value={heroSection.title}
+                  onChange={(e) => setHeroSection({ ...heroSection, title: e.target.value })}
+                  className={inputClass}
+                  placeholder="KOHI SEKAI"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Deskripsi Hero</label>
+              <textarea
+                rows={2}
+                value={heroSection.subtitle}
+                onChange={(e) => setHeroSection({ ...heroSection, subtitle: e.target.value })}
+                className={textareaClass}
+                placeholder="Tiga rasa, satu dunia..."
+              />
+            </div>
           </div>
 
-          {/* Main Texts Card */}
-          <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
-            <h2 className="text-xl font-bold">Judul & Teks Utama</h2>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Tagline (Teks kecil di atas judul)</label>
-              <input type="text" value={heroSection.tagline} onChange={e => setHeroSection({...heroSection, tagline: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: KAMI ADALAH KOHI SEKAI" />
+          <div className="space-y-5 rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h3 className="text-lg font-bold text-[var(--text-primary)]">Foto Grup Hero (16:9 Landscape)</h3>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  Ditampilkan di sisi kanan Hero Home dan di banner Contact Home.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <UnsavedBadge show={isDirtyGroupPhoto} />
+                <button
+                  onClick={() => handleSave('group_photo', groupPhoto)}
+                  disabled={saving}
+                  className={saveBtnClass}
+                >
+                  <FaSave /> Simpan Foto &amp; Caption
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Judul Utama</label>
-              <input type="text" value={heroSection.title} onChange={e => setHeroSection({...heroSection, title: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: KOHI SEKAI" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Subtitle (Deskripsi di bawah judul)</label>
-              <textarea value={heroSection.subtitle} onChange={e => setHeroSection({...heroSection, subtitle: e.target.value})} className="w-full bg-background border border-border rounded-lg p-2 h-20" placeholder="Contoh: Tiga rasa, satu dunia..." />
-            </div>
-          </div>
 
-          {/* Decorative Corners Card */}
-          <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
-            <h2 className="text-xl font-bold">Teks Dekorasi (Pojok Layar)</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Kiri Atas 1 (Baris 1)</label>
-                <input type="text" value={heroSection.corner_left_1} onChange={e => setHeroSection({...heroSection, corner_left_1: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="コーヒーの世界へ" />
-              </div>
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Kiri Atas 2 (Baris 2)</label>
-                <input type="text" value={heroSection.corner_left_2} onChange={e => setHeroSection({...heroSection, corner_left_2: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Kohi Sekai 2026" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Kanan Atas 1 (Baris 1)</label>
-                <input type="text" value={heroSection.corner_right_1} onChange={e => setHeroSection({...heroSection, corner_right_1: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="ラテ · マキアート" />
-              </div>
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Kanan Atas 2 (Baris 2)</label>
-                <input type="text" value={heroSection.corner_right_2} onChange={e => setHeroSection({...heroSection, corner_right_2: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="アフォガート" />
-              </div>
-            </div>
-          </div>
-
-          {/* Hero Image Card */}
-          <div className="bg-surface p-6 rounded-2xl border border-border space-y-6">
-            <div>
-              <h2 className="text-xl font-bold mb-1">Hero / Group Image (16:9 Landscape)</h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Foto ini akan ditampilkan di bawah judul utama (di atas bagian Member).
-              </p>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-              {/* Left: Preview */}
+            <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-[var(--text-secondary)]">Preview Gambar Saat Ini</label>
-                <div className="w-full aspect-video bg-background border border-border border-dashed rounded-xl overflow-hidden flex items-center justify-center">
+                <label className="block text-xs font-bold text-[var(--text-secondary)]">Preview Saat Ini</label>
+                <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--input-border)] bg-[var(--background)]">
                   {groupPhoto.url ? (
                     <img
                       src={groupPhoto.url.startsWith('http') ? groupPhoto.url : getAssetPath(groupPhoto.url)}
-                      alt="Hero Image"
-                      className="w-full h-full object-cover"
+                      alt="Hero Group"
+                      className="h-full w-full object-cover"
                       onError={(e) => {
                         e.target.onerror = null
                         e.target.src = getAssetPath('/images/members/group.webp')
@@ -553,192 +707,351 @@ const HomeCmsTab = () => {
                 </div>
               </div>
 
-              {/* Right: Upload & Texts */}
-              <div className="space-y-6">
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[var(--text-secondary)] mb-2">Upload Foto Baru (Otomatis WebP & Crop 16:9)</label>
+                  <label className="mb-2 block text-xs font-bold text-[var(--text-secondary)]">
+                    Upload Foto Baru (Otomatis WebP &amp; Crop 16:9)
+                  </label>
                   <DragDropZone onFileDrop={handleGroupPhotoFileSelect} className="w-full">
-                    <label className="inline-flex items-center gap-2 px-4 py-3 bg-primary/20 border border-primary/40 hover:bg-primary/30 text-primary text-sm font-bold rounded-xl cursor-pointer transition-colors w-full justify-center">
-                      <FaUpload /> {uploadingGroupPhoto ? 'Uploading...' : 'Pilih File / Tarik Ke Sini'}
-                      <input type="file" className="hidden" accept="image/*" onChange={handleGroupPhotoFileSelect} disabled={uploadingGroupPhoto} />
-                    </label>
+                    {({ isDragging }) => (
+                      <label
+                        className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
+                          isDragging
+                            ? 'border-primary bg-primary/15 text-[var(--primary-text)]'
+                            : 'border-[var(--primary-text)]/55 bg-[var(--background)] text-[var(--primary-text)] hover:border-primary hover:bg-primary/10'
+                        }`}
+                      >
+                        <FaUpload className="text-base" />
+                        <span className="text-sm font-bold">
+                          {uploadingGroupPhoto ? 'Mengunggah Foto...' : 'Pilih File / Tarik Ke Sini'}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-secondary)]">
+                          Format PNG/JPG/WebP · otomatis crop 16:9
+                        </span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleGroupPhotoFileSelect}
+                          disabled={uploadingGroupPhoto}
+                        />
+                      </label>
+                    )}
                   </DragDropZone>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="p-4 bg-background border border-border rounded-xl space-y-4">
-                    <h3 className="text-sm font-bold text-primary">Pengaturan Overlay Teks</h3>
-                    <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed">
-                      Teks ini akan melayang di atas foto bagian kiri bawah. Saat pengguna mengarahkan kursor (hover) ke foto, teks ini akan menghilang.
-                    </p>
-                    <div>
-                      <label className="block text-xs text-[var(--text-secondary)] mb-1">Judul Overlay</label>
-                      <input 
-                        type="text" 
-                        value={groupPhoto.overlay_text || ''} 
-                        onChange={e => setGroupPhoto({...groupPhoto, overlay_text: e.target.value})} 
-                        className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" 
-                        placeholder="KOHI SEKAI" 
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[var(--text-secondary)] mb-1">Deskripsi Singkat (Opsional)</label>
-                      <textarea 
-                        value={groupPhoto.overlay_desc || ''} 
-                        onChange={e => setGroupPhoto({...groupPhoto, overlay_desc: e.target.value})} 
-                        className="w-full bg-surface border border-border rounded-lg p-2 h-16 text-sm" 
-                        placeholder="Tiga rasa kopi yang berbeda, satu dunia..." 
-                      />
-                    </div>
-                    <button 
-                      onClick={() => handleSave('group_photo', groupPhoto)} 
-                      disabled={saving} 
-                      className="w-full bg-primary/20 text-primary hover:bg-primary/30 border border-primary/40 px-4 py-2 rounded-lg font-bold flex items-center justify-center gap-2"
-                    >
-                      <FaSave /> Simpan
-                    </button>
-                  </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Label Caption Bar Bawah Foto
+                  </label>
+                  <input
+                    type="text"
+                    value={groupPhoto.overlay_text || ''}
+                    onChange={(e) => setGroupPhoto({ ...groupPhoto, overlay_text: e.target.value })}
+                    className={inputClass}
+                    placeholder="KOHI SEKAI"
+                  />
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">Judul Section Home</h2>
-              <button onClick={() => handleSave('section_labels', sectionLabels)} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-                <FaSave /> Simpan
-              </button>
+          <div className="space-y-5 rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h3 className="text-lg font-bold text-[var(--text-primary)]">Judul &amp; Teks Section Halaman Home</h3>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  Dikelompokkan per section sesuai urutan tampilan di halaman Home.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <UnsavedBadge show={isDirtyHomeSections} />
+                <button
+                  onClick={handleSaveHomeSections}
+                  disabled={saving}
+                  className={saveBtnClass}
+                >
+                  <FaSave /> Simpan Teks Home
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">Semua judul, subjudul, dan teks CTA section homepage diambil dari sini. Kosongkan subjudul untuk menyembunyikannya.</p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {[
-                ['group_label', 'Label Section Grup'],
-                ['group_title', 'Judul Section Grup'],
-                ['group_cta', 'CTA Section Grup'],
-                ['members_label', 'Label Section Member'],
-                ['members_cta', 'CTA Section Member'],
-                ['news_label', 'Label Section Berita'],
-                ['news_desc', 'Deskripsi Section Berita'],
-                ['leaderboard_label', 'Label Papan Peringkat'],
-                ['leaderboard_title', 'Judul Papan Peringkat'],
-                ['leaderboard_desc', 'Deskripsi Papan Peringkat'],
-                ['upcoming_label', 'Label Jadwal'],
-                ['upcoming_title', 'Judul Jadwal'],
-                ['upcoming_desc', 'Deskripsi Jadwal'],
-                ['upcoming_cta', 'CTA Jadwal'],
-                ['social_label', 'Label Koneksi'],
-                ['social_title', 'Judul Koneksi'],
-                ['social_desc', 'Deskripsi Koneksi'],
-                ['faq_label', 'Label FAQ'],
-                ['faq_title', 'Judul FAQ'],
-                ['faq_desc', 'Deskripsi FAQ'],
-              ].map(([key, label]) => (
-                <div key={key}>
-                  <label className="block text-xs text-[var(--text-secondary)] mb-1">{label}</label>
+
+            <div className="space-y-4">
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">1. Upcoming Event</h4>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
+                    <input
+                      type="text"
+                      value={sectionLabels.upcoming_title || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, upcoming_title: e.target.value })}
+                      className={inputClass}
+                      placeholder="Upcoming Event"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Deskripsi Section (opsional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.upcoming_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, upcoming_desc: e.target.value })}
+                      className={textareaClass}
+                      placeholder="Kosongkan jika tidak perlu subteks..."
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Teks Saat Jadwal Kosong
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={eventsSection.empty_text || ''}
+                      onChange={(e) => setEventsSection({ ...eventsSection, empty_text: e.target.value })}
+                      className={textareaClass}
+                      placeholder="Pantau social media Kohi Sekai untuk info event terbaru."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">2. Members</h4>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
                   <input
                     type="text"
-                    value={sectionLabels[key] || ''}
-                    onChange={e => setSectionLabels({ ...sectionLabels, [key]: e.target.value })}
-                    className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors"
+                    value={sectionLabels.members_title || ''}
+                    onChange={(e) => setSectionLabels({ ...sectionLabels, members_title: e.target.value })}
+                    className={inputClass}
+                    placeholder="Members"
                   />
                 </div>
-              ))}
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">3. Music</h4>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
+                  <input
+                    type="text"
+                    value={sectionLabels.music_title || ''}
+                    onChange={(e) => setSectionLabels({ ...sectionLabels, music_title: e.target.value })}
+                    className={inputClass}
+                    placeholder="Music"
+                  />
+                </div>
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">4. Cheki &amp; Merch</h4>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
+                    <input
+                      type="text"
+                      value={sectionLabels.merch_title || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, merch_title: e.target.value })}
+                      className={inputClass}
+                      placeholder="Cheki & Merch"
+                    />
+                  </div>
+                  <div className="md:col-span-8">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Subteks Strip 2-Shot Cheki
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.merch_cheki_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, merch_cheki_desc: e.target.value })}
+                      className={textareaClass}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">5. Leaderboard</h4>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
+                    <input
+                      type="text"
+                      value={sectionLabels.leaderboard_title || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, leaderboard_title: e.target.value })}
+                      className={inputClass}
+                      placeholder="Leaderboard"
+                    />
+                  </div>
+                  <div className="md:col-span-8">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Deskripsi</label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.leaderboard_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, leaderboard_desc: e.target.value })}
+                      className={textareaClass}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">6. FAQ</h4>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                  <div className="md:col-span-4">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section</label>
+                    <input
+                      type="text"
+                      value={sectionLabels.faq_title || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, faq_title: e.target.value })}
+                      className={inputClass}
+                      placeholder="FAQ"
+                    />
+                  </div>
+                  <div className="md:col-span-8">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Deskripsi</label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.faq_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, faq_desc: e.target.value })}
+                      className={textareaClass}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className={groupCardClass}>
+                <div className="border-b border-border pb-2.5">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">7. Contact &amp; Social Media</h4>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Daftar nomor kontak WhatsApp/Email manajemen diatur di tab{' '}
+                    <button
+                      type="button"
+                      onClick={() => setSubTab('faq')}
+                      className="font-bold text-[var(--primary-text)] underline"
+                    >
+                      FAQ &amp; Contact
+                    </button>
+                    , dan URL akun media sosial diatur di tab{' '}
+                    <button
+                      type="button"
+                      onClick={() => setSubTab('social')}
+                      className="font-bold text-[var(--primary-text)] underline"
+                    >
+                      Social Media
+                    </button>
+                    .
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Judul Banner Kerja Sama
+                    </label>
+                    <input
+                      type="text"
+                      value={sectionLabels.contact_title || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, contact_title: e.target.value })}
+                      className={inputClass}
+                      placeholder="Ingin bekerja sama dengan Kohi Sekai?"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Deskripsi Banner Kerja Sama
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.contact_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, contact_desc: e.target.value })}
+                      className={textareaClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                      Deskripsi Singkat Social Media
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={sectionLabels.social_desc || ''}
+                      onChange={(e) => setSectionLabels({ ...sectionLabels, social_desc: e.target.value })}
+                      className={textareaClass}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {subTab === 'about' && (
-        <div className="bg-surface p-6 rounded-2xl border border-border space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">About Us Page Settings</h2>
-            <button onClick={() => handleSave('about_us', aboutUs)} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-              <FaSave /> Simpan
-            </button>
+        <div className="space-y-6 rounded-2xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">About Us Page Settings</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Kelola galeri foto grup, teks pengenalan, serta judul section di halaman About Us.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtyAbout} />
+              <button
+                onClick={() => handleSave('about_us', aboutUs)}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan About Us
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Judul (Title)</label>
-              <input type="text" value={aboutUs.title || ''} onChange={e => setAboutUs({...aboutUs, title: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="KOHI SEKAI" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Subtitle (Kanji/Jepang)</label>
-              <input type="text" value={aboutUs.subtitle || ''} onChange={e => setAboutUs({...aboutUs, subtitle: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="コーヒーの世界へようこそ" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Deskripsi Lengkap</label>
-              <textarea value={aboutUs.description || ''} onChange={e => setAboutUs({...aboutUs, description: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 h-32 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Kohi Sekai adalah..." />
-            </div>
-
-            <div>
-              <label className="block text-xs text-[var(--text-secondary)] mb-1">Tahun Berdiri (Since)</label>
-              <input type="text" value={aboutUs.since || '2026'} onChange={e => setAboutUs({...aboutUs, since: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="2026" />
-            </div>
-
-            <div className="pt-4 border-t border-border space-y-3">
-              <h3 className="font-bold text-sm text-primary">Seksi Daftar Member (About Us)</h3>
-              <p className="text-[10px] text-[var(--text-secondary)]">Kustomisasi judul dan deskripsi seksi member pada halaman Tentang Kami.</p>
-
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Badge Kategori (Kecil di atas)</label>
-                <input 
-                  type="text" 
-                  value={aboutUs.members_badge ?? 'Members'} 
-                  onChange={e => setAboutUs({...aboutUs, members_badge: e.target.value})} 
-                  className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" 
-                  placeholder="Members" 
-                />
+          <div className="space-y-5">
+            <div className={groupCardClass}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">1. Carousel Foto Grup (Maksimal 3 Gambar)</h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    Setiap foto dapat di-crop 16:9 agar rasio tampil di About Us sama persis.
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Rasio Crop: 16:9</span>
               </div>
 
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Judul Utama (Gunakan baris baru untuk warna aksen)</label>
-                <textarea 
-                  value={aboutUs.members_title ?? 'TIGA\nRASA KOPI'} 
-                  onChange={e => setAboutUs({...aboutUs, members_title: e.target.value})} 
-                  className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 h-16 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" 
-                  placeholder={"TIGA\nRASA KOPI"} 
-                />
-                <p className="text-[10px] text-[var(--text-secondary)] mt-1">Baris pertama berwarna krem, baris kedua berwarna amber (aksen brand).</p>
-              </div>
-
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Deskripsi Tambahan</label>
-                <input 
-                  type="text" 
-                  value={aboutUs.members_desc ?? 'Klik pada member untuk melihat profil lengkap.'} 
-                  onChange={e => setAboutUs({...aboutUs, members_desc: e.target.value})} 
-                  className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" 
-                  placeholder="Klik pada member untuk melihat profil lengkap." 
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-border">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-bold">Carousel Foto Grup (Maksimal 3 Gambar)</h3>
-                <span className="text-xs text-[var(--text-secondary)]">Rasio Crop: 16:9</span>
-              </div>
-              <p className="text-xs text-[var(--text-secondary)] mb-3">Setiap foto dapat disesuaikan crop & zoom-nya agar posisi di carousel About Us selalu pas.</p>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {(aboutUs.images || []).map((imgUrl, i) => (
-                  <div key={i} className="relative group aspect-video rounded-xl overflow-hidden border border-border bg-[var(--background)]">
-                    <img src={getAssetPath(imgUrl)} alt={`Foto Grup ${i+1}`} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
-                      <button 
+                  <div
+                    key={i}
+                    className="group relative aspect-video overflow-hidden rounded-xl border border-border bg-surface"
+                  >
+                    <img src={getAssetPath(imgUrl)} alt={`Foto Grup ${i + 1}`} className="h-full w-full object-cover" />
+                    <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/65 p-2 opacity-0 transition-opacity group-hover:opacity-100">
+                      <button
                         type="button"
                         onClick={() => handleEditAboutCrop(i)}
-                        className="bg-primary hover:bg-primary/90 text-[var(--text-primary)] px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-95"
                         title="Atur Crop & Zoom"
                       >
                         <FaCrop size={12} /> Atur Crop
                       </button>
-                      <button 
+                      <button
                         type="button"
-                        onClick={() => removeAboutImage(i)} 
-                        className="bg-red-500 hover:bg-red-600 text-[var(--text-primary)] p-2 rounded-lg text-xs transition-colors"
+                        onClick={() => removeAboutImage(i)}
+                        className="rounded-lg bg-red-600 p-2 text-xs text-white transition-colors hover:bg-red-700"
                         title="Hapus Foto"
                       >
                         <FaTrash size={12} />
@@ -749,18 +1062,332 @@ const HomeCmsTab = () => {
 
                 {(aboutUs.images || []).length < 3 && (
                   <DragDropZone onFileDrop={handleAboutFileSelect} className="w-full">
-                    <label className="aspect-video w-full flex flex-col items-center justify-center gap-2 p-4 bg-[var(--background)] border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--primary)]/10 rounded-xl cursor-pointer text-center transition-colors">
-                      <FaUpload className="text-xl text-[var(--primary)]" />
-                      <span className="text-xs font-bold text-[var(--text-primary)]">
-                        Upload &amp; Crop Foto ({(aboutUs.images || []).length}/3)
-                      </span>
-                      <span className="text-[11px] text-[var(--text-secondary)]">
-                        Pilih file atau seret foto (16:9)
-                      </span>
-                      <input type="file" className="hidden" accept="image/*" onChange={handleAboutFileSelect} />
-                    </label>
+                    {({ isDragging }) => (
+                      <label
+                        className={`flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors ${
+                          isDragging
+                            ? 'border-primary bg-primary/15 text-[var(--primary-text)]'
+                            : 'border-[var(--primary-text)]/50 bg-surface text-[var(--primary-text)] hover:border-primary hover:bg-primary/10'
+                        }`}
+                      >
+                        <FaUpload className="text-xl" />
+                        <span className="text-xs font-bold">
+                          Upload &amp; Crop Foto ({(aboutUs.images || []).length}/3)
+                        </span>
+                        <span className="text-[11px] text-[var(--text-secondary)]">
+                          Pilih file atau seret foto (16:9)
+                        </span>
+                        <input type="file" className="hidden" accept="image/*" onChange={handleAboutFileSelect} />
+                      </label>
+                    )}
                   </DragDropZone>
                 )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Caption Bar Carousel (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={aboutUs.carousel_caption || ''}
+                    onChange={(e) => setAboutUs({ ...aboutUs, carousel_caption: e.target.value })}
+                    className={inputClass}
+                    placeholder={`${(aboutUs.location || 'YOGYAKARTA').toUpperCase()} · EST. ${aboutUs.since || '2026'}`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Kota / Asal (Tampil di Carousel &amp; Statistik Since)
+                  </label>
+                  <input
+                    type="text"
+                    value={aboutUs.location ?? ''}
+                    onChange={(e) => setAboutUs({ ...aboutUs, location: e.target.value })}
+                    className={inputClass}
+                    placeholder="Yogyakarta"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={groupCardClass}>
+              <div className="border-b border-border pb-2.5">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">2. Profil Grup &amp; Tahun Berdiri</h3>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Judul Hero (Baris baru untuk 2 baris)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={aboutUs.title || ''}
+                    onChange={(e) => setAboutUs({ ...aboutUs, title: e.target.value })}
+                    className={textareaClass}
+                    placeholder={'ABOUT\nKOHI SEKAI'}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Subtitle Hero</label>
+                    <input
+                      type="text"
+                      value={aboutUs.subtitle || ''}
+                      onChange={(e) => setAboutUs({ ...aboutUs, subtitle: e.target.value })}
+                      className={inputClass}
+                      placeholder="Japanese-Style Idol Group dari Yogyakarta"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Tahun (Since)</label>
+                    <input
+                      type="text"
+                      value={aboutUs.since || '2026'}
+                      onChange={(e) => setAboutUs({ ...aboutUs, since: e.target.value })}
+                      className={inputClass}
+                      placeholder="2026"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Deskripsi Profil Grup</label>
+                <textarea
+                  rows={4}
+                  value={aboutUs.description || ''}
+                  onChange={(e) => setAboutUs({ ...aboutUs, description: e.target.value })}
+                  className={textareaClass}
+                  placeholder="Kohi Sekai adalah..."
+                />
+              </div>
+            </div>
+
+            <div className={groupCardClass}>
+              <div className="border-b border-border pb-2.5">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">3. Section Members</h3>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section Members</label>
+                  <input
+                    type="text"
+                    value={aboutUs.members_title || 'Members'}
+                    onChange={(e) => setAboutUs({ ...aboutUs, members_title: e.target.value })}
+                    className={inputClass}
+                    placeholder="Members"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Subjudul Members (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={aboutUs.members_desc || ''}
+                    onChange={(e) => setAboutUs({ ...aboutUs, members_desc: e.target.value })}
+                    className={inputClass}
+                    placeholder="Kosongkan jika tidak perlu"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={groupCardClass}>
+              <div className="border-b border-border pb-2.5">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">4. Stage Journey (Past Events)</h3>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Stage Journey</label>
+                  <input
+                    type="text"
+                    value={aboutUs.journey_title || 'STAGE JOURNEY'}
+                    onChange={(e) => setAboutUs({ ...aboutUs, journey_title: e.target.value })}
+                    className={inputClass}
+                    placeholder="STAGE JOURNEY"
+                  />
+                </div>
+                <div className="md:col-span-8">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Deskripsi Stage Journey
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={aboutUs.journey_desc || ''}
+                    onChange={(e) => setAboutUs({ ...aboutUs, journey_desc: e.target.value })}
+                    className={textareaClass}
+                    placeholder="Rekam jejak panggung dan momen kebersamaan Kohi Sekai dari kota ke kota."
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'shop_music' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-5">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">Pengaturan Teks Halaman Shop &amp; Music</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Menyesuaikan heading dan teks pengantar pada halaman publik Shop serta Music.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtyShopMusic} />
+              <button
+                onClick={handleSaveShopAndMusic}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan Shop &amp; Music
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-5 rounded-2xl border border-border bg-surface p-6">
+            <h3 className="border-b border-border pb-3 text-base font-bold text-[var(--text-primary)]">Halaman Shop</h3>
+
+            <div className={groupCardClass}>
+              <h4 className="text-sm font-bold text-[var(--text-primary)]">1. Deskripsi Hero Tab Shop</h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Deskripsi Tab Tickets &amp; Cheki
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={shopSettings.cheki_desc || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, cheki_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Deskripsi Tab Official Merch
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={shopSettings.merch_desc || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, merch_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={groupCardClass}>
+              <h4 className="text-sm font-bold text-[var(--text-primary)]">2. Member Cheki Lineup</h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Judul Member Lineup
+                  </label>
+                  <input
+                    type="text"
+                    value={shopSettings.lineup_title || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, lineup_title: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="md:col-span-8">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Subteks Member Lineup
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={shopSettings.lineup_desc || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, lineup_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className={groupCardClass}>
+              <h4 className="text-sm font-bold text-[var(--text-primary)]">3. Cheki Grup &amp; Arsip Past Stages</h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Cheki Grup</label>
+                  <input
+                    type="text"
+                    value={shopSettings.grup_title || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, grup_title: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Judul Arsip Past Stages (Bawah Shop)
+                  </label>
+                  <input
+                    type="text"
+                    value={shopSettings.past_stages_title || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, past_stages_title: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Deskripsi Cheki Grup
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={shopSettings.grup_desc || ''}
+                    onChange={(e) => setShopSettings({ ...shopSettings, grup_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-2xl border border-border bg-surface p-6">
+            <h3 className="border-b border-border pb-3 text-base font-bold text-[var(--text-primary)]">Halaman Music</h3>
+            <div className={groupCardClass}>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Deskripsi Hero Music</label>
+                  <textarea
+                    rows={2}
+                    value={musicSettings.hero_desc || ''}
+                    onChange={(e) => setMusicSettings({ ...musicSettings, hero_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Bagian Spotify</label>
+                  <input
+                    type="text"
+                    value={musicSettings.spotify_title || ''}
+                    onChange={(e) => setMusicSettings({ ...musicSettings, spotify_title: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Bagian YouTube</label>
+                  <input
+                    type="text"
+                    value={musicSettings.youtube_title || ''}
+                    onChange={(e) => setMusicSettings({ ...musicSettings, youtube_title: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                    Deskripsi Kartu Artist Spotify (saat jumlah lagu ganjil)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={musicSettings.artist_desc || ''}
+                    onChange={(e) => setMusicSettings({ ...musicSettings, artist_desc: e.target.value })}
+                    className={textareaClass}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -768,72 +1395,174 @@ const HomeCmsTab = () => {
       )}
 
       {subTab === 'news' && (
-        <div className="bg-surface p-6 rounded-2xl border border-border space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">News Carousel Settings</h2>
-            <button onClick={handleSaveNews} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-              <FaSave /> Simpan
-            </button>
+        <div className="space-y-6 rounded-2xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">News Carousel Settings</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Unggah poster Instagram portrait 4:5 dan tautkan ke postingan aslinya.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtyNews} />
+              <button
+                onClick={handleSaveNews}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan News
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Section News</label>
+            <input
+              type="text"
+              value={newsTitle}
+              onChange={(e) => setNewsTitle(e.target.value)}
+              className={inputClass}
+              placeholder="News"
+            />
           </div>
 
           <div className="border-t border-border pt-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold">Daftar Berita (Maksimal 9)</h3>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-bold text-[var(--text-primary)]">Daftar Berita (Maksimal 9)</h3>
               {newsItems.length < 9 && (
-                <button onClick={addNewsItem} className="text-xs bg-[var(--border)] hover:bg-[var(--border)] px-3 py-1.5 rounded-lg font-bold">
-                  + Tambah Berita
+                <button
+                  onClick={addNewsItem}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[var(--background)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-primary hover:text-[var(--primary-text)]"
+                >
+                  <FaPlus size={10} /> Tambah Berita
                 </button>
               )}
             </div>
-            
+
             <div className="space-y-4">
               {(Array.isArray(newsItems) ? newsItems : []).map((item, index) => (
-                <div key={item.id || index} className="bg-background border border-border p-4 rounded-xl relative">
-                  <button onClick={() => removeNewsItem(index)} className="absolute top-4 right-4 text-xs text-red-400 hover:text-red-300 font-bold">
+                <div key={item.id || index} className="relative rounded-xl border border-border bg-[var(--background)] p-4">
+                  <button
+                    onClick={() => removeNewsItem(index)}
+                    className="absolute right-4 top-4 text-xs font-bold text-[var(--danger)] hover:underline"
+                  >
                     Hapus
                   </button>
-                  <h4 className="text-sm font-bold mb-3 text-primary">Berita {index + 1}</h4>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 pr-14">
+                    <h4 className="text-sm font-bold text-[var(--primary-text)]">Berita {index + 1}</h4>
+                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                      {formatNewsDateTime(item)
+                        ? `Diposting: ${formatNewsDateTime(item)}`
+                        : 'Diposting otomatis saat disimpan'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-xs text-[var(--text-secondary)] mb-1">Judul Berita</label>
-                        <input type="text" value={item.title} onChange={e => updateNewsItem(index, 'title', e.target.value)} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Judul..." />
+                        <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Judul Berita</label>
+                        <input
+                          type="text"
+                          value={item.title}
+                          onChange={(e) => updateNewsItem(index, 'title', e.target.value)}
+                          className={inputClass}
+                          placeholder="Judul..."
+                        />
                       </div>
                       <div>
-                        <label className="block text-xs text-[var(--text-secondary)] mb-1">Link Instagram (Opsional)</label>
-                        <input type="text" value={item.ig_link} onChange={e => updateNewsItem(index, 'ig_link', e.target.value)} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="https://instagram.com/..." />
-                      </div>
-                      <div>
-                        <label className="block text-xs text-[var(--text-secondary)] mb-1">Isi Singkat (Summary)</label>
-                        <textarea value={item.summary} onChange={e => updateNewsItem(index, 'summary', e.target.value)} className="w-full bg-surface border border-border rounded-lg p-2 text-sm h-20" placeholder="Isi berita..." />
+                        <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Link Post Instagram</label>
+                        <input
+                          type="text"
+                          value={item.ig_link}
+                          onChange={(e) => updateNewsItem(index, 'ig_link', e.target.value)}
+                          className={inputClass}
+                          placeholder="https://instagram.com/p/..."
+                        />
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                          Saat kartu diklik, pengunjung langsung diarahkan ke link Instagram ini.
+                        </p>
                       </div>
                     </div>
-                    
+
                     <div>
-                      <label className="block text-xs text-[var(--text-secondary)] mb-1">Gambar Banner (Landscape)</label>
-                      {item.image_url ? (
-                        <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mb-2">
-                          <img src={item.image_url} alt="Preview" className="w-full h-full object-cover" />
-                        </div>
-                      ) : (
-                        <div className="w-full aspect-video bg-surface border border-dashed border-border rounded-lg flex items-center justify-center mb-2">
-                          <span className="text-xs text-[var(--text-secondary)]">Belum ada gambar</span>
-                        </div>
-                      )}
-                      <DragDropZone onFileDrop={(e) => handleNewsImageUpload(e, index)} className="w-full">
-                        <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-primary/10 border border-primary/20 hover:bg-primary/20 text-primary text-xs font-bold rounded-lg cursor-pointer w-full justify-center">
-                          <FaUpload /> Upload / Tarik Gambar
-                          <input type="file" className="hidden" accept="image/*" onChange={(e) => handleNewsImageUpload(e, index)} />
-                        </label>
+                      <label className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">
+                        Poster Instagram (Portrait 4:5)
+                      </label>
+                      <DragDropZone
+                        onFileDrop={(e) => handleNewsImageUpload(e, index)}
+                        className="w-full max-w-[240px] rounded-xl"
+                      >
+                        {({ isDragging }) => (
+                          <label
+                            className={`group relative flex aspect-[4/5] w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 transition-colors ${
+                              isDragging
+                                ? 'border-primary bg-primary/15'
+                                : item.image_url
+                                  ? 'border-border bg-surface hover:border-primary'
+                                  : 'border-dashed border-[var(--primary-text)]/50 bg-surface hover:border-primary'
+                            }`}
+                            title="Klik atau tarik gambar ke sini untuk upload / menimpa"
+                          >
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept="image/*"
+                              onChange={(e) => handleNewsImageUpload(e, index)}
+                            />
+
+                            {item.image_url ? (
+                              <>
+                                <img
+                                  src={getAssetPath(item.image_url)}
+                                  alt={item.title || 'Preview'}
+                                  className="h-full w-full object-cover"
+                                />
+                                <div
+                                  className={`absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 p-4 text-center text-white transition-opacity ${
+                                    uploadingNewsIndex === index || isDragging
+                                      ? 'opacity-100'
+                                      : 'opacity-0 group-hover:opacity-100'
+                                  }`}
+                                >
+                                  <FaUpload className="text-lg text-primary" />
+                                  <span className="text-xs font-bold leading-snug">
+                                    {uploadingNewsIndex === index
+                                      ? 'Mengunggah gambar...'
+                                      : isDragging
+                                        ? 'Lepas untuk menimpa gambar'
+                                        : 'Klik atau tarik gambar untuk mengganti'}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center gap-2 p-5 text-center">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-[var(--primary-text)]">
+                                  <FaUpload />
+                                </div>
+                                <span className="text-xs font-bold text-[var(--text-primary)]">
+                                  {uploadingNewsIndex === index
+                                    ? 'Mengunggah gambar...'
+                                    : isDragging
+                                      ? 'Lepas gambar di sini'
+                                      : 'Klik atau Tarik Gambar'}
+                                </span>
+                                <span className="text-[11px] text-[var(--text-secondary)]">
+                                  Rasio Portrait Instagram (4:5)
+                                </span>
+                              </div>
+                            )}
+                          </label>
+                        )}
                       </DragDropZone>
                     </div>
                   </div>
                 </div>
               ))}
-              
+
               {newsItems.length === 0 && (
-                <div className="text-center py-8 text-[var(--text-secondary)] text-sm">Belum ada berita. Klik tombol + Tambah Berita.</div>
+                <div className="py-8 text-center text-sm text-[var(--text-secondary)]">
+                  Belum ada berita. Klik tombol Tambah Berita.
+                </div>
               )}
             </div>
           </div>
@@ -841,55 +1570,122 @@ const HomeCmsTab = () => {
       )}
 
       {subTab === 'faq' && (
-        <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">FAQ Section Settings</h2>
-            <button onClick={handleSaveFaq} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-              <FaSave /> Simpan
-            </button>
+        <div className="space-y-6 rounded-2xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">FAQ &amp; Kontak Manajemen</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Kelola daftar pertanyaan FAQ dan info kontak resmi manajemen Kohi Sekai.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtyFaq} />
+              <button
+                onClick={handleSaveFaq}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan FAQ &amp; Kontak
+              </button>
+            </div>
           </div>
-          
-          <div className="space-y-6 mt-4">
+
+          <div className="space-y-4">
+            <h3 className="text-base font-bold text-[var(--text-primary)]">1. Daftar Pertanyaan FAQ</h3>
             {faqItems.map((item, i) => (
-              <div key={i} className="p-4 border border-border rounded-lg bg-background space-y-4 relative">
-                <button 
-                  onClick={() => handleRemoveFaqItem(i)}
-                  className="absolute top-2 right-2 text-red-500 hover:text-red-400"
-                  title="Hapus"
-                >
-                  <FaTrash />
-                </button>
-                <div>
-                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Pertanyaan (Q)</label>
-                  <input type="text" value={item.q} onChange={e => handleChangeFaqItem(i, 'q', e.target.value)} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Bagaimana cara membeli tiket?" />
+              <div key={i} className="relative space-y-3 rounded-xl border border-border bg-[var(--background)] p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[var(--primary-text)]">Pertanyaan #{i + 1}</span>
+                  <button
+                    onClick={() => handleRemoveFaqItem(i)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[var(--danger)] hover:underline"
+                    title="Hapus"
+                  >
+                    <FaTrash size={11} /> Hapus
+                  </button>
                 </div>
                 <div>
-                  <label className="block text-xs text-[var(--text-secondary)] mb-1">Jawaban (A)</label>
-                  <textarea value={item.a} onChange={e => handleChangeFaqItem(i, 'a', e.target.value)} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 h-24 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Kamu bisa memesan di halaman shop." />
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Pertanyaan (Q)</label>
+                  <input
+                    type="text"
+                    value={item.q}
+                    onChange={(e) => handleChangeFaqItem(i, 'q', e.target.value)}
+                    className={inputClass}
+                    placeholder="Contoh: Bagaimana cara membeli tiket?"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Jawaban (A)</label>
+                  <textarea
+                    rows={3}
+                    value={item.a}
+                    onChange={(e) => handleChangeFaqItem(i, 'a', e.target.value)}
+                    className={textareaClass}
+                    placeholder="Contoh: Kamu bisa memesan di halaman shop."
+                  />
                 </div>
               </div>
             ))}
-            
-            <button onClick={handleAddFaqItem} className="w-full py-3 border-2 border-dashed border-border rounded-lg text-[var(--text-secondary)] hover:text-primary hover:border-primary transition-colors flex items-center justify-center gap-2">
+
+            <button
+              onClick={handleAddFaqItem}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--primary-text)]/45 bg-[var(--background)] py-3 text-sm font-bold text-[var(--primary-text)] transition-colors hover:border-primary hover:bg-primary/10"
+            >
               <FaPlus /> Tambah Pertanyaan
             </button>
           </div>
-          
-          <div className="border-t border-border pt-6 space-y-4">
-            <h3 className="font-bold text-lg">Contact Person (WhatsApp)</h3>
-            <p className="text-xs text-[var(--text-secondary)]">Atur Contact Person (CP) yang ditampilkan di bawah tombol "Tanya via IG".</p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="w-full sm:w-1/3">
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Nama CP (opsional)</label>
-                <input type="text" value={faqCp.name || ''} onChange={e => setFaqCp({...faqCp, name: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Admin Kohi Sekai" />
+
+          <div className={groupCardClass}>
+            <div className="border-b border-border pb-2.5">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">
+                2. Kontak Manajemen (Section Official Contact)
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Ditampilkan pada bagian Management &amp; Direct Contact di halaman Home.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Nama / Tim Manajemen</label>
+                <input
+                  type="text"
+                  value={faqCp.name || ''}
+                  onChange={(e) => setFaqCp({ ...faqCp, name: e.target.value })}
+                  className={inputClass}
+                  placeholder="Contoh: Admin Kohi Sekai"
+                />
               </div>
-              <div className="w-full sm:w-1/3">
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Nomor WhatsApp CP (opsional)</label>
-                <input type="text" value={faqCp.phone || ''} onChange={e => setFaqCp({...faqCp, phone: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: 6281234567890" />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Nomor WhatsApp</label>
+                <input
+                  type="text"
+                  value={faqCp.phone || ''}
+                  onChange={(e) => setFaqCp({ ...faqCp, phone: e.target.value })}
+                  className={inputClass}
+                  placeholder="Contoh: 6281234567890"
+                />
               </div>
-              <div className="w-full sm:w-1/3">
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">Catatan CP (opsional)</label>
-                <input type="text" value={faqCp.note || ''} onChange={e => setFaqCp({...faqCp, note: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Info singkat kontak" />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Email Manajemen (opsional)</label>
+                <input
+                  type="email"
+                  value={faqCp.email || ''}
+                  onChange={(e) => setFaqCp({ ...faqCp, email: e.target.value })}
+                  className={inputClass}
+                  placeholder="booking@kohisekai.id"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                  Keterangan / Paragraf Pengantar
+                </label>
+                <textarea
+                  rows={2}
+                  value={faqCp.note || ''}
+                  onChange={(e) => setFaqCp({ ...faqCp, note: e.target.value })}
+                  className={textareaClass}
+                  placeholder="Tim manajemen kami siap membantu koordinasi jadwal tampil..."
+                />
               </div>
             </div>
           </div>
@@ -897,27 +1693,42 @@ const HomeCmsTab = () => {
       )}
 
       {subTab === 'social' && (
-        <div className="bg-surface p-6 rounded-2xl border border-border space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">Social Media Settings</h2>
-            <button onClick={handleSaveSocial} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-              <FaSave /> Simpan
-            </button>
+        <div className="space-y-6 rounded-2xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">Social Media Settings</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Platform yang dikosongkan otomatis disembunyikan dari halaman publik.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtySocial} />
+              <button
+                onClick={handleSaveSocial}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan Social Media
+              </button>
+            </div>
           </div>
-          
-          <div className="space-y-4 mt-4">
+
+          <div className="space-y-3">
             {socialLinks.map((link, index) => (
-              <div key={index} className="bg-background border border-border p-4 rounded-xl relative flex flex-col sm:flex-row gap-4 items-center">
-                <div className="w-full sm:w-1/3">
-                  <div className="font-bold text-text-primary pl-2">{link.platform}</div>
+              <div
+                key={index}
+                className="flex flex-col items-start gap-2 rounded-xl border border-border bg-[var(--background)] p-4 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <div className="w-full sm:w-1/4">
+                  <div className="font-bold text-[var(--text-primary)]">{link.platform}</div>
                 </div>
-                <div className="w-full sm:w-2/3">
-                  <input 
-                    type="text" 
-                    value={link.url} 
-                    onChange={e => updateSocialLink(index, 'url', e.target.value)} 
-                    className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" 
-                    placeholder={`Kosongkan untuk redirect ke IG Kohi Sekai`} 
+                <div className="w-full sm:w-3/4">
+                  <input
+                    type="text"
+                    value={link.url}
+                    onChange={(e) => updateSocialLink(index, 'url', e.target.value)}
+                    className={inputClass}
+                    placeholder="Kosongkan jika tidak ingin ditampilkan (contoh: https://...)"
                   />
                 </div>
               </div>
@@ -927,61 +1738,114 @@ const HomeCmsTab = () => {
       )}
 
       {subTab === 'footer' && (
-        <div className="bg-surface p-6 rounded-2xl border border-border space-y-4">
-          <h2 className="text-xl font-bold">Footer Settings</h2>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Brand Description</label>
-            <textarea value={footerSection.brand_description} onChange={e => setFooterSection({...footerSection, brand_description: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 h-24 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" />
+        <div className="space-y-5 rounded-2xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--text-primary)]">Footer Settings</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                Mengatur deskripsi brand, lokasi, hak cipta, dan kredit pembuat situs di bagian footer.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <UnsavedBadge show={isDirtyFooter} />
+              <button
+                onClick={() => handleSave('footer_settings', footerSection)}
+                disabled={saving}
+                className={saveBtnClass}
+              >
+                <FaSave /> Simpan Footer
+              </button>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Copyright Text</label>
-            <input type="text" value={footerSection.copyright_text} onChange={e => setFooterSection({...footerSection, copyright_text: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" />
+
+          <div className={groupCardClass}>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">1. Informasi Brand &amp; Copyright</h3>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                Deskripsi Brand (di bawah logo)
+              </label>
+              <textarea
+                rows={3}
+                value={footerSection.brand_description}
+                onChange={(e) => setFooterSection({ ...footerSection, brand_description: e.target.value })}
+                className={textareaClass}
+                placeholder="Seperti kopi, kami hadir untuk beri tambahan energi."
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                  Lokasi / Sub-label (opsional)
+                </label>
+                <input
+                  type="text"
+                  value={footerSection.location || ''}
+                  onChange={(e) => setFooterSection({ ...footerSection, location: e.target.value })}
+                  className={inputClass}
+                  placeholder="YOGYAKARTA"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Copyright Text</label>
+                <input
+                  type="text"
+                  value={footerSection.copyright_text}
+                  onChange={(e) => setFooterSection({ ...footerSection, copyright_text: e.target.value })}
+                  className={inputClass}
+                  placeholder="© 2026 Kohi Sekai. All rights reserved."
+                />
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Tagline Footer</label>
-            <input type="text" value={footerSection.tagline || ''} onChange={e => setFooterSection({...footerSection, tagline: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Contoh: Unit idol resmi" />
+
+          <div className={groupCardClass}>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">2. Creator Credit</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
+                  Creator Credit (Teks)
+                </label>
+                <input
+                  type="text"
+                  value={footerSection.creator_text ?? '@ikifer'}
+                  onChange={(e) => setFooterSection({ ...footerSection, creator_text: e.target.value })}
+                  className={inputClass}
+                  placeholder="@ikifer"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Creator Credit URL</label>
+                <input
+                  type="text"
+                  value={footerSection.creator_url ?? 'https://instagram.com/ikifer'}
+                  onChange={(e) => setFooterSection({ ...footerSection, creator_url: e.target.value })}
+                  className={inputClass}
+                  placeholder="https://instagram.com/ikifer"
+                />
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Lokasi / Keterangan Singkat</label>
-            <input type="text" value={footerSection.location || ''} onChange={e => setFooterSection({...footerSection, location: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="Kota atau keterangan resmi" />
-          </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Tagline Kanji Bawah (コーヒーの世界)</label>
-            <input type="text" value={footerSection.tagline_jp ?? 'コーヒーの世界'} onChange={e => setFooterSection({...footerSection, tagline_jp: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="コーヒーの世界" />
-            <p className="text-[10px] text-[var(--text-secondary)] mt-1">Teks kanji yang tampil di pojok kanan bawah footer di samping hak cipta.</p>
-          </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Subjudul Kanji Brand (Header Footer)</label>
-            <input type="text" value={footerSection.brand_subtitle_jp ?? 'コーヒーの世界へようこそ'} onChange={e => setFooterSection({...footerSection, brand_subtitle_jp: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="コーヒーの世界へようこそ" />
-            <p className="text-[10px] text-[var(--text-secondary)] mt-1">Teks kanji yang tampil di bawah logo KOHI SEKAI pada footer.</p>
-          </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Creator Website Credit (Teks)</label>
-            <input type="text" value={footerSection.creator_text ?? '@ikifer'} onChange={e => setFooterSection({...footerSection, creator_text: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="@ikifer" />
-          </div>
-          <div>
-            <label className="block text-xs text-[var(--text-secondary)] mb-1">Creator Website URL</label>
-            <input type="text" value={footerSection.creator_url ?? 'https://instagram.com/ikifer'} onChange={e => setFooterSection({...footerSection, creator_url: e.target.value})} className="w-full bg-[var(--input-bg)] border border-[var(--border)] rounded-lg p-2 text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none transition-colors" placeholder="https://instagram.com/ikifer" />
-          </div>
-          <button onClick={() => handleSave('footer_settings', footerSection)} disabled={saving} className="bg-primary text-[var(--text-primary)] px-4 py-2 rounded-lg font-bold flex items-center gap-2">
-            <FaSave /> Simpan
-          </button>
         </div>
       )}
 
-      {/* Image Cropper Modal (Group Photo) */}
       <ImageCropperModal
         isOpen={cropModalOpen}
-        onClose={() => { setCropModalOpen(false); setCropImageSrc(null); }}
+        onClose={() => {
+          setCropModalOpen(false)
+          setCropImageSrc(null)
+        }}
         imageSrc={cropImageSrc}
         aspect={16 / 9}
         onCropComplete={handleGroupPhotoCropComplete}
       />
 
-      {/* About Us Image Cropper Modal */}
       <ImageCropperModal
         isOpen={aboutCropModalOpen}
-        onClose={() => { setAboutCropModalOpen(false); setAboutCropImageSrc(null); setAboutCropIndex(null); }}
+        onClose={() => {
+          setAboutCropModalOpen(false)
+          setAboutCropImageSrc(null)
+          setAboutCropIndex(null)
+        }}
         imageSrc={aboutCropImageSrc}
         aspect={16 / 9}
         onCropComplete={handleAboutCropComplete}
@@ -991,6 +1855,3 @@ const HomeCmsTab = () => {
 }
 
 export default HomeCmsTab
-
-
-

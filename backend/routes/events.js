@@ -6,11 +6,9 @@ import { deletePaymentProofFiles } from '../utils/storageCleaner.js'
 
 const router = express.Router()
 
-// Auto cleanup helper: purge payment proof images from orders older than 30 days (fire-and-forget)
 let lastCleanupTime = 0
 const tryAutoPurgeOldPayments = async () => {
   const now = Date.now()
-  // Run at most once every 6 hours
   if (now - lastCleanupTime < 6 * 60 * 60 * 1000) return
   lastCleanupTime = now
 
@@ -44,12 +42,10 @@ const tryAutoPurgeOldPayments = async () => {
   }
 }
 
-// GET: Fetch all events
 router.get('/', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }), async (req, res) => {
   try {
     const { is_past, hide_old } = req.query
 
-    // Trigger background auto cleanup if needed
     tryAutoPurgeOldPayments()
 
     let query = supabase
@@ -81,8 +77,6 @@ router.get('/', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }
         )
       `)
       .order('tahun', { ascending: false })
-      // Cannot sort by bulan string because 'Februari' > 'April' alphabetically
-      // We will sort in JS below
       .order('tanggal', { ascending: false })
 
     if (is_past !== undefined) {
@@ -93,7 +87,6 @@ router.get('/', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }
 
     if (error) throw error
 
-    // Custom Sort for Month Names
     const monthMap = {
       'Januari': 0, 'Februari': 1, 'Maret': 2, 'April': 3, 'Mei': 4, 'Juni': 5,
       'Juli': 6, 'Agustus': 7, 'September': 8, 'Oktober': 9, 'November': 10, 'Desember': 11
@@ -117,21 +110,17 @@ router.get('/', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }
         }
       })
 
-      // If hide_old is requested (e.g. from shop/schedule/dashboard filter), exclude events > 30 days old
       if (hide_old === 'true') {
         data = data.filter(event => !event.is_older_than_month)
       }
 
       data.sort((a, b) => {
-        // 1. Year (Desc)
         if (b.tahun !== a.tahun) return b.tahun - a.tahun
         
-        // 2. Month (Desc)
         const monthA = monthMap[a.bulan] !== undefined ? monthMap[a.bulan] : -1
         const monthB = monthMap[b.bulan] !== undefined ? monthMap[b.bulan] : -1
         if (monthB !== monthA) return monthB - monthA
         
-        // 3. Date (Desc)
         return b.tanggal - a.tanggal
       })
     }
@@ -145,7 +134,6 @@ router.get('/', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }
   }
 })
 
-// GET: Fetch single event by ID
 router.get('/:id', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 10 }), async (req, res) => {
   try {
     const { id } = req.params
@@ -190,7 +178,6 @@ router.get('/:id', cachePublic({ sMaxAge: 10, maxAge: 5, staleWhileRevalidate: 1
   }
 })
 
-// POST: Create new event (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { nama, tanggal, bulan, tahun, lokasi, event_time, cheki_time, is_past, type, theme_name, theme_color, ots_enabled, harga_cheki_po, harga_cheki_ots, lineup } = req.body
@@ -205,7 +192,6 @@ router.post('/', authMiddleware, async (req, res) => {
       : null
     const parsedOtsPrice = specialOtsEnabled ? (rawOtsPrice ?? parsedPoPrice) : null
 
-    // Insert event
     const { data: event, error: eventError } = await supabase
       .from('events')
       .insert({
@@ -232,7 +218,6 @@ router.post('/', authMiddleware, async (req, res) => {
 
     if (eventError) throw eventError
 
-    // Auto-create cheki_prices if cheki_prices array provided
     if (req.body.cheki_prices && Array.isArray(req.body.cheki_prices) && req.body.cheki_prices.length > 0) {
       const pricesToInsert = req.body.cheki_prices.map(cp => ({
         event_id: event.id,
@@ -245,7 +230,6 @@ router.post('/', authMiddleware, async (req, res) => {
       await supabase.from('cheki_prices').insert(pricesToInsert)
     }
 
-    // Insert lineup if provided
     if (lineup && lineup.length > 0) {
       const lineupData = lineup.map(member_id => ({
         event_id: event.id,
@@ -266,13 +250,11 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update event
 router.patch('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
     const { lineup, ...updates } = req.body
 
-    // Sync is_special with type if type is updated
     if (updates.type) {
       updates.is_special = updates.type === 'special'
     }
@@ -301,7 +283,6 @@ router.patch('/:id', authMiddleware, async (req, res) => {
       }
     }
 
-    // Update event basic info
     const { data: event, error: eventError } = await supabase
       .from('events')
       .update(updates)
@@ -311,15 +292,12 @@ router.patch('/:id', authMiddleware, async (req, res) => {
 
     if (eventError) throw eventError
 
-    // Update lineup if provided
     if (lineup !== undefined) {
-      // Delete existing lineup
       await supabase
         .from('event_lineup')
         .delete()
         .eq('event_id', id)
 
-      // Insert new lineup
       if (lineup.length > 0) {
         const lineupData = lineup.map(member_id => ({
           event_id: id,
@@ -339,7 +317,6 @@ router.patch('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete event
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params

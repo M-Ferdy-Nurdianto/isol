@@ -7,17 +7,6 @@ export const formatRupiah = (val) => {
   return `Rp ${idFormatter.format(num)}`
 }
 
-/**
- * Standardized Price component for Kohi Sekai Merch & Ticket flows.
- * Adheres to:
- * - Format: "Rp 45.000" via Intl.NumberFormat('id-ID')
- * - Style: whitespace-nowrap, primary project font (NOT mono), tabular-nums, bold (700), orange (#E8944A)
- * - Sizes:
- *   - 'item' / 'md': 14px (default for item cards)
- *   - 'sm' / 'subtotal': 13px (compact subtotals)
- *   - 'total' / 'lg': 18px (bottom sticky total bar)
- *   - 'xs': 11px (mini captions)
- */
 export default function Price({
   value = 0,
   size = 'item',

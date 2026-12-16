@@ -9,9 +9,6 @@ import { getFrontendBaseUrl } from '../utils/url.js'
 
 const router = express.Router()
 
-/**
- * Mask an email address for privacy (e.g. kiki@gmail.com -> k***i@gmail.com)
- */
 export const maskEmail = (email) => {
   if (!email || !email.includes('@')) return '***@***.com'
   const [local, domain] = email.split('@')
@@ -24,9 +21,6 @@ export const maskEmail = (email) => {
   return `${first}${stars}${last}@${domain}`
 }
 
-/**
- * Helper to record audit log securely
- */
 const recordAuditLog = async ({
   adminId = null,
   adminUsername = null,
@@ -55,15 +49,11 @@ const recordAuditLog = async ({
   }
 }
 
-// ==============================================================================
-// 1. ADMIN: OPSI 1 - KIRIM LINK RESET KE EMAIL
-// ==============================================================================
 router.post('/admin/email/:userId', authMiddleware, async (req, res) => {
   try {
     const { userId } = req.params
     const adminUser = req.user
 
-    // Fetch target user profile
     const { data: user, error: userError } = await supabase
       .from('users')
       .select('id, nama, email, fan_id')
@@ -83,7 +73,6 @@ router.post('/admin/email/:userId', authMiddleware, async (req, res) => {
     const frontendBaseUrl = getFrontendBaseUrl(req)
     const jwtSecret = process.env.JWT_SECRET || 'kohisekai_secret_jwt_key_2026'
     
-    // Generate token explicitly to bypass Supabase Auth limitations for OTS accounts
     const resetToken = jwt.sign(
       { sub: user.id, email: user.email, purpose: 'password_reset' },
       jwtSecret,
@@ -164,7 +153,6 @@ router.post('/admin/email/:userId', authMiddleware, async (req, res) => {
 </body>
 </html>`
 
-    // Send custom email
     await sendEmail({
       to: user.email,
       subject: 'Reset Password (Admin) - Kohi Sekai',
@@ -173,7 +161,6 @@ router.post('/admin/email/:userId', authMiddleware, async (req, res) => {
 
     const masked = maskEmail(user.email)
 
-    // Audit log (never log passwords or tokens)
     await recordAuditLog({
       adminId: adminUser.id,
       adminUsername: adminUser.username,
@@ -195,15 +182,11 @@ router.post('/admin/email/:userId', authMiddleware, async (req, res) => {
   }
 })
 
-// ==============================================================================
-// 2. ADMIN: OPSI 2 - GENERATE KODE OTP OLEH ADMIN
-// ==============================================================================
 router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
   try {
     const { userId } = req.params
     const adminUser = req.user
 
-    // Fetch target user profile
     const { data: user, error: userError } = await supabase
       .from('users')
       .select('id, nama, email, fan_id')
@@ -214,7 +197,6 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
       return res.status(404).json({ error: 'Akun user tidak ditemukan' })
     }
 
-    // Rate Limit: Maksimal 5x generate OTP per user dalam 1 jam
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
     const { count: recentCount, error: countErr } = await supabase
       .from('password_reset_audit_logs')
@@ -229,7 +211,6 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
       })
     }
 
-    // Invalidate any previous unconsumed active tokens for this user
     try {
       await supabase
         .from('user_password_resets')
@@ -240,13 +221,10 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
       console.warn('[Reset OTP] Error invalidating old tokens:', invErr.message)
     }
 
-    // Generate secure random 6-digit code using Node crypto
     const rawOtp = String(crypto.randomInt(100000, 999999))
 
-    // Hash the OTP with bcrypt (never store plaintext OTP in DB!)
     const codeHash = await bcrypt.hash(rawOtp, 10)
 
-    // Token expires in 15 minutes
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString()
 
     const { error: insertErr } = await supabase
@@ -266,7 +244,6 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
       })
     }
 
-    // Record audit log (never log the plain OTP code!)
     await recordAuditLog({
       adminId: adminUser.id,
       adminUsername: adminUser.username,
@@ -277,7 +254,6 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
       req
     })
 
-    // Return the plaintext OTP code ONLY once in this response to the admin
     return res.json({
       success: true,
       otp_code: rawOtp,
@@ -290,9 +266,6 @@ router.post('/admin/otp/:userId', authMiddleware, async (req, res) => {
   }
 })
 
-// ==============================================================================
-// 3. ADMIN: RIWAYAT RESET TERAKHIR UNTUK DETAIL USER
-// ==============================================================================
 router.get('/admin/history/:userId', authMiddleware, async (req, res) => {
   try {
     const { userId } = req.params
@@ -355,9 +328,6 @@ router.get('/admin/history/:userId', authMiddleware, async (req, res) => {
   }
 })
 
-// ==============================================================================
-// 4. USER-FACING: VERIFIKASI KODE OTP & SET PASSWORD BARU
-// ==============================================================================
 router.post('/verify-otp', async (req, res) => {
   const genericError = 'Kode reset tidak valid atau sudah kedaluwarsa.'
 
@@ -377,7 +347,6 @@ router.post('/verify-otp', async (req, res) => {
     const isNum = /^\d+$/.test(cleanIdentifier)
     const cleanNum = isNum ? parseInt(cleanIdentifier, 10) : null
 
-    // 1. Find user in public.users by Email, Fan ID, or UUID
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const isUuid = UUID_REGEX.test(cleanIdentifier)
 
@@ -399,11 +368,9 @@ router.post('/verify-otp', async (req, res) => {
     const targetUser = userMatches && userMatches[0] ? userMatches[0] : null
 
     if (uErr || !targetUser) {
-      // Generic error so user existence is not leaked
       return res.status(400).json({ error: genericError })
     }
 
-    // 2. Fetch the latest active OTP token for this user
     const { data: tokens, error: tErr } = await supabase
       .from('user_password_resets')
       .select('*')
@@ -418,7 +385,6 @@ router.post('/verify-otp', async (req, res) => {
       return res.status(400).json({ error: genericError })
     }
 
-    // Check if token has expired (15 mins)
     const isExpired = new Date(activeToken.expires_at) < new Date()
     if (isExpired) {
       await supabase
@@ -436,7 +402,6 @@ router.post('/verify-otp', async (req, res) => {
       return res.status(400).json({ error: 'Kode reset telah kedaluwarsa. Silakan minta kode baru ke admin.' })
     }
 
-    // Check attempts limit (max 5)
     if (activeToken.attempts >= 5) {
       await supabase
         .from('user_password_resets')
@@ -455,11 +420,9 @@ router.post('/verify-otp', async (req, res) => {
       })
     }
 
-    // 3. Verify code hash using bcrypt
     const isMatch = await bcrypt.compare(cleanCode, activeToken.code_hash)
 
     if (!isMatch) {
-      // Increment failed attempts count
       const newAttempts = (activeToken.attempts || 0) + 1
       await supabase
         .from('user_password_resets')
@@ -486,17 +449,14 @@ router.post('/verify-otp', async (req, res) => {
       })
     }
 
-    // 4. Code is valid! Mark token as used immediately
     await supabase
       .from('user_password_resets')
       .update({ used_at: new Date().toISOString() })
       .eq('id', activeToken.id)
 
-    // 5. Update user password in Supabase Auth (using Service Role Key)
     let authUpdated = false
 
     try {
-      // Check if user exists in Supabase auth by ID
       const { data: authUserRes } = await supabase.auth.admin.getUserById(targetUser.id)
       
       if (authUserRes?.user) {
@@ -506,7 +466,6 @@ router.post('/verify-otp', async (req, res) => {
         if (updateAuthErr) throw updateAuthErr
         authUpdated = true
       } else if (targetUser.email) {
-        // If not found by ID, try creating or updating by email
         const { data: createdAuth, error: createAuthErr } = await supabase.auth.admin.createUser({
           id: targetUser.id,
           email: targetUser.email,
@@ -515,7 +474,6 @@ router.post('/verify-otp', async (req, res) => {
           user_metadata: { nama: targetUser.nama }
         })
         if (createAuthErr) {
-          // If already exists with that email, update password
           const { error: updateByEmailErr } = await supabase.auth.admin.updateUserById(targetUser.id, {
             password: new_password
           })
@@ -524,7 +482,6 @@ router.post('/verify-otp', async (req, res) => {
         authUpdated = true
       }
 
-      // Selalu simpan juga password_hash ke database users
       try {
         const password_hash = await bcrypt.hash(new_password, 10)
         await supabase.from('users').update({ password_hash }).eq('id', targetUser.id)
@@ -538,10 +495,7 @@ router.post('/verify-otp', async (req, res) => {
       })
     }
 
-    // Note: Supabase Auth updateUserById automatically revokes existing refresh tokens for the user
-
-    // Audit log success
-    await recordAuditLog({
+await recordAuditLog({
       targetUserId: targetUser.id,
       targetEmail: targetUser.email,
       action: 'otp_reset_success',
@@ -558,10 +512,6 @@ router.post('/verify-otp', async (req, res) => {
   }
 })
 
-
-// ==============================================================================
-// 5. USER-FACING: REQUEST LINK RESET PASSWORD VIA EMAIL (GMAIL SMTP)
-// ==============================================================================
 router.post('/request-email', async (req, res) => {
   const GENERIC_OK = 'Jika email terdaftar, link reset password akan dikirim ke inbox Anda dalam beberapa menit.'
 
@@ -574,7 +524,6 @@ router.post('/request-email', async (req, res) => {
 
     const cleanEmail = String(email).trim().toLowerCase()
 
-    // Rate limit: max 3 request per email per 15 menit (cek audit log)
     const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString()
     const { count: recentCount } = await supabase
       .from('password_reset_audit_logs')
@@ -584,11 +533,9 @@ router.post('/request-email', async (req, res) => {
       .gte('created_at', fifteenMinAgo)
 
     if (typeof recentCount === 'number' && recentCount >= 3) {
-      // Return generic OK so email enumeration tidak bocor, tapi di server kita tahu kenapa
       return res.json({ success: true, message: GENERIC_OK })
     }
 
-    // Cari user di public.users (untuk verifikasi email terdaftar)
     const { data: userMatches } = await supabase
       .from('users')
       .select('id, nama, email')
@@ -597,12 +544,10 @@ router.post('/request-email', async (req, res) => {
 
     const targetUser = userMatches && userMatches[0] ? userMatches[0] : null
 
-    // Selalu return OK agar email enumeration tidak bisa dilakukan
     if (!targetUser || !targetUser.email) {
       return res.json({ success: true, message: GENERIC_OK })
     }
 
-    // Buat signed JWT token (expires 30 menit)
     const jwtSecret = process.env.JWT_SECRET || 'kohisekai_secret_jwt_key_2026'
     const resetToken = jwt.sign(
       { sub: targetUser.id, email: targetUser.email, purpose: 'password_reset' },
@@ -614,7 +559,6 @@ router.post('/request-email', async (req, res) => {
     const resetUrl = `${frontendBaseUrl}/reset-password?token=${encodeURIComponent(resetToken)}&type=email_token`
     console.log('[Reset Password] Link generated:', resetUrl)
 
-    // Buat HTML email yang menarik sesuai tema Kohi Sekai (Warm Dark Coffee)
     const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -696,10 +640,8 @@ router.post('/request-email', async (req, res) => {
 
     if (!emailResult.success) {
       console.error('[Request Email Reset] sendEmail failed:', emailResult.error)
-      // Jangan expose error internal, cukup log
     }
 
-    // Audit log
     await recordAuditLog({
       targetUserId: targetUser.id,
       targetEmail: targetUser.email,
@@ -711,14 +653,10 @@ router.post('/request-email', async (req, res) => {
     return res.json({ success: true, message: GENERIC_OK })
   } catch (err) {
     console.error('[Request Email Reset] Server error:', err)
-    // Tetap return generic OK agar tidak leak info
     return res.json({ success: true, message: 'Jika email terdaftar, link reset akan dikirim ke inbox Anda.' })
   }
 })
 
-// ==============================================================================
-// 6. USER-FACING: KONFIRMASI TOKEN EMAIL & SET PASSWORD BARU
-// ==============================================================================
 router.post('/confirm-email', async (req, res) => {
   try {
     const { token, new_password } = req.body
@@ -731,7 +669,6 @@ router.post('/confirm-email', async (req, res) => {
       return res.status(400).json({ error: 'Password minimal terdiri dari 6 karakter.' })
     }
 
-    // Verifikasi JWT token
     const jwtSecret = process.env.JWT_SECRET || 'kohisekai_secret_jwt_key_2026'
     let decoded
     try {
@@ -750,7 +687,6 @@ router.post('/confirm-email', async (req, res) => {
     const userId = decoded.sub
     const userEmail = decoded.email
 
-    // Cek user masih ada
     const { data: user, error: userError } = await supabase
       .from('users')
       .select('id, nama, email')
@@ -761,7 +697,6 @@ router.post('/confirm-email', async (req, res) => {
       return res.status(400).json({ error: 'Akun tidak ditemukan atau telah dihapus.' })
     }
 
-    // Update password di Supabase Auth
     try {
       const { data: authUserRes } = await supabase.auth.admin.getUserById(userId)
 
@@ -771,7 +706,6 @@ router.post('/confirm-email', async (req, res) => {
         })
         if (updateAuthErr) throw updateAuthErr
       } else if (user.email) {
-        // Fallback for OTS / Admin-created accounts that only exist in public.users
         const { error: createAuthErr } = await supabase.auth.admin.createUser({
           id: user.id,
           email: user.email,
@@ -780,7 +714,6 @@ router.post('/confirm-email', async (req, res) => {
           user_metadata: { nama: user.nama }
         })
         if (createAuthErr) {
-          // If already exists with that email but not ID, just update password
           const { error: updateByEmailErr } = await supabase.auth.admin.updateUserById(user.id, {
             password: new_password
           })
@@ -790,7 +723,6 @@ router.post('/confirm-email', async (req, res) => {
         return res.status(400).json({ error: 'Akun autentikasi tidak ditemukan. Hubungi admin.' })
       }
 
-      // Selalu simpan juga password_hash ke database users
       try {
         const password_hash = await bcrypt.hash(new_password, 10)
         await supabase.from('users').update({ password_hash }).eq('id', user.id)
@@ -802,7 +734,6 @@ router.post('/confirm-email', async (req, res) => {
       return res.status(500).json({ error: 'Gagal memperbarui password. Silakan coba lagi atau hubungi admin.' })
     }
 
-    // Audit log
     await recordAuditLog({
       targetUserId: user.id,
       targetEmail: user.email || userEmail,

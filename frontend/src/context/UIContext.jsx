@@ -6,7 +6,6 @@ const UIContext = createContext({
 })
 
 export const UIProvider = ({ children }) => {
-  // Count of active overlays/sheets/pages requesting to hide the bottom nav
   const [hideCount, setHideCount] = useState(0)
 
   const registerBottomBar = useCallback(() => {
@@ -30,10 +29,6 @@ export const UIProvider = ({ children }) => {
 
 export const useUI = () => useContext(UIContext)
 
-/**
- * Hook to automatically hide bottom nav when component/sheet is mounted or active.
- * Restores bottom nav when unmounted or when active becomes false.
- */
 export const useHideBottomNav = (active = true) => {
   const { registerBottomBar } = useUI()
 

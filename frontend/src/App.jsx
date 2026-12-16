@@ -3,28 +3,25 @@ import { useEffect, useRef, Suspense, lazy } from 'react'
 import { ReactLenis } from 'lenis/react'
 import 'lenis/dist/lenis.css'
 import { MotionConfig, AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import AOS from 'aos'
 import { ToastContainer, Zoom } from 'react-toastify'
 import { RBToastContainer } from './components/ui/RBToast'
 import GlobalLoadingOverlay from './components/ui/GlobalLoadingOverlay'
 import LoadingSpinner from './components/LoadingSpinner'
 
-// Core Public Tab Pages - Eagerly loaded for instantaneous, zero-animation native transitions
 import KSHomePage from './pages/KSHomePage'
-import KSAboutPage from './pages/KSAboutPage'
-import KSShopPage from './pages/KSShopPage'
-import KSMusicPage from './pages/KSMusicPage'
-import KSProfilePage from './pages/KSProfilePage'
-import KSLoginPage from './pages/KSLoginPage'
 
-// Auxiliary & Admin Pages - Lazy loaded on demand
+const KSAboutPage = lazy(() => import('./pages/KSAboutPage'))
+const KSShopPage = lazy(() => import('./pages/KSShopPage'))
+const KSMusicPage = lazy(() => import('./pages/KSMusicPage'))
+const KSProfilePage = lazy(() => import('./pages/KSProfilePage'))
+const KSLoginPage = lazy(() => import('./pages/KSLoginPage'))
+
 const KSCheckoutPage = lazy(() => import('./pages/KSCheckoutPage'))
 const KSMerchCheckoutPage = lazy(() => import('./pages/KSMerchCheckoutPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const KSUserOTSPage = lazy(() => import('./pages/KSUserOTSPage'))
 const KSMagicLoginPage = lazy(() => import('./pages/KSMagicLoginPage'))
 
-// Admin Pages
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 
@@ -52,10 +49,15 @@ function LenisFrameDriver({ lenisRef, enabled }) {
     }
 
     function update(time) {
-      lenisRef.current?.lenis?.raf(time)
+      const instance = lenisRef.current?.lenis
+      if (instance) {
+        if (window.__lenis !== instance) {
+          window.__lenis = instance
+        }
+        instance.raf(time)
+      }
     }
 
-    // Lenis is driven by this frame loop instead of its own autoRaf.
     let rafId = requestAnimationFrame(function loop(time) {
       update(time)
       rafId = requestAnimationFrame(loop)
@@ -85,7 +87,6 @@ function AnimatedRoutes() {
       >
         <Suspense fallback={<LoadingSpinner />}>
           <Routes location={location}>
-            {/* Kohi Sekai Public Routes */}
             <Route path="/" element={<MaintenanceGuard><KSHomePage /></MaintenanceGuard>} />
             <Route path="/about" element={<MaintenanceGuard><KSAboutPage /></MaintenanceGuard>} />
             <Route path="/shop" element={<MaintenanceGuard><KSShopPage /></MaintenanceGuard>} />
@@ -100,7 +101,6 @@ function AnimatedRoutes() {
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/magic-login" element={<KSMagicLoginPage />} />
 
-            {/* Admin Portal Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminPage />} />
           </Routes>
@@ -178,15 +178,6 @@ function MaintenanceGuard({ children }) {
 
 function App() {
   useEffect(() => {
-    AOS.init({
-      duration: 1000,
-      once: false,
-      mirror: true,
-      easing: 'ease-out-cubic',
-      offset: 100,
-    })
-
-    // Preload checkout chunks in background for instantaneous checkout transitions
     if (typeof window !== 'undefined') {
       const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 100))
       schedule(() => {

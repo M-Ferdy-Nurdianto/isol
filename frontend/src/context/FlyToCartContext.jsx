@@ -1,5 +1,5 @@
 ﻿import { createContext, useContext, useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { FaShoppingCart } from 'react-icons/fa'
 
 const FlyToCartContext = createContext()
@@ -8,7 +8,6 @@ export const FlyToCartProvider = ({ children }) => {
   const [flies, setFlies] = useState([])
 
   const triggerFly = useCallback((startPos, imageUrl) => {
-    // Cari elemen target keranjang (Cart Button di Header / Mobile Navbar / Cart Sidebar)
     let targetEl = document.querySelector('[data-cart-icon]')
     
     let targetPos = {
@@ -28,7 +27,6 @@ export const FlyToCartProvider = ({ children }) => {
 
     setFlies(prev => [...prev, { id, startPos, targetPos, imageUrl }])
 
-    // Animasi icon keranjang agar berdenyut / bounce ketika item sampai
     setTimeout(() => {
       if (targetEl) {
         targetEl.classList.add('animate-bounce')

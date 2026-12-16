@@ -1,596 +1,788 @@
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
-import { FaHeart, FaBirthdayCake, FaInstagram, FaTwitter, FaLock, FaArrowLeft, FaArrowRight, FaUsers, FaCalendarAlt, FaMusic, FaHistory } from 'react-icons/fa'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { animate, useInView, useReducedMotion } from 'motion/react'
+import { FaArrowLeft, FaArrowRight, FaInstagram } from 'react-icons/fa'
+import { FaTiktok, FaXTwitter } from 'react-icons/fa6'
 
-import DesktopFooter from '../../components/home-v2/DesktopFooter'
 import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import KSNewsSection from '../../components/home/KSNewsSection'
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
+import EventGalleryModal from '../../components/common/EventGalleryModal'
+import { eventTitle, scrollToId } from '../../components/home-v2/homeUtils'
+import {
+  filterAndSortPastEvents,
+  formatShortEventDate,
+  getEventGalleryPhotos,
+  groupEventsByYear,
+} from '../../shared/pastEventsUtils'
+import { getMemberVisual } from '../../shared/memberFlavors'
 import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
-import { useInView, animate } from 'motion/react'
-import { useRef } from 'react'
 import { getInstagramDisplay, getInstagramUrl } from '../../utils/instagram'
 
-// === Animated Counter ===
-const AnimatedCounter = ({ from = 0, to }) => {
-  const nodeRef = useRef()
-  const inView = useInView(nodeRef, { once: true })
-
-  useEffect(() => {
-    if (!inView) return
-    const controls = animate(from, to, {
-      duration: 1.5,
-      ease: "easeOut",
-      onUpdate(value) {
-        if (nodeRef.current) {
-          nodeRef.current.textContent = Math.round(value)
-        }
-      }
-    })
-    return () => controls.stop()
-  }, [from, to, inView])
-
-  return <span ref={nodeRef}>{from}</span>
+function stripJapaneseParens(text = '') {
+  return String(text || '')
+    .replace(/\s*\([\u3040-\u30FF\u4E00-\u9FAF・\s]+\)/g, '')
+    .replace(/[\u3040-\u30FF\u4E00-\u9FAF]+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
-// === Group Photo Carousel ===
-const GroupPhotoCarousel = ({ images }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-
-  const displayImages = images && images.length > 0 ? images.map(img => getAssetPath(img)) : [getAssetPath('/images/members/group.webp')];
+const AnimatedCounter = ({ from = 0, to }) => {
+  const nodeRef = useRef(null)
+  const reduceMotion = useReducedMotion()
+  const inView = useInView(nodeRef, { once: true })
+  const target = Number(to) || 0
 
   useEffect(() => {
-    if (displayImages.length <= 1 || isHovered) return;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % displayImages.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [displayImages.length, isHovered, currentIndex]);
+    if (!inView || reduceMotion) {
+      if (nodeRef.current) nodeRef.current.textContent = String(target)
+      return undefined
+    }
+    const controls = animate(from, target, {
+      duration: 1.0,
+      ease: 'easeOut',
+      onUpdate(value) {
+        if (nodeRef.current) {
+          nodeRef.current.textContent = String(Math.round(value))
+        }
+      },
+    })
+    return () => controls.stop()
+  }, [from, target, inView, reduceMotion])
 
-  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % displayImages.length);
-  const handlePrev = () => setCurrentIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
+  return <span ref={nodeRef}>{reduceMotion ? target : from}</span>
+}
 
-  const handleDragEnd = (e, { offset }) => {
-    const swipe = offset.x;
-    if (swipe < -50) handleNext();
-    else if (swipe > 50) handlePrev();
-  };
+const GroupPhotoCarousel = ({ images, since = '2026', location = 'Yogyakarta', caption = '' }) => {
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [isHovered, setIsHovered] = useState(false)
+
+  const displayImages =
+    Array.isArray(images) && images.length > 0
+      ? images.map((img) => getAssetPath(img))
+      : [getAssetPath('/images/members/group.webp')]
+
+  useEffect(() => {
+    if (displayImages.length <= 1 || isHovered) return undefined
+    const timer = window.setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % displayImages.length)
+    }, 4500)
+    return () => window.clearInterval(timer)
+  }, [displayImages.length, isHovered])
+
+  const handleNext = () => setCurrentIndex((prev) => (prev + 1) % displayImages.length)
+  const handlePrev = () => setCurrentIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length)
 
   return (
     <div
-      className="group relative w-full sm:w-[480px] lg:w-[560px] aspect-video rounded-2xl overflow-hidden border border-border shadow-lg bg-surface"
+      className="group relative w-full overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <AnimatePresence mode="wait">
-        <motion.img
-          key={currentIndex}
+      <div className="relative aspect-video w-full overflow-hidden bg-[var(--bg-surface-alt)]">
+        <img
           src={displayImages[currentIndex]}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="absolute inset-0 w-full h-full object-cover"
-          alt="Kohi Sekai Group"
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.2}
-          onDragEnd={handleDragEnd}
+          className="h-full w-full object-cover object-center transition-opacity duration-300"
+          alt="Kohi Sekai Official Group"
+          width="1280"
+          height="720"
+          onError={(e) => {
+            e.currentTarget.onerror = null
+            e.currentTarget.src = '/images/members/group.webp'
+          }}
         />
-      </AnimatePresence>
+      </div>
 
-      {displayImages.length > 1 && (
-        <>
-          <div className="absolute inset-0 flex items-center justify-between p-4 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <button onClick={handlePrev} className="pointer-events-auto w-10 h-10 rounded-full bg-background border border-border text-text-primary flex items-center justify-center hover:bg-primary hover:text-white transition-colors">
-              <FaArrowLeft size={12} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+        <span className="ks-mono-label text-[var(--text-primary)]">
+          {String(caption || '').trim() ||
+            `${String(location || 'YOGYAKARTA').trim().toUpperCase()} · EST. ${since || '2026'}`}
+        </span>
+
+        {displayImages.length > 1 ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Foto sebelumnya"
+              className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-action)] hover:bg-[var(--accent-action)] hover:text-[var(--on-primary)]"
+            >
+              <FaArrowLeft size={11} aria-hidden="true" />
             </button>
-            <button onClick={handleNext} className="pointer-events-auto w-10 h-10 rounded-full bg-background border border-border text-text-primary flex items-center justify-center hover:bg-primary hover:text-white transition-colors transform rotate-180">
-              <FaArrowLeft size={12} />
+            <span className="ks-mono-label text-[var(--text-muted)]">
+              {String(currentIndex + 1).padStart(2, '0')}/{String(displayImages.length).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Foto berikutnya"
+              className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-action)] hover:bg-[var(--accent-action)] hover:text-[var(--on-primary)]"
+            >
+              <FaArrowRight size={11} aria-hidden="true" />
             </button>
           </div>
-
-          <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10">
-            {displayImages.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setCurrentIndex(idx)}
-                className={`w-2 h-2 rounded-full transition-all ${currentIndex === idx ? 'w-6 bg-primary' : 'bg-white/50 hover:bg-white'}`}
-              />
-            ))}
-          </div>
-        </>
-      )}
+        ) : (
+          <span className="ks-mono-label text-[var(--accent-text)]">
+            KOHI SEKAI OFFICIAL
+          </span>
+        )}
+      </div>
     </div>
   )
 }
 
-// === Member Detail Modal ===
-const MemberDetail = ({ member, members, onNavigate, onClose }) => {
-  const isSecret = false;
-  const name = isSecret ? '???' : (member.nama_panggung || 'Member');
-  const imageUrl = member.image_url ? getAssetPath(member.image_url) : null;
-  const currentIndex = members.findIndex(m => (m.id || m.member_id) === (member.id || member.member_id));
-
-  const handlePrev = (e) => {
-    e.stopPropagation();
-    const prevIdx = (currentIndex - 1 + members.length) % members.length;
-    onNavigate(members[prevIdx]);
-  };
-  const handleNext = (e) => {
-    e.stopPropagation();
-    const nextIdx = (currentIndex + 1) % members.length;
-    onNavigate(members[nextIdx]);
-  };
-
-  const handleDragEnd = (e, { offset }) => {
-    if (offset.y > 100) onClose(); // swipe down to close
-    else if (offset.x < -50) handleNext(e);
-    else if (offset.x > 50) handlePrev(e);
-  };
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
-      onClick={onClose}
-    >
-      <div className="absolute inset-0 bg-black/80" />
-
-      <motion.div
-        data-lenis-prevent
-        initial={{ y: "100%", opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: "100%", opacity: 0 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        onClick={e => e.stopPropagation()}
-        drag="y"
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={0.2}
-        onDragEnd={handleDragEnd}
-        className="relative w-full sm:max-w-4xl bg-surface sm:rounded-3xl rounded-t-3xl overflow-hidden max-h-[90vh] sm:max-h-[85vh] flex flex-col sm:flex-row shadow-2xl"
-      >
-        {/* Mobile Swipe Handle */}
-        <div className="w-full flex justify-center py-3 sm:hidden absolute top-0 left-0 z-20">
-          <div className="w-12 h-1.5 rounded-full bg-white/20" />
-        </div>
-
-        {/* Close Button (Desktop) */}
-        <button
-          onClick={onClose}
-          className="hidden sm:flex absolute top-6 right-6 z-20 w-10 h-10 items-center justify-center rounded-full bg-background/50 hover:bg-background text-text-secondary hover:text-white transition-colors"
-        >
-          &times;
-        </button>
-
-        {/* Left Column: Photo */}
-        <div className="w-full sm:w-[40%] flex-shrink-0 relative bg-background">
-          <div className="w-full aspect-[4/5] sm:h-full relative overflow-hidden">
-            {imageUrl && !isSecret ? (
-              <img src={imageUrl} alt={name} className="absolute inset-0 w-full h-full object-cover object-top" />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-surface border-r border-border">
-                {isSecret && <FaLock size={56} className="text-zinc-600" />}
-              </div>
-            )}
-          </div>
-
-          {/* Mobile Close X (Top Right corner of image) */}
-          <button
-            onClick={onClose}
-            className="sm:hidden absolute top-4 right-4 z-20 w-10 h-10 items-center justify-center rounded-full bg-black/50 text-white flex"
-          >
-            &times;
-          </button>
-        </div>
-
-        {/* Right Column: Info */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-surface">
-          <div className="space-y-8 pb-16 sm:pb-0">
-            {/* Header */}
-            <div>
-              <p className="text-xs font-bold tracking-[0.3em] uppercase text-text-secondary/60 mb-2">
-                {isSecret ? '?????·?????·?????' : (member.nama_kanji || 'Kohi Sekai')}
-              </p>
-              <h2 className="text-4xl sm:text-5xl font-black text-text-primary tracking-tight">
-                {name}
-              </h2>
-              <p className="text-sm font-bold text-text-secondary mt-2">
-                {isSecret ? 'Identitas rahasia' : (member.tagline || 'Idol Profile')}
-              </p>
-            </div>
-
-            {/* Content */}
-            {!isSecret && (
-              <div className="space-y-6">
-                {member.jikoshoukai && (
-                  <div>
-                    <h3 className="text-[11px] font-bold tracking-wider text-text-secondary/50 uppercase mb-2">Profile</h3>
-                    <p className="text-sm text-text-secondary leading-relaxed">{member.jikoshoukai}</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {member.tanggal_lahir && (
-                    <div className="bg-background/50 rounded-xl p-4 border border-border/50">
-                      <p className="text-[10px] font-bold tracking-wider text-text-secondary/50 uppercase mb-1">Ulang Tahun</p>
-                      <p className="text-sm font-bold text-text-primary">{member.tanggal_lahir}</p>
-                    </div>
-                  )}
-                  {member.catatan && (
-                    <div className="bg-background/50 rounded-xl p-4 border border-border/50">
-                      <p className="text-[10px] font-bold tracking-wider text-text-secondary/50 uppercase mb-1">Catatan</p>
-                      <p className="text-sm font-bold text-text-primary">{member.catatan}</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Social Links */}
-                {(member.instagram || member.tiktok || member.twitter) && (
-                  <div className="pt-2 flex flex-wrap gap-3">
-                    {member.instagram && (() => {
-                      const instagramUrl = getInstagramUrl(member.instagram)
-                      const instagramLabel = getInstagramDisplay(member.instagram) || member.instagram
-                      if (!instagramUrl) return null
-                      return (
-                        <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
-                          <FaInstagram size={14} /> {instagramLabel}
-                        </a>
-                      )
-                    })()}
-                    {member.tiktok && (
-                      <a href={`https://tiktok.com/${member.tiktok.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
-                        TikTok
-                      </a>
-                    )}
-                    {member.twitter && (
-                      <a href={`https://x.com/${member.twitter.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-background border border-border text-xs font-bold hover:border-primary hover:text-primary transition-colors min-h-[44px]">
-                        <FaTwitter size={14} /> {member.twitter}
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Navigation Controls (Floating Bottom) */}
-        <div className="absolute bottom-0 right-0 sm:bottom-6 sm:right-6 w-full sm:w-auto p-4 sm:p-0 bg-surface sm:bg-transparent border-t border-border sm:border-none flex justify-between sm:justify-end gap-3 z-20">
-          <button onClick={handlePrev} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-background border border-border text-text-secondary hover:text-white hover:border-zinc-500 transition-colors text-xs font-bold">
-            <FaArrowLeft size={10} /> Prev
-          </button>
-          <button onClick={handleNext} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-primary text-white hover:bg-primary/90 transition-colors text-xs font-bold">
-            Next <FaArrowLeft size={10} className="transform rotate-180" />
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  )
+const normalizeSocialHandleUrl = (raw, basePrefix) => {
+  const val = String(raw || '').trim()
+  if (!val) return ''
+  if (/^https?:\/\//i.test(val)) return val
+  return `${basePrefix}${val.replace(/^@+/, '')}`
 }
 
-// === Member Grid Card (Clean Deep Coffee Aesthetic) ===
-const MemberGridCard = ({ member, onClick, index }) => {
-  const isSecret = false
-  const name = isSecret ? 'Secret Member' : (member.nama_panggung || 'Member')
-  const imageUrl = member.image_url ? getAssetPath(member.image_url) : null
-  const tagline = isSecret ? 'Coming Soon' : (member.tagline || member.role || '')
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.35, delay: index * 0.05 }}
-      onClick={() => onClick(member)}
-      className="group w-full text-left block rounded-2xl overflow-hidden bg-surface border border-white/10 hover:border-white/30 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-    >
-      {/* Photo Frame */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-black/60">
-        {imageUrl && !isSecret ? (
-          <img
-            src={imageUrl}
-            alt={name}
-            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => {
-              e.target.onerror = null
-              e.target.src = getAssetPath('/images/members/placeholder.webp')
-            }}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-black/50 text-center">
-            {isSecret ? (
-              <FaLock size={20} className="text-zinc-500 mb-2" />
-            ) : (
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg font-black text-white bg-white/10 mb-2">
-                {name.charAt(0)}
-              </div>
-            )}
-            <span className="text-[10px] font-bold tracking-widest text-text-secondary uppercase">
-              {isSecret ? 'COMING SOON' : 'KOHI SEKAI'}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Minimal Info */}
-      <div className="p-3.5 sm:p-4 bg-surface">
-        <h3 className="text-sm sm:text-base font-bold text-text-primary group-hover:text-primary transition-colors truncate">
-          {name}
-        </h3>
-        {tagline && (
-          <p className="text-xs text-text-secondary truncate mt-0.5">
-            {tagline}
-          </p>
-        )}
-      </div>
-    </motion.div>
-  )
+const formatSocialHandleLabel = (raw, fallback) => {
+  const val = String(raw || '').trim()
+  if (!val) return fallback
+  if (/^https?:\/\//i.test(val)) {
+    const clean = val.replace(/^https?:\/\/(www\.)?[^/]+\//i, '').replace(/\/.*$/, '')
+    return clean ? `@${clean.replace(/^@+/, '')}` : fallback
+  }
+  return `@${val.replace(/^@+/, '')}`
 }
 
-// In-memory cache for instantaneous, zero-animation page switching
+const buildMemberInfoRows = (member = {}) =>
+  [
+    { label: 'BIRTHDAY', value: member.tanggal_lahir },
+    { label: 'HOBI', value: member.hobi },
+    { label: 'FAVORIT', value: member.favorit },
+    { label: 'NOTES', value: member.catatan },
+  ]
+    .map((row) => ({ ...row, value: String(row.value || '').trim() }))
+    .filter((row) => Boolean(row.value))
+
+const buildMemberSocialLinks = (member = {}) => {
+  const links = []
+
+  if (member.instagram) {
+    const href = getInstagramUrl(member.instagram)
+    if (href) {
+      links.push({
+        key: 'instagram',
+        label: getInstagramDisplay(member.instagram) || formatSocialHandleLabel(member.instagram, 'Instagram'),
+        href,
+        icon: FaInstagram,
+        aria: `Instagram ${member.nama_panggung || ''}`.trim(),
+      })
+    }
+  }
+
+  if (member.twitter) {
+    const href = normalizeSocialHandleUrl(member.twitter, 'https://x.com/')
+    if (href) {
+      links.push({
+        key: 'twitter',
+        label: formatSocialHandleLabel(member.twitter, 'X'),
+        href,
+        icon: FaXTwitter,
+        aria: `X ${member.nama_panggung || ''}`.trim(),
+      })
+    }
+  }
+
+  if (member.tiktok) {
+    const href = normalizeSocialHandleUrl(member.tiktok, 'https://www.tiktok.com/@')
+    if (href) {
+      links.push({
+        key: 'tiktok',
+        label: formatSocialHandleLabel(member.tiktok, 'TikTok'),
+        href,
+        icon: FaTiktok,
+        aria: `TikTok ${member.nama_panggung || ''}`.trim(),
+      })
+    }
+  }
+
+  return links
+}
+
 let cachedAboutData = null
 
-// === Main About Page ===
-const KSAboutPage = () => {
+const KSAboutPageDesktop = () => {
+  const location = useLocation()
   const [members, setMembers] = useState(() => cachedAboutData?.members || [])
   const [groupInfo, setGroupInfo] = useState(() => cachedAboutData?.groupInfo || null)
-  const [selectedMember, setSelectedMember] = useState(null)
-  const [aboutUs, setAboutUs] = useState(() => cachedAboutData?.aboutUs || { title: '', subtitle: '', description: '', images: [], since: '2026' })
-  const [newsConfig, setNewsConfig] = useState(() => cachedAboutData?.newsConfig || { news_items: [], news_title: 'News' })
+  const [aboutUs, setAboutUs] = useState(
+    () => cachedAboutData?.aboutUs || { title: '', subtitle: '', description: '', images: [], since: '2026' }
+  )
+  const [newsConfig, setNewsConfig] = useState(
+    () => cachedAboutData?.newsConfig || { news_items: [], news_title: 'News', social_links: [] }
+  )
   const [stats, setStats] = useState(() => cachedAboutData?.stats || { members: 0, events: 0, music: 0 })
+  const [pastEvents, setPastEvents] = useState(() => cachedAboutData?.pastEvents || [])
+  const [showAllJourney, setShowAllJourney] = useState(false)
+  const [galleryModal, setGalleryModal] = useState(null)
   const [loading, setLoading] = useState(() => !cachedAboutData)
 
   useEffect(() => {
-    Promise.allSettled([
-      api.get('/members'),
-      api.get('/config'),
-      api.get('/config/stats')
-    ]).then(([membersRes, configRes, statsRes]) => {
-      let allMembers = []
-      let group = null
-      if (membersRes.status === 'fulfilled' && membersRes.value.data?.success) {
-        const all = membersRes.value.data.data || []
-        group = all.find(m => m.member_id === 'group')
-        allMembers = all.filter(m => m.member_id !== 'group')
-        setGroupInfo(group || null)
-        setMembers(allMembers)
-      }
-
-      let parsedAboutUs = { title: '', subtitle: '', description: '', images: [], since: '2026' }
-      let parsedNewsConfig = { news_items: [], news_title: 'News' }
-      if (configRes.status === 'fulfilled' && configRes.value.data?.success) {
-        const rawData = configRes.value.data.data || {}
-        const configStr = rawData.about_us
-        if (configStr) {
-          try {
-            parsedAboutUs = JSON.parse(configStr)
-            setAboutUs(parsedAboutUs)
-          } catch (e) { }
+    Promise.allSettled([api.get('/members'), api.get('/config'), api.get('/config/stats'), api.get('/events')])
+      .then(([membersRes, configRes, statsRes, eventsRes]) => {
+        let allMembers = []
+        let group = null
+        if (membersRes.status === 'fulfilled' && membersRes.value.data?.success) {
+          const all = membersRes.value.data.data || []
+          group = all.find((m) => m.member_id === 'group')
+          allMembers = all.filter((m) => m.member_id !== 'group')
+          setGroupInfo(group || null)
+          setMembers(allMembers)
         }
-        let parsedNewsItems = []
-        if (rawData.news_items) {
-          try {
-            parsedNewsItems = typeof rawData.news_items === 'string' ? JSON.parse(rawData.news_items) : rawData.news_items
-          } catch (e) { }
-        }
-        parsedNewsConfig = {
-          news_items: Array.isArray(parsedNewsItems) ? parsedNewsItems : [],
-          news_title: rawData.news_title || 'News',
-        }
-        setNewsConfig(parsedNewsConfig)
-      }
 
-      let statsData = { members: 0, events: 0, music: 0 }
-      if (statsRes.status === 'fulfilled' && statsRes.value.data?.success) {
-        statsData = statsRes.value.data.data || statsData
-        setStats(statsData)
-      }
+        let parsedAboutUs = { title: '', subtitle: '', description: '', images: [], since: '2026' }
+        let parsedNewsConfig = { news_items: [], news_title: 'News', social_links: [] }
+        if (configRes.status === 'fulfilled' && configRes.value.data?.success) {
+          const rawData = configRes.value.data.data || {}
+          if (rawData.about_us) {
+            try {
+              parsedAboutUs = JSON.parse(rawData.about_us)
+              setAboutUs(parsedAboutUs)
+            } catch {
+            }
+          }
+          let parsedNewsItems = []
+          if (rawData.news_items) {
+            try {
+              parsedNewsItems =
+                typeof rawData.news_items === 'string' ? JSON.parse(rawData.news_items) : rawData.news_items
+            } catch {
+              parsedNewsItems = []
+            }
+          }
+          let parsedSocial = []
+          if (rawData.social_links) {
+            try {
+              parsedSocial =
+                typeof rawData.social_links === 'string' ? JSON.parse(rawData.social_links) : rawData.social_links
+            } catch {
+              parsedSocial = []
+            }
+          }
+          parsedNewsConfig = {
+            news_items: Array.isArray(parsedNewsItems) ? parsedNewsItems : [],
+            news_title: rawData.news_title || 'News',
+            social_links: Array.isArray(parsedSocial) ? parsedSocial : [],
+          }
+          setNewsConfig(parsedNewsConfig)
+        }
 
-      cachedAboutData = {
-        members: allMembers,
-        groupInfo: group,
-        aboutUs: parsedAboutUs,
-        newsConfig: parsedNewsConfig,
-        stats: statsData,
-      }
-    }).catch(console.error).finally(() => setLoading(false))
+        let statsData = { members: 0, events: 0, music: 0 }
+        if (statsRes.status === 'fulfilled' && statsRes.value.data?.success) {
+          statsData = statsRes.value.data.data || statsData
+          setStats(statsData)
+        }
+
+        let sortedPast = []
+        if (eventsRes.status === 'fulfilled' && eventsRes.value.data?.success) {
+          sortedPast = filterAndSortPastEvents(eventsRes.value.data.data || [])
+          setPastEvents(sortedPast)
+        }
+
+        cachedAboutData = {
+          members: allMembers,
+          groupInfo: group,
+          aboutUs: parsedAboutUs,
+          newsConfig: parsedNewsConfig,
+          stats: statsData,
+          pastEvents: sortedPast,
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }, [])
 
-  const placeholderMembers = [
-    { id: 'latte', member_id: 'latte', nama_panggung: 'Kohi Latte', tagline: 'Manis seperti latte.', color: 'var(--primary)', nama_kanji: 'コーヒー・ラテ' },
-    { id: 'macchiato', member_id: 'macchiato', nama_panggung: 'Kohi Macchiato', tagline: 'Tegas seperti macchiato.', color: 'var(--accent)', nama_kanji: 'コーヒー・マキアート' },
-    { id: 'affogato', member_id: 'affogato', nama_panggung: 'Kohi Affogato', tagline: 'Misterius seperti affogato.', color: '#C9A97E', nama_kanji: 'コーヒー・アフォガート' },
-  ]
+  useEffect(() => {
+    if (loading || location.hash !== '#journey') return undefined
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById('journey')
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [loading, location.hash])
 
+  const placeholderMembers = [
+    { id: 'latte', member_id: 'latte', nama_panggung: 'Kohi Latte', tagline: 'Manis seperti latte.' },
+    { id: 'macchiato', member_id: 'macchiato', nama_panggung: 'Kohi Macchiato', tagline: 'Tegas seperti macchiato.' },
+    { id: 'affogato', member_id: 'affogato', nama_panggung: 'Kohi Affogato', tagline: 'Kontras seperti affogato.' },
+  ]
   const displayMembers = members.length > 0 ? members : placeholderMembers
 
+  const rawTitle = String(aboutUs.title || '').trim()
+  const heroTitleLines =
+    !rawTitle || /^tentang\s+kohi\s+sekai$/i.test(rawTitle)
+      ? ['ABOUT', 'KOHI SEKAI']
+      : rawTitle.split('\n').map((line) => line.trim()).filter(Boolean)
+
+  const subtitle =
+    stripJapaneseParens(aboutUs.subtitle) || 'Japanese-Style Idol Group dari Yogyakarta'
+  const rawDescription =
+    aboutUs.description ||
+    groupInfo?.jikoshoukai ||
+    'Kohi Sekai adalah grup idol Indonesia yang memadukan kehangatan aroma kopi dan interaksi bersama penggemar dengan energi panggung yang ceria dan penuh semangat.'
+  const cleanDescription = stripJapaneseParens(rawDescription)
+
+  const rawMembersHeading = String(aboutUs.members_title || '').replace(/\n+/g, ' ').trim()
+  const membersHeading =
+    !rawMembersHeading || /^tiga\s+rasa\s+kopi$/i.test(rawMembersHeading) ? 'Members' : rawMembersHeading
+
   return (
-    <div className="min-h-screen bg-background text-text-primary overflow-x-hidden">
-      
-
+    <div className="ks-zine relative min-h-screen overflow-x-clip">
       <main>
-        {/* === GROUP STORY SECTION === */}
-        <section className="relative pt-24 sm:pt-40 pb-12 sm:pb-32 px-4 overflow-hidden bg-background bg-pattern-cross">
+        <section className="relative overflow-hidden py-12 lg:py-20" aria-label="About Us Hero">
+          <CoffeePatternBg variant="roast-grid" watermarkText="KOHI SEKAI" />
 
-          <div className="container mx-auto max-w-7xl relative z-10">
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-16">
-              {/* Text */}
-              <div className="flex-1 w-full text-center lg:text-left">
+          <div className="ks-shell relative z-10">
+            <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-6">
                 {loading ? (
-                  <div className="space-y-4 animate-pulse">
-                    <div className="h-3 w-20 rounded bg-surface" />
-                    <div className="h-14 sm:h-20 w-72 sm:w-96 rounded-2xl bg-surface" />
-                    <div className="h-4 w-48 rounded bg-surface" />
-                    <div className="space-y-2 pt-2">
-                      <div className="h-4 w-full max-w-lg rounded bg-surface" />
-                      <div className="h-4 w-5/6 max-w-lg rounded bg-surface" />
-                      <div className="h-4 w-4/6 max-w-lg rounded bg-surface" />
+                  <div className="space-y-4">
+                    <div className="h-3.5 w-36 rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                    <div className="space-y-2.5">
+                      <div className="h-14 w-56 rounded-[4px] bg-[var(--bg-surface)] motion-safe:animate-pulse sm:h-16" />
+                      <div className="h-14 w-44 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse sm:h-16" />
+                    </div>
+                    <div className="h-4 w-56 rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                    <div className="space-y-2 pt-1">
+                      <div className="h-4 w-full max-w-lg rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                      <div className="h-4 w-5/6 max-w-md rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <div className="h-11 w-32 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="h-11 w-40 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
                     </div>
                   </div>
                 ) : (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                  >
-                    <p className="text-[10px] sm:text-xs font-black tracking-[0.4em] text-primary uppercase mb-3">About Us</p>
-                    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-text-primary leading-none mb-4 sm:mb-6">
-                      {aboutUs.title ? (
-                        <span dangerouslySetInnerHTML={{ __html: aboutUs.title.replace(/\n/g, '<br />') }} />
-                      ) : (
-                        <>KOHI<br /><span className="text-primary">SEKAI</span></>
-                      )}
+                  <>
+                    <span className="ks-mono-label inline-block text-[var(--accent-text)]">
+                      GROUP PROFILE
+                    </span>
+
+                    <h1 className="ks-hero-h1 mt-3">
+                      {heroTitleLines.map((line, i) => (
+                        <span
+                          key={i}
+                          className={`block ${
+                            i === heroTitleLines.length - 1 && heroTitleLines.length > 1
+                              ? 'text-[var(--accent-text)]'
+                              : 'text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {line}
+                        </span>
+                      ))}
                     </h1>
-                    <p className="text-sm font-black tracking-[0.3em] text-primary/70 uppercase mb-8">
-                      {aboutUs.subtitle || groupInfo?.nama_kanji || 'コーヒーの世界へようこそ'}
+
+                    <p className="ks-mono-label mt-5 text-[var(--text-secondary)]">
+                      {subtitle}
                     </p>
-                    <p className="text-base sm:text-lg text-text-secondary leading-relaxed max-w-lg whitespace-pre-wrap">
-                      {aboutUs.description || groupInfo?.jikoshoukai ||
-                        'Kohi Sekai (コーヒー・世界) adalah grup idol Indonesia yang terinspirasi dari budaya kopi Jepang dan semangat idol modern. Nama ini berarti "Dunia Kopi" — tempat di mana tiga rasa yang berbeda berpadu menjadi satu harmoni yang kuat.\n\nSetiap member membawa karakter uniknya sendiri, seperti tiga varian kopi favorit yang tak tergantikan: Latte, Macchiato, dan Affogato.'
-                      }
+
+                    <p className="mt-4 max-w-xl whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                      {cleanDescription}
                     </p>
-                  </motion.div>
+
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        onClick={() => scrollToId('about-members')}
+                        className="ks-zine-btn ks-zine-btn-solid uppercase tracking-[0.08em]"
+                      >
+                        MEMBERS →
+                      </button>
+                      <Link
+                        to="/shop"
+                        className="ks-zine-btn ks-zine-btn-outline uppercase tracking-[0.08em]"
+                      >
+                        BOOKING &amp; SHOP
+                      </Link>
+                    </div>
+                  </>
                 )}
               </div>
 
-              {/* Decorative visual */}
-              {loading ? (
-                <div className="w-full max-w-md lg:w-[460px] aspect-video rounded-3xl bg-surface animate-pulse mx-auto" />
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-                  className="w-full lg:w-auto flex justify-center"
-                >
-                  <GroupPhotoCarousel images={aboutUs.images} />
-                </motion.div>
-              )}
+              <div className="lg:col-span-6">
+                {loading ? (
+                  <div className="overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]">
+                    <div className="aspect-video w-full bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3">
+                      <div className="h-3.5 w-28 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="h-3.5 w-20 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                ) : (
+                  <GroupPhotoCarousel
+                    images={aboutUs.images}
+                    since={aboutUs.since || '2026'}
+                    location={aboutUs.location || 'Yogyakarta'}
+                    caption={aboutUs.carousel_caption || ''}
+                  />
+                )}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Milestones strip - Solid Deep Coffee Stat Cards */}
-        <section className="py-10 sm:py-16 px-4 bg-surface/40 border-y border-white/5 bg-pattern-grid overflow-hidden">
-          <div className="container mx-auto max-w-6xl">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+        <section
+          className="relative overflow-hidden border-y border-[var(--border-strong)] bg-[var(--bg-contrast-band)] text-[var(--text-on-dark)]"
+          aria-label="Statistik Kohi Sekai"
+        >
+          <CoffeePatternBg variant="kinetic-band" />
+
+          <div className="ks-shell relative z-10">
+            <div className="grid grid-cols-2 divide-y divide-[#F4EFE6]/15 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
               {[
-                { label: 'Member', value: stats.members, sub: 'Talenta Aktif' },
-                { label: 'Event', value: stats.events, sub: 'Panggung & Live' },
-                { label: 'Lagu', value: stats.music, sub: 'Rilisan Single' },
-                { label: 'Since', value: aboutUs.since || '2026', sub: 'Yogyakarta', isString: true },
-              ].map((stat, i) => (
-                  <motion.div
-                    key={stat.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08, duration: 0.4 }}
-                    className="bg-surface border border-border hover:border-primary/40 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-center text-center relative group transition-colors shadow-sm"
-                  >
-                    {/* Top subtle highlight */}
-                    <div className="absolute top-0 inset-x-4 h-px bg-primary/20 group-hover:bg-primary/50 transition-colors" />
-
-                    {/* Number / Value */}
-                    <p className="text-2xl sm:text-4xl md:text-5xl font-black text-primary leading-none tracking-tight">
-                      {stat.isString ? stat.value : <AnimatedCounter from={0} to={stat.value} />}
-                    </p>
-
-                    {/* Stat Label */}
-                    <p className="text-xs sm:text-sm font-black tracking-wider text-text-primary uppercase mt-2">
-                      {stat.label}
-                    </p>
-
-                    {/* Micro subtext */}
-                    <p className="text-[10px] sm:text-xs text-text-secondary mt-1 font-medium">
-                      {stat.sub}
-                    </p>
-                  </motion.div>
+                { label: 'MEMBERS', value: stats.members || displayMembers.length, sub: 'Talenta Aktif', isString: false },
+                { label: 'EVENTS', value: stats.events, sub: 'Panggung & Live', isString: false },
+                { label: 'TRACKS', value: stats.music, sub: 'Rilisan Resmi', isString: false },
+                { label: 'SINCE', value: aboutUs.since || '2026', sub: String(aboutUs.location || '').trim() || 'Yogyakarta', isString: true },
+              ].map((stat, idx) => (
+                <div
+                  key={stat.label}
+                  className={`flex flex-col justify-between px-4 py-8 sm:px-6 sm:py-10 ${
+                    idx % 2 === 1 ? 'border-l border-[#F4EFE6]/15 sm:border-l-0' : ''
+                  }`}
+                >
+                  <span className="ks-mono-label text-[var(--text-on-dark-muted)]">
+                    {stat.label}
+                  </span>
+                  <div className="ks-stat-num mt-3 text-[#E8944A]">
+                    {loading ? (
+                      <div className="my-1 h-11 w-16 rounded-[4px] bg-[#F4EFE6]/15 motion-safe:animate-pulse" />
+                    ) : stat.isString ? (
+                      stat.value
+                    ) : (
+                      <AnimatedCounter from={0} to={stat.value} />
+                    )}
+                  </div>
+                  <span className="mt-2 text-xs font-medium text-[var(--text-on-dark-muted)]">
+                    {stat.sub}
+                  </span>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* === MEMBERS SECTION === */}
-        <section className="py-20 sm:py-32 px-4 bg-background bg-pattern-dots relative overflow-hidden">
-          <div className="container mx-auto max-w-7xl flex flex-col items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mb-12 sm:mb-16 text-center flex flex-col items-center"
-            >
-              <p className="text-xs font-black tracking-[0.5em] text-primary uppercase mb-3">
-                {aboutUs.members_badge || 'Members'}
-              </p>
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tighter text-text-primary leading-none text-center">
-                {aboutUs.members_title ? (
-                  aboutUs.members_title.includes('\n') ? (
-                    aboutUs.members_title.split('\n').map((line, idx) => (
-                      <span key={idx}>
-                        {idx > 0 && <br />}
-                        <span className={idx % 2 === 1 ? 'text-primary' : ''}>{line}</span>
-                      </span>
-                    ))
-                  ) : (
-                    aboutUs.members_title
-                  )
-                ) : (
-                  <>TIGA<br /><span className="text-primary">RASA KOPI</span></>
-                )}
-              </h2>
-              <p className="text-text-secondary mt-4 max-w-md text-center">
-                {aboutUs.members_desc || 'Klik pada member untuk melihat profil lengkap.'}
-              </p>
-            </motion.div>
+        <section
+          id="about-members"
+          className="relative overflow-hidden py-16 lg:py-24"
+          aria-label="Members Kohi Sekai"
+        >
+          <CoffeePatternBg variant="ribbon-flow" />
+
+          <div className="ks-shell relative z-10">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+              <h2 className="ks-zine-title">{membersHeading}</h2>
+              {aboutUs.members_desc && !/klik\s+pada\s+member/i.test(aboutUs.members_desc) ? (
+                <p className="text-sm text-[var(--text-secondary)]">{aboutUs.members_desc}</p>
+              ) : null}
+            </div>
 
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-4xl mx-auto">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="w-full aspect-[4/5] rounded-2xl bg-surface animate-pulse" />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  { bar: 'var(--member-latte)' },
+                  { bar: 'var(--member-macchiato)' },
+                  { bar: 'var(--member-affogato)' },
+                ].map((slot, idx) => (
+                  <div
+                    key={idx}
+                    className="overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]"
+                  >
+                    <div className="h-1 w-full" style={{ backgroundColor: slot.bar }} />
+                    <div className="aspect-[3/4] w-full bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    <div className="space-y-2.5 p-5">
+                      <div className="h-3 w-24 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="h-8 w-36 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="h-10 w-full rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-4xl mx-auto">
-                {displayMembers.map((member, i) => (
-                  <MemberGridCard
-                    key={member.id || member.member_id || i}
-                    member={member}
-                    index={i}
-                    onClick={setSelectedMember}
-                  />
-                ))}
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {displayMembers.map((member, index) => {
+                  const visual = getMemberVisual(member, index)
+                  const photo = member.image_url ? getAssetPath(member.image_url) : visual.fallbackImage
+                  const stageName = member.nama_panggung || member.name || visual.memberName
+                  const fullName = (() => {
+                    const candidate = String(member.nama_lengkap || member.full_name || '').trim()
+                    if (!candidate) return ''
+                    const lower = candidate.toLowerCase()
+                    if (
+                      lower === String(stageName).toLowerCase() ||
+                      lower === String(visual.drinkName).toLowerCase()
+                    ) {
+                      return ''
+                    }
+                    return candidate
+                  })()
+                  const bioText = String(member.jikoshoukai || member.bio || '').trim()
+                  const infoRows = buildMemberInfoRows(member)
+                  const socialLinks = buildMemberSocialLinks(member)
+
+                  return (
+                    <article
+                      key={member.id || member.member_id || index}
+                      className="flex h-full flex-col overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]"
+                    >
+                      <span
+                        className="block h-1 w-full shrink-0"
+                        style={{ backgroundColor: visual.color }}
+                        aria-hidden="true"
+                      />
+
+                      <div className="aspect-[3/4] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
+                        <img
+                          src={photo}
+                          alt={`${stageName}, ${visual.drinkName}`}
+                          width="600"
+                          height="800"
+                          loading="lazy"
+                          className="h-full w-full object-cover object-[center_18%]"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null
+                            e.currentTarget.src = visual.fallbackImage
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex flex-1 flex-col p-5 sm:p-6">
+                        <div>
+                          <p className="ks-mono-label text-[var(--accent-text)]">
+                            {visual.drinkName}
+                          </p>
+                          <h3 className="ks-zine-display mt-1.5 text-4xl leading-none text-[var(--text-primary)] sm:text-[2.75rem]">
+                            {stageName}
+                          </h3>
+                          {fullName ? (
+                            <p className="mt-1.5 text-xs font-medium tracking-[0.02em] text-[var(--text-secondary)]">
+                              {fullName}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        {bioText ? (
+                          <div className="mt-4 flex-1 border-t border-[var(--border-subtle)] pt-3.5">
+                            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                              {bioText}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="flex-1" aria-hidden="true" />
+                        )}
+
+                        {infoRows.length > 0 ? (
+                          <dl className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                            {infoRows.map((row) => (
+                              <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
+                                <dt className="ks-mono-label shrink-0 text-[10px] text-[var(--text-muted)]">
+                                  {row.label}
+                                </dt>
+                                <dd
+                                  className={`text-right text-xs font-semibold tabular-nums text-[var(--text-primary)] ${
+                                    row.label === 'BIRTHDAY' ? 'uppercase' : ''
+                                  }`}
+                                >
+                                  {row.value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : null}
+
+                        {socialLinks.length > 0 ? (
+                          <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-4">
+                            {socialLinks.map((soc) => {
+                              const Icon = soc.icon
+                              return (
+                                <a
+                                  key={soc.key}
+                                  href={soc.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={soc.aria}
+                                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
+                                >
+                                  <Icon size={13} aria-hidden="true" />
+                                  <span className="truncate">{soc.label}</span>
+                                </a>
+                              )
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             )}
           </div>
         </section>
 
-        {/* === NEWS SECTION === */}
+        <section
+          id="journey"
+          className="relative scroll-mt-24 overflow-hidden border-t border-[var(--border-section)] bg-[var(--bg-contrast-band)] py-16 text-[var(--text-on-dark)] lg:py-24"
+        >
+          <CoffeePatternBg variant="kinetic-band" />
+          <div className="ks-shell relative z-10">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-6 border-b border-[#F4EFE6]/16 pb-6">
+              <div>
+                <h2
+                  className="ks-zine-display text-[var(--text-on-dark)]"
+                  style={{ fontSize: 'clamp(2.4rem, 4.8vw, 4.2rem)' }}
+                >
+                  {String(aboutUs.journey_title || '').trim() || 'STAGE JOURNEY'}
+                </h2>
+                <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-[var(--text-on-dark-muted)]">
+                  {String(aboutUs.journey_desc || '').trim() ||
+                    'Rekam jejak panggung dan momen kebersamaan Kohi Sekai dari kota ke kota.'}
+                </p>
+              </div>
+
+              <div className="rounded-[4px] border border-[#F4EFE6]/20 bg-[#1A1512] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.12em] tabular-nums text-[#F5E6D3]">
+                {loading && pastEvents.length === 0 ? '-- STAGES COMPLETED' : `${pastEvents.length} STAGES COMPLETED`}
+              </div>
+            </div>
+
+            {loading && pastEvents.length === 0 ? (
+              <div className="space-y-4">
+                {[0, 1].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-28 animate-pulse rounded-[4px] border border-[#F4EFE6]/12 bg-[#241E19]"
+                  />
+                ))}
+              </div>
+            ) : pastEvents.length === 0 ? (
+              <div className="rounded-[4px] border border-[#F4EFE6]/14 bg-[#241E19] px-6 py-8">
+                <p className="text-sm text-[#B0A599]">
+                  Belum ada arsip panggung selesai yang tercatat. Riwayat stage akan muncul di sini setelah event berakhir.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-10">
+                  {groupEventsByYear(showAllJourney ? pastEvents : pastEvents.slice(0, 6)).map(([year, items]) => (
+                    <div key={year} className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+                      <div className="lg:col-span-2">
+                        <div className="ks-zine-display text-4xl leading-none tabular-nums text-[#E8944A] sm:text-5xl">
+                          {year}
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-10">
+                        <div className="relative space-y-5 border-l border-[#F4EFE6]/18 pl-5 sm:pl-7">
+                          {items.map((evt, idx) => {
+                            const photos = getEventGalleryPhotos(evt)
+                            const previewPhotos = photos.slice(0, 4)
+                            const extraCount = Math.max(0, photos.length - 4)
+                            const rawTime = evt.jam || evt.time || evt.event_time
+                            const timeLabel = rawTime
+                              ? /wib/i.test(String(rawTime))
+                                ? String(rawTime).trim()
+                                : `${rawTime} WIB`
+                              : null
+                            return (
+                              <article
+                                key={evt.id || `${year}-${idx}`}
+                                className="relative rounded-[4px] border border-[#F4EFE6]/14 bg-[#241E19] p-5 sm:p-6"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute -left-[25px] top-6 h-2.5 w-2.5 rounded-[1px] bg-[#E8944A] sm:-left-[33px]"
+                                />
+
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs font-bold uppercase tracking-[0.08em] tabular-nums text-[#E8944A]">
+                                    <span>{formatShortEventDate(evt)}</span>
+                                    {timeLabel ? (
+                                      <>
+                                        <span className="text-[#B0A599]" aria-hidden="true">·</span>
+                                        <span className="text-[#B0A599]">{timeLabel}</span>
+                                      </>
+                                    ) : null}
+                                  </div>
+
+                                  <span className="rounded-[2px] border border-[#F4EFE6]/18 bg-[#1A1512] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#B0A599]">
+                                    COMPLETED
+                                  </span>
+                                </div>
+
+                                <h3 className="ks-zine-display mt-2 text-2xl leading-[0.95] text-[#F5E6D3] sm:text-3xl">
+                                  {eventTitle(evt)}
+                                </h3>
+
+                                {previewPhotos.length > 0 ? (
+                                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                                    {previewPhotos.map((photo, pIdx) => {
+                                      const showMoreOverlay = extraCount > 0 && pIdx === 3
+                                      return (
+                                        <button
+                                          key={photo.id}
+                                          type="button"
+                                          onClick={() => setGalleryModal({ event: evt, index: pIdx })}
+                                          aria-label={`Buka foto ${pIdx + 1} ${eventTitle(evt)}`}
+                                          className="group relative aspect-[4/3] overflow-hidden rounded-[2px] border border-[#F4EFE6]/16 bg-[#1A1512]"
+                                        >
+                                          <img
+                                            src={photo.url}
+                                            alt={`${eventTitle(evt)} dokumentasi ${pIdx + 1}`}
+                                            loading="lazy"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                                          />
+                                          {showMoreOverlay ? (
+                                            <span className="absolute inset-0 flex items-center justify-center bg-[#14100D]/80 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[#F5E6D3]">
+                                              +{extraCount} Foto
+                                            </span>
+                                          ) : null}
+                                        </button>
+                                      )
+                                    })}
+                                  </div>
+                                ) : null}
+                              </article>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {!showAllJourney && pastEvents.length > 6 ? (
+                  <div className="mt-8 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllJourney(true)}
+                      className="ks-zine-btn min-h-[44px] rounded-[4px] border border-[#F4EFE6]/25 bg-[#241E19] px-6 text-xs font-bold uppercase tracking-[0.08em] text-[#F5E6D3] transition-colors hover:border-[#E8944A] hover:text-[#E8944A]"
+                    >
+                      Tampilkan Lebih Banyak (+{pastEvents.length - 6})
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </section>
+
         <KSNewsSection config={newsConfig} />
       </main>
 
       <FooterWithConfig />
 
-      {/* Member Detail Modal */}
-      <AnimatePresence>
-        {selectedMember && (
-          <MemberDetail member={selectedMember} members={displayMembers} onNavigate={setSelectedMember} onClose={() => setSelectedMember(null)} />
-        )}
-      </AnimatePresence>
+      <EventGalleryModal
+        event={galleryModal?.event}
+        initialIndex={galleryModal?.index || 0}
+        onClose={() => setGalleryModal(null)}
+      />
     </div>
   )
 }
 
-export default KSAboutPage
+export default KSAboutPageDesktop

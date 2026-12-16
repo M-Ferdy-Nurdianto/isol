@@ -15,9 +15,6 @@ import {
 } from 'react-icons/fa'
 import { usePasswordReset } from '../../../hooks/usePasswordReset'
 
-/**
- * Account Security & Password Reset Section for Admin User Detail
- */
 const UserSecuritySection = ({ user, onActionSuccess }) => {
   const {
     loading,
@@ -116,13 +113,11 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Fallback
     }
   }
 
   return (
     <div className="bg-[var(--background)] border border-[var(--border)] rounded-2xl p-5 space-y-5">
-      {/* Header section */}
       <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/15 border border-[var(--primary)]/40 flex items-center justify-center text-[var(--primary)]">
@@ -139,9 +134,7 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
         </div>
       </div>
 
-      {/* 2 Reset Action Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* Opsi 1: Link Email */}
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
           <div>
             <div className="flex items-center gap-2 text-[var(--text-primary)] font-bold text-xs">
@@ -163,7 +156,6 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
           </button>
         </div>
 
-        {/* Opsi 2: Kode OTP Admin */}
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
           <div>
             <div className="flex items-center gap-2 text-[var(--text-primary)] font-bold text-xs">
@@ -186,7 +178,6 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
         </div>
       </div>
 
-      {/* ACTIVE OTP DISPLAY BOX */}
       {activeOtp && (
         <div className="bg-[var(--surface)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-3 shadow-lg animate-fade-in">
           <div className="flex items-center justify-between">
@@ -234,7 +225,6 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
         </div>
       )}
 
-      {/* RIWAYAT RESET TERAKHIR */}
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] pb-1">
           <span className="flex items-center gap-1.5">

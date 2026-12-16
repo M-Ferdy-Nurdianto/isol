@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   FaCoffee,
   FaUser,
@@ -25,6 +25,7 @@ import {
 } from 'react-icons/fa'
 
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { kohiToast } from '../../components/ui/KohiToast'
 import api from '../../lib/api'
@@ -43,17 +44,15 @@ const KSLoginPage = () => {
     }
   })()
 
-  // Mode: 'quick' (Login) vs 'register' (Sign Up)
   const [authMode, setAuthMode] = useState(
     initialRegister ? 'register' : (savedDraft?.authMode || 'quick')
   )
 
-  // Active Instruction Tab in Left Panel: 'register-guide' | 'login-guide' | 'tips'
   const [activeGuideTab, setActiveGuideTab] = useState(
     (initialRegister || savedDraft?.authMode === 'register') ? 'register-guide' : 'login-guide'
   )
+  const [showMobileGuide, setShowMobileGuide] = useState(false)
 
-  // Redirect if logged in
   useEffect(() => {
     const token = localStorage.getItem('ks_fan_token')
     const saved = localStorage.getItem('ks_fan_user')
@@ -63,7 +62,6 @@ const KSLoginPage = () => {
     }
   }, [isLoggedIn, navigate, location.state])
 
-  // Synchronized mode switch handlers
   const handleSwitchAuthMode = (mode) => {
     setAuthMode(mode)
     setErrors({})
@@ -87,14 +85,12 @@ const KSLoginPage = () => {
     }
   }
 
-  // Login Form State
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
   const [showLoginPassword, setShowLoginPassword] = useState(false)
   const [loginTurnstileToken, setLoginTurnstileToken] = useState(null)
   const [loginTurnstileResetKey, setLoginTurnstileResetKey] = useState(0)
 
-  // Register Form State
   const [registerStep, setRegisterStep] = useState(savedDraft?.registerStep || 1)
   const [registerForm, setRegisterForm] = useState({
     nama: savedDraft?.registerForm?.nama ?? (fanUser?.nama || ''),
@@ -114,7 +110,6 @@ const KSLoginPage = () => {
         registerForm,
       }))
     } catch {
-      // ignore storage quota errors
     }
   }, [authMode, registerStep, registerForm])
   const [registerTurnstileToken, setRegisterTurnstileToken] = useState(null)
@@ -122,13 +117,11 @@ const KSLoginPage = () => {
   const [showRegisterPassword, setShowRegisterPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  // Resend OTP Rate Limit States (3x jeda 30s, setelah 3x jeda 10 menit)
   const [resendCooldown, setResendCooldown] = useState(0)
   const [resendLoading, setResendLoading] = useState(false)
   const [isOtpBlocked, setIsOtpBlocked] = useState(false)
   const [otpAttempts, setOtpAttempts] = useState(0)
 
-  // Format countdown mm:ss atau Xs
   const formatCountdown = (totalSeconds) => {
     if (totalSeconds <= 0) return '0s'
     const mins = Math.floor(totalSeconds / 60)
@@ -139,7 +132,6 @@ const KSLoginPage = () => {
     return `${secs} detik`
   }
 
-  // Interval timer hitung mundur resend OTP
   useEffect(() => {
     if (resendCooldown <= 0) return
 
@@ -158,7 +150,6 @@ const KSLoginPage = () => {
     return () => clearInterval(timer)
   }, [resendCooldown])
 
-  // Sinkronisasi cooldown tersisa dari sessionStorage saat di Step 3
   useEffect(() => {
     if (registerStep === 3) {
       const savedExpiry = sessionStorage.getItem('kohi_otp_expiry')
@@ -176,7 +167,6 @@ const KSLoginPage = () => {
     }
   }, [registerStep])
 
-  // Forgot Password Modal State
   const [showForgotModal, setShowForgotModal] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotLoading, setForgotLoading] = useState(false)
@@ -186,10 +176,7 @@ const KSLoginPage = () => {
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
 
-
-
-  // Validate Login Form
-  const validateLogin = () => {
+const validateLogin = () => {
     const newErrors = {}
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!loginEmail || !emailRegex.test(loginEmail.trim())) {
@@ -205,7 +192,6 @@ const KSLoginPage = () => {
     return Object.keys(newErrors).length === 0
   }
 
-  // Validate Step 1
   const validateStep1 = () => {
     const newErrors = {}
     if (!registerForm.nama || registerForm.nama.trim().length < 2) {
@@ -233,7 +219,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Validate Register Form (Step 2)
   const validateRegister = () => {
     const newErrors = {}
     if (!registerForm.password || registerForm.password.length < 6) {
@@ -250,7 +235,6 @@ const KSLoginPage = () => {
     return Object.keys(newErrors).length === 0
   }
 
-  // Verify Turnstile Token via Backend API Endpoint
   const verifyBackendTurnstile = async (token) => {
     try {
       const res = await api.post('/auth/verify-turnstile', { token })
@@ -261,7 +245,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Login Submit
   const handleLoginSubmit = async (e) => {
     e.preventDefault()
     if (!validateLogin()) return
@@ -286,7 +269,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Send OTP (End of Step 2)
   const handleSendOTP = async () => {
     if (!validateRegister()) return
 
@@ -328,7 +310,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Resend OTP (Step 3)
   const handleResendOTP = async () => {
     if (resendCooldown > 0 || resendLoading) return
 
@@ -363,7 +344,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Verify OTP and Register (Step 3)
   const handleVerifyAndRegister = async () => {
     if (!registerForm.otp || registerForm.otp.length < 6) {
       kohiToast.error('Masukkan kode OTP 6 digit')
@@ -402,7 +382,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Register Submit Router
   const handleRegisterSubmit = async (e) => {
     e.preventDefault()
     if (registerStep === 2) {
@@ -412,7 +391,6 @@ const KSLoginPage = () => {
     }
   }
 
-  // Handle Forgot Password Submit — kirim link reset via Gmail SMTP
   const handleForgotSubmit = async (e) => {
     e.preventDefault()
     setForgotError(null)
@@ -425,355 +403,351 @@ const KSLoginPage = () => {
       await api.post('/password-reset/request-email', { email: forgotEmail.trim() })
       setForgotSent(true)
     } catch (err) {
-      // Endpoint selalu return sukses (anti-enumeration), tapi tangani network error
       setForgotError(err.response?.data?.error || 'Terjadi kesalahan jaringan. Coba lagi.')
     } finally {
       setForgotLoading(false)
     }
   }
 
+  const registerSteps = [
+    {
+      num: '01',
+      step: 1,
+      title: 'Isi Data Diri',
+      desc: 'Masukkan nama lengkap, email aktif, dan nomor WhatsApp.'
+    },
+    {
+      num: '02',
+      step: 2,
+      title: 'Password & Keamanan',
+      desc: 'Buat password akun dan selesaikan verifikasi Turnstile.'
+    },
+    {
+      num: '03',
+      step: 3,
+      title: 'Verifikasi OTP Email',
+      desc: 'Masukkan 6 digit kode rahasia yang dikirim ke email kamu.'
+    }
+  ]
+
+  const loginSteps = [
+    {
+      num: '01',
+      title: 'Masukkan Email & Password',
+      desc: 'Gunakan email dan password akun fan yang sudah terdaftar.'
+    },
+    {
+      num: '02',
+      title: 'Verifikasi Turnstile',
+      desc: 'Tunggu widget Cloudflare Turnstile selesai memeriksa keamanan.'
+    },
+    {
+      num: '03',
+      title: 'Sesi Portal 30 Hari',
+      desc: 'Sesi login tersimpan otomatis agar checkout tiket dan merch lebih cepat.'
+    }
+  ]
+
+  const bantuanTips = [
+    {
+      num: '01',
+      title: 'Email Sudah Terdaftar',
+      desc: 'Kalau email sudah terdaftar, langsung pindah ke tab LOGIN untuk masuk.'
+    },
+    {
+      num: '02',
+      title: 'Turnstile Tidak Muncul',
+      desc: 'Pastikan koneksi stabil dan nonaktifkan sementara pemblokir iklan.'
+    },
+    {
+      num: '03',
+      title: 'Format Nomor WhatsApp',
+      desc: 'Tulis angka saja tanpa spasi atau tanda hubung, contoh 08123456789.'
+    }
+  ]
+
+  const stepLabels = {
+    1: 'DATA DIRI',
+    2: 'KEAMANAN',
+    3: 'VERIFIKASI OTP'
+  }
+
   return (
-    <div className="min-h-screen bg-background bg-pattern-dots text-text-primary flex flex-col">
-      
+    <div className="ks-zine min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col relative overflow-x-clip">
+      <CoffeePatternBg variant="roast-grid" />
 
-      <main className="flex-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
-        <div className="container mx-auto max-w-6xl">
+      <main className="relative z-10 flex-1 pt-6 pb-24 lg:py-12 px-4 sm:px-6 flex items-center">
+        <div className="ks-shell max-w-6xl mx-auto">
 
-          {/* =========================================================================
-              UNIFIED RESPONSIVE GRID LAYOUT (1 DESIGN FOR MOBILE & DESKTOP)
-              ========================================================================= */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-
-            {/* LEFT COLUMN: TAILORED STEP-BY-STEP INSTRUCTIONS & TIPS (Col 6) */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="lg:col-span-6 bg-surface border border-border rounded-3xl p-6 sm:p-8 shadow-xl"
-            >
-              {/* Header Badge */}
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-border text-text-secondary text-xs font-black uppercase tracking-wider mb-5">
-                <span>Panduan Langkah Penggunaan</span>
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight uppercase mb-2">
-                PETUNJUK AKUN FAN
-              </h2>
-              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed mb-6">
-                Panduan cepat daftar & login.
-              </p>
-
-              {/* Guide Category Tabs (With Solid Active Styling & Sync) */}
-              <div className="grid grid-cols-3 gap-2 bg-background p-2 rounded-2xl border border-border mb-6">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchGuideTab('register-guide')}
-                  className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'register-guide'
-                      ? 'bg-primary text-white shadow-md'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface/50'
-                  }`}
-                >
-                  <span>Cara Daftar</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchGuideTab('login-guide')}
-                  className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'login-guide'
-                      ? 'bg-secondary text-white shadow-md'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface/50'
-                  }`}
-                >
-                  <span>Cara Login</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchGuideTab('tips')}
-                  className={`py-2.5 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                    activeGuideTab === 'tips'
-                      ? 'bg-amber-600 text-white shadow-md'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface/50'
-                  }`}
-                >
-                  <span>Tips Kendala</span>
-                </button>
-              </div>
-
-              {/* Tab Content Instructions */}
-              <AnimatePresence mode="wait">
-                {activeGuideTab === 'register-guide' && (
-                  <motion.div
-                    key="reg-guide"
-                    initial={{ opacity: 0, x: -15 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 15 }}
-                    transition={{ duration: 0.25 }}
-                    className="space-y-3"
-                  >
-                    <div className={`p-4 rounded-2xl bg-background border ${registerStep === 1 ? 'border-primary ring-1 ring-primary/30' : 'border-border opacity-50'} flex items-start gap-3.5 shadow-xs transition-all duration-300`}>
-                      <div className={`w-8 h-8 rounded-xl border ${registerStep === 1 ? 'border-primary text-primary bg-primary/10' : 'border-border text-text-secondary'} flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5 transition-colors`}>
-                        1
-                      </div>
-                      <div>
-                        <h4 className={`text-xs font-black mb-0.5 uppercase tracking-wide ${registerStep === 1 ? 'text-primary' : 'text-text-primary'}`}>
-                          Isi Data Diri
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Isi nama lengkap, email aktif, dan nomor WhatsApp.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className={`p-4 rounded-2xl bg-background border ${registerStep === 2 ? 'border-primary ring-1 ring-primary/30' : 'border-border opacity-50'} flex items-start gap-3.5 shadow-xs transition-all duration-300`}>
-                      <div className={`w-8 h-8 rounded-xl border ${registerStep === 2 ? 'border-primary text-primary bg-primary/10' : 'border-border text-text-secondary'} flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5 transition-colors`}>
-                        2
-                      </div>
-                      <div>
-                        <h4 className={`text-xs font-black mb-0.5 uppercase tracking-wide ${registerStep === 2 ? 'text-primary' : 'text-text-primary'}`}>
-                          Keamanan & Verifikasi
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Buat password dan tunggu widget Turnstile terverifikasi.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className={`p-4 rounded-2xl bg-background border ${registerStep === 3 ? 'border-primary ring-1 ring-primary/30' : 'border-border opacity-50'} flex items-start gap-3.5 shadow-xs transition-all duration-300`}>
-                      <div className={`w-8 h-8 rounded-xl border ${registerStep === 3 ? 'border-primary text-primary bg-primary/10' : 'border-border text-text-secondary'} flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5 transition-colors`}>
-                        3
-                      </div>
-                      <div>
-                        <h4 className={`text-xs font-black mb-0.5 uppercase tracking-wide ${registerStep === 3 ? 'text-primary' : 'text-text-primary'}`}>
-                          Verifikasi OTP
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Masukkan kode rahasia dari email Anda.
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {activeGuideTab === 'login-guide' && (
-                  <motion.div
-                    key="login-guide"
-                    initial={{ opacity: 0, x: -15 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 15 }}
-                    transition={{ duration: 0.25 }}
-                    className="space-y-3"
-                  >
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        1
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Pilih Metode Autentikasi
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Ketik Email & Password pada form login.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        2
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Ketik Kredensial & Turnstile
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Pastikan widget Turnstile telah terverifikasi.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        3
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Akses Sesi Portal 30 Hari
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Sesi fan tersimpan aman selama 30 hari.
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {activeGuideTab === 'tips' && (
-                  <motion.div
-                    key="tips-guide"
-                    initial={{ opacity: 0, x: -15 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 15 }}
-                    transition={{ duration: 0.25 }}
-                    className="space-y-3"
-                  >
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        !
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Email Sudah Terdaftar
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Jika sudah terdaftar, silakan ke tab Masuk Cepat.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        !
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Widget Turnstile Loading
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Pastikan internet aktif dan matikan ad-blocker.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-background border border-border flex items-start gap-3.5 shadow-xs">
-                      <div className="w-8 h-8 rounded-xl border border-border text-text-secondary flex items-center justify-center font-black text-sm flex-shrink-0 mt-0.5">
-                        !
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-text-primary mb-0.5 uppercase tracking-wide">
-                          Format WhatsApp
-                        </h4>
-                        <p className="text-[11px] text-text-secondary leading-relaxed">
-                          Gunakan angka murni tanpa spasi atau tanda kurung.
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Security Note Footer */}
-              <div className="mt-8 pt-6 border-t border-border flex items-center justify-between text-xs text-text-secondary">
-                <div className="flex items-center gap-2">
-                  <FaShieldAlt className="text-primary" size={14} />
-                  <span>Keamanan Akun Cloudflare Turnstile</span>
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-card)] rounded-[4px] bg-[var(--bg-surface)] overflow-hidden"
+          >
+            <aside className="order-2 lg:order-1 lg:col-span-5 bg-[var(--bg-surface-alt)] border-t lg:border-t-0 lg:border-r border-[var(--border-card)] flex flex-col justify-between">
+              <button
+                type="button"
+                onClick={() => setShowMobileGuide(!showMobileGuide)}
+                aria-expanded={showMobileGuide}
+                className="lg:hidden w-full px-6 py-4 flex items-center justify-between text-left border-b border-[var(--border-subtle)] min-h-[48px] focus-visible:outline-2 focus-visible:outline-[var(--accent-action)]"
+              >
+                <div>
+                  <span className="ks-mono-label text-[var(--accent-text)] block">FAN ID GUIDE</span>
+                  <span className="text-xs text-[var(--text-secondary)]">
+                    Panduan daftar, login, dan kendala akun
+                  </span>
                 </div>
-                <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                  <FaCoffee className="text-primary" size={13} />
-                  <span>Kohi Sekai ID</span>
+                <span className="font-mono text-base font-bold text-[var(--text-primary)] px-2">
+                  {showMobileGuide ? '−' : '+'}
+                </span>
+              </button>
+
+              <div className={`${showMobileGuide ? 'flex' : 'hidden'} lg:flex flex-col justify-between h-full p-6 sm:p-8`}>
+                <div>
+                  <div className="hidden lg:block mb-6">
+                    <span className="ks-mono-label text-[var(--accent-text)] block mb-2">
+                      FAN ID GUIDE
+                    </span>
+                    <h2 className="ks-zine-display text-3xl xl:text-4xl text-[var(--text-primary)] mb-2">
+                      AKSES AKUN FAN
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      Satu akun untuk booking tiket cheki, simpan riwayat struk, dan pantau poin leaderboard.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 border-b border-[var(--border-subtle)] mb-5">
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchGuideTab('register-guide')}
+                      className={`min-h-[44px] px-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase border-b-2 transition-colors ${
+                        activeGuideTab === 'register-guide'
+                          ? 'border-[var(--accent-action)] text-[var(--text-primary)]'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      REGISTER
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchGuideTab('login-guide')}
+                      className={`min-h-[44px] px-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase border-b-2 transition-colors ${
+                        activeGuideTab === 'login-guide'
+                          ? 'border-[var(--accent-action)] text-[var(--text-primary)]'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      LOGIN
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchGuideTab('tips')}
+                      className={`min-h-[44px] px-2 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase border-b-2 transition-colors ${
+                        activeGuideTab === 'tips'
+                          ? 'border-[var(--accent-action)] text-[var(--text-primary)]'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      BANTUAN
+                    </button>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {activeGuideTab === 'register-guide' && (
+                      <motion.div
+                        key="reg-guide"
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 8 }}
+                        transition={{ duration: 0.2 }}
+                        className="divide-y divide-[var(--border-subtle)]"
+                      >
+                        {registerSteps.map((item) => {
+                          const isCurrent = authMode === 'register' && registerStep === item.step
+                          const isDimmed = authMode === 'register' && registerStep !== item.step
+                          return (
+                            <div
+                              key={item.num}
+                              className={`py-4 flex items-start gap-4 transition-opacity duration-200 ${
+                                isDimmed ? 'opacity-55' : 'opacity-100'
+                              }`}
+                            >
+                              <span
+                                className={`font-mono text-sm font-semibold tabular-nums pt-0.5 ${
+                                  isCurrent ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)]'
+                                }`}
+                              >
+                                {item.num}
+                              </span>
+                              <div>
+                                <h3
+                                  className={`text-sm font-bold mb-1 ${
+                                    isCurrent ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
+                                  }`}
+                                >
+                                  {item.title}
+                                </h3>
+                                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                                  {item.desc}
+                                </p>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </motion.div>
+                    )}
+
+                    {activeGuideTab === 'login-guide' && (
+                      <motion.div
+                        key="login-guide"
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 8 }}
+                        transition={{ duration: 0.2 }}
+                        className="divide-y divide-[var(--border-subtle)]"
+                      >
+                        {loginSteps.map((item) => (
+                          <div key={item.num} className="py-4 flex items-start gap-4">
+                            <span className="font-mono text-sm font-semibold tabular-nums text-[var(--accent-text)] pt-0.5">
+                              {item.num}
+                            </span>
+                            <div>
+                              <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">
+                                {item.title}
+                              </h3>
+                              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                                {item.desc}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </motion.div>
+                    )}
+
+                    {activeGuideTab === 'tips' && (
+                      <motion.div
+                        key="tips-guide"
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 8 }}
+                        transition={{ duration: 0.2 }}
+                        className="divide-y divide-[var(--border-subtle)]"
+                      >
+                        {bantuanTips.map((item) => (
+                          <div key={item.num} className="py-4 flex items-start gap-4">
+                            <span className="font-mono text-sm font-semibold tabular-nums text-[var(--accent-text)] pt-0.5">
+                              {item.num}
+                            </span>
+                            <div>
+                              <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1">
+                                {item.title}
+                              </h3>
+                              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                                {item.desc}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div className="mt-8 pt-5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
+                  <div className="flex items-center gap-2">
+                    <FaShieldAlt className="text-[var(--accent-text)] shrink-0" size={13} />
+                    <span>Dilindungi Cloudflare Turnstile</span>
+                  </div>
+                  <span className="ks-mono-label text-[var(--text-primary)] shrink-0">
+                    KOHI SEKAI ID
+                  </span>
                 </div>
               </div>
-            </motion.div>
+            </aside>
 
-            {/* RIGHT COLUMN: AUTHENTICATION FORM CARD WITH DISTINCT STATES (Col 6) */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="lg:col-span-6 bg-surface border border-border rounded-3xl p-6 sm:p-8 xl:p-10 shadow-xl relative overflow-hidden"
-            >
-              {/* Header Accent Glow Strip */}
-              <div
-                className={`h-1.5 w-full absolute top-0 left-0 transition-colors duration-300 ${
-                  authMode === 'quick' ? 'bg-secondary' : 'bg-primary'
-                }`}
-              />
-
+            <section className="order-1 lg:order-2 lg:col-span-7 bg-[var(--bg-surface)] p-6 sm:p-8 lg:p-10">
               {location.state?.authNotice && (
-                <div className="mb-5 p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-start gap-2.5">
-                  <FaExclamationTriangle className="text-sm shrink-0 mt-0.5" />
+                <div className="mb-6 p-3.5 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--warning)] text-[var(--text-primary)] text-xs font-medium flex items-start gap-2.5">
+                  <FaExclamationTriangle className="text-[var(--warning)] text-sm shrink-0 mt-0.5" />
                   <span>{location.state.authNotice}</span>
                 </div>
               )}
 
-              {/* Form Title Header (Adapts visually per active tab) */}
               <div className="mb-6">
-
-                <h1 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
-                  {authMode === 'quick' ? 'MASUK AKUN FAN' : 'DAFTAR FAN BARU'}
+                <span className="ks-mono-label text-[var(--accent-text)] block mb-1.5">
+                  KOHI SEKAI FAN ID
+                </span>
+                <h1 className="ks-zine-display text-4xl sm:text-5xl text-[var(--text-primary)]">
+                  {authMode === 'quick' ? 'LOGIN' : 'REGISTER FAN ID'}
                 </h1>
-                <p className="text-xs text-text-secondary mt-1">
+                <p className="text-sm text-[var(--text-secondary)] mt-2">
                   {authMode === 'quick'
-                    ? 'Akses cepat dengan email untuk tiket & struk.'
-                    : 'Lengkapi profil untuk checkout instan ke depannya.'}
+                    ? 'Masuk dengan email dan password untuk akses tiket serta struk.'
+                    : 'Buat akun fan baru supaya pemesanan ke depan lebih cepat.'}
                 </p>
               </div>
 
-              {/* Tab Selector (Solid Active Button Distinction & Synchronized) */}
-              <div className="grid grid-cols-2 gap-2 bg-background p-2 rounded-2xl border border-border mb-6">
+              <div className="grid grid-cols-2 p-1 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] mb-6">
                 <button
                   type="button"
                   onClick={() => handleSwitchAuthMode('quick')}
-                  className={`py-3 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                  className={`min-h-[44px] px-3 rounded-[2px] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center ${
                     authMode === 'quick'
-                      ? 'bg-secondary text-white shadow-md scale-[1.02]'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface/50'
+                      ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <span>Masuk Cepat</span>
+                  LOGIN
                 </button>
-
                 <button
                   type="button"
                   onClick={() => handleSwitchAuthMode('register')}
-                  className={`py-3 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+                  className={`min-h-[44px] px-3 rounded-[2px] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center ${
                     authMode === 'register'
-                      ? 'bg-primary text-white shadow-md scale-[1.02]'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface/50'
+                      ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <span>Daftar Akun Baru</span>
+                  REGISTER
                 </button>
               </div>
 
-              {/* Form Content Switcher with Smooth Slide/Fade Animation */}
               <AnimatePresence mode="wait">
                 {authMode === 'quick' ? (
-                  /* LOGIN FORM (EMAIL/USERNAME + PASSWORD) */
                   <motion.form
                     key="login-form"
-                    initial={{ opacity: 0, x: -15 }}
+                    initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 15 }}
-                    transition={{ duration: 0.25 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.2 }}
                     onSubmit={handleLoginSubmit}
                     className="space-y-4"
                   >
-                    {/* Email / Username */}
                     <div>
-                      <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">
-                        Email / Username <span className="text-danger">*</span>
+                      <label htmlFor="fan-login-email" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                        EMAIL <span className="text-[var(--danger)]">*</span>
                       </label>
-                      <div className="relative">
-                        <input
-                          type="email"
-                          value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
-                          placeholder="nama@email.com"
-                          className={`w-full px-4 py-3 rounded-2xl bg-background border ${
-                            errors.email ? 'border-danger' : 'border-border'
-                          } text-text-primary text-xs focus:outline-none focus:border-secondary transition-all`}
-                          autoFocus
-                        />
-                      </div>
-                      {errors.email && <p className="text-[11px] text-danger mt-1 font-medium">{errors.email}</p>}
+                      <input
+                        id="fan-login-email"
+                        type="email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        className={`w-full h-11 sm:h-12 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                          errors.email ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                        } text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
+                        autoFocus
+                      />
+                      {errors.email && (
+                        <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.email}</p>
+                      )}
                     </div>
 
-                    {/* Password + Forgot Password Link */}
                     <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider">
-                          Password <span className="text-danger">*</span>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <label htmlFor="fan-login-password" className="ks-mono-label text-[var(--text-secondary)]">
+                          PASSWORD <span className="text-[var(--danger)]">*</span>
                         </label>
                         <button
                           type="button"
@@ -781,93 +755,102 @@ const KSLoginPage = () => {
                             setForgotEmail(loginEmail)
                             setShowForgotModal(true)
                           }}
-                          className="text-[11px] font-bold text-text-secondary hover:text-text-primary hover:underline focus:outline-none"
+                          className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-[var(--accent-text)] hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--accent-action)]"
                         >
                           Lupa Password?
                         </button>
                       </div>
                       <div className="relative">
                         <input
+                          id="fan-login-password"
                           type={showLoginPassword ? 'text' : 'password'}
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className={`w-full px-4 py-3 rounded-2xl bg-background border ${
-                            errors.password ? 'border-danger' : 'border-border'
-                          } text-text-primary text-xs focus:outline-none focus:border-secondary transition-all pr-12`}
+                          placeholder="Masukkan password"
+                          className={`w-full h-11 sm:h-12 px-3.5 pr-12 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                            errors.password ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                          } text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowLoginPassword(!showLoginPassword)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary focus:outline-none"
+                          aria-label={showLoginPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                          className="absolute right-0 top-0 h-11 sm:h-12 w-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         >
-                          {showLoginPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
+                          {showLoginPassword ? <FaEyeSlash size={15} /> : <FaEye size={15} />}
                         </button>
                       </div>
-                      {errors.password && <p className="text-[11px] text-danger mt-1 font-medium">{errors.password}</p>}
+                      {errors.password && (
+                        <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.password}</p>
+                      )}
                     </div>
 
-                    {/* OFFICIAL CLOUDFLARE TURNSTILE WIDGET */}
                     <div>
-                      <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">
-                        Verifikasi Keamanan <span className="text-danger">*</span>
-                      </label>
+                      <span className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                        VERIFIKASI KEAMANAN <span className="text-[var(--danger)]">*</span>
+                      </span>
                       <TurnstileWidget
                         onVerify={(token) => setLoginTurnstileToken(token)}
                         resetKey={loginTurnstileResetKey}
                       />
-                      {errors.turnstile && <p className="text-[11px] text-danger mt-1 font-medium">{errors.turnstile}</p>}
+                      {errors.turnstile && (
+                        <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.turnstile}</p>
+                      )}
                     </div>
 
-                    {/* Submit Button (Secondary color theme for Login) */}
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-3.5 rounded-2xl bg-secondary hover:bg-secondary/90 text-white font-black text-xs uppercase tracking-widest shadow-md shadow-secondary/25 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+                      className="w-full h-12 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 mt-2"
                     >
                       {loading ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Memeriksa Akun...</span>
+                          <div className="w-4 h-4 border-2 border-[var(--on-primary)] border-t-transparent rounded-full animate-spin" />
+                          <span>MEMERIKSA AKUN...</span>
                         </>
                       ) : (
                         <>
-                          <span>Masuk Sekarang</span>
+                          <span>LOGIN</span>
                           <FaArrowRight size={12} />
                         </>
                       )}
                     </button>
 
-                    <div className="text-center pt-2">
+                    <div className="text-center pt-1">
                       <button
                         type="button"
                         onClick={() => handleSwitchAuthMode('register')}
-                        className="text-xs text-text-secondary hover:text-primary transition-colors font-medium"
+                        className="inline-flex min-h-[44px] items-center justify-center px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors"
                       >
-                        Belum pernah mendaftar? <strong className="underline">Daftar Akun Baru</strong>
+                        Belum punya akun? <strong className="ml-1 underline underline-offset-4">Daftar Akun Baru</strong>
                       </button>
                     </div>
                   </motion.form>
                 ) : (
-                  /* REGISTER FORM (NAMA, EMAIL, PASSWORD, WHATSAPP, INSTAGRAM) */
                   <motion.form
                     key="register-form"
-                    initial={{ opacity: 0, x: 15 }}
+                    initial={{ opacity: 0, x: 10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -15 }}
-                    transition={{ duration: 0.25 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ duration: 0.2 }}
                     onSubmit={handleRegisterSubmit}
                     className="space-y-4"
                   >
-                    {/* Progress Indicator */}
-                    <div className="flex items-center gap-2 mt-2">
-                      <div className={`h-1.5 flex-1 rounded-full ${registerStep >= 1 ? 'bg-primary' : 'bg-border transition-colors'}`}></div>
-                      <div className={`h-1.5 flex-1 rounded-full ${registerStep >= 2 ? 'bg-primary transition-colors delay-150' : 'bg-border transition-colors'}`}></div>
-                      <div className={`h-1.5 flex-1 rounded-full ${registerStep === 3 ? 'bg-primary transition-colors delay-150' : 'bg-border transition-colors'}`}></div>
+                    <div className="mb-5">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="ks-mono-label text-[var(--accent-text)]">
+                          STEP 0{registerStep} / 03
+                        </span>
+                        <span className="ks-mono-label text-[var(--text-muted)]">
+                          {stepLabels[registerStep]}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 h-[3px]">
+                        <div className={registerStep >= 1 ? 'bg-[var(--accent-action)]' : 'bg-[var(--border-subtle)]'} />
+                        <div className={registerStep >= 2 ? 'bg-[var(--accent-action)]' : 'bg-[var(--border-subtle)]'} />
+                        <div className={registerStep === 3 ? 'bg-[var(--accent-action)]' : 'bg-[var(--border-subtle)]'} />
+                      </div>
                     </div>
-                    <p className="text-[10px] font-bold text-text-secondary uppercase tracking-widest text-center mb-6 mt-1.5">
-                      Langkah {registerStep} dari 3
-                    </p>
 
                     <AnimatePresence mode="wait">
                       {registerStep === 1 ? (
@@ -879,86 +862,84 @@ const KSLoginPage = () => {
                           transition={{ duration: 0.2 }}
                           className="space-y-4"
                         >
-                          {/* Nama Lengkap */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Nama Lengkap <span className="text-danger">*</span>
+                            <label htmlFor="reg-nama" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              NAMA LENGKAP <span className="text-[var(--danger)]">*</span>
                             </label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={registerForm.nama}
-                                onChange={(e) => setRegisterForm({ ...registerForm, nama: e.target.value })}
-                                placeholder="Contoh: Kiki"
-                                className={`w-full px-4 py-2.5 rounded-xl bg-background border ${
-                                  errors.nama ? 'border-danger' : 'border-border'
-                                } text-text-primary text-xs focus:outline-none focus:border-primary transition-colors`}
-                                autoFocus
-                              />
-                            </div>
-                            {errors.nama && <p className="text-[11px] text-danger mt-1 font-medium">{errors.nama}</p>}
+                            <input
+                              id="reg-nama"
+                              type="text"
+                              value={registerForm.nama}
+                              onChange={(e) => setRegisterForm({ ...registerForm, nama: e.target.value })}
+                              placeholder="Contoh: Kiki"
+                              className={`w-full h-11 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                                errors.nama ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                              } text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
+                              autoFocus
+                            />
+                            {errors.nama && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.nama}</p>
+                            )}
                           </div>
 
-                          {/* Email */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Email <span className="text-danger">*</span>
+                            <label htmlFor="reg-email" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              EMAIL <span className="text-[var(--danger)]">*</span>
                             </label>
-                            <div className="relative">
-                              <input
-                                type="email"
-                                value={registerForm.email}
-                                onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
-                                placeholder="nama@email.com"
-                                className={`w-full px-4 py-2.5 rounded-xl bg-background border ${
-                                  errors.email ? 'border-danger' : 'border-border'
-                                } text-text-primary text-xs focus:outline-none focus:border-primary transition-colors`}
-                              />
-                            </div>
-                            {errors.email && <p className="text-[11px] text-danger mt-1 font-medium">{errors.email}</p>}
+                            <input
+                              id="reg-email"
+                              type="email"
+                              value={registerForm.email}
+                              onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
+                              placeholder="nama@email.com"
+                              className={`w-full h-11 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                                errors.email ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                              } text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
+                            />
+                            {errors.email && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.email}</p>
+                            )}
                           </div>
 
-                          {/* WhatsApp */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Nomor WhatsApp <span className="text-danger">*</span>
+                            <label htmlFor="reg-whatsapp" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              WHATSAPP <span className="text-[var(--danger)]">*</span>
                             </label>
-                            <div className="relative">
-                              <input
-                                type="tel"
-                                value={registerForm.whatsapp}
-                                onChange={(e) => setRegisterForm({ ...registerForm, whatsapp: e.target.value })}
-                                placeholder="08123456789"
-                                className={`w-full px-4 py-2.5 rounded-xl bg-background border ${
-                                  errors.whatsapp ? 'border-danger' : 'border-border'
-                                } text-text-primary text-xs focus:outline-none focus:border-primary transition-colors`}
-                              />
-                            </div>
-                            {errors.whatsapp && <p className="text-[11px] text-danger mt-1 font-medium">{errors.whatsapp}</p>}
+                            <input
+                              id="reg-whatsapp"
+                              type="tel"
+                              value={registerForm.whatsapp}
+                              onChange={(e) => setRegisterForm({ ...registerForm, whatsapp: e.target.value })}
+                              placeholder="08123456789"
+                              className={`w-full h-11 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                                errors.whatsapp ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                              } text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors tabular-nums`}
+                            />
+                            {errors.whatsapp && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.whatsapp}</p>
+                            )}
                           </div>
 
-                          {/* Instagram */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Instagram <span className="text-text-secondary/50">(Opsional)</span>
+                            <label htmlFor="reg-instagram" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              INSTAGRAM (OPSIONAL)
                             </label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={registerForm.instagram}
-                                onChange={(e) => setRegisterForm({ ...registerForm, instagram: e.target.value })}
-                                placeholder="@username"
-                                className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-text-primary text-xs focus:outline-none focus:border-primary transition-colors"
-                              />
-                            </div>
+                            <input
+                              id="reg-instagram"
+                              type="text"
+                              value={registerForm.instagram}
+                              onChange={(e) => setRegisterForm({ ...registerForm, instagram: e.target.value })}
+                              placeholder="@username"
+                              className="w-full h-11 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors"
+                            />
                           </div>
 
                           <button
                             type="button"
                             onClick={handleNextStep1}
-                            className="w-full py-3.5 mt-2 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-widest shadow-md shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2"
+                            className="w-full h-12 mt-2 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2.5"
                           >
-                            <span>Lanjut</span>
+                            <span>LANJUT</span>
                             <FaArrowRight size={12} />
                           </button>
                         </motion.div>
@@ -971,93 +952,99 @@ const KSLoginPage = () => {
                           transition={{ duration: 0.2 }}
                           className="space-y-4"
                         >
-                          {/* Password */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Password <span className="text-danger">*</span>
+                            <label htmlFor="reg-password" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              PASSWORD <span className="text-[var(--danger)]">*</span>
                             </label>
                             <div className="relative">
                               <input
+                                id="reg-password"
                                 type={showRegisterPassword ? 'text' : 'password'}
                                 value={registerForm.password}
                                 onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
                                 placeholder="Minimal 6 karakter"
-                                className={`w-full px-4 py-2.5 rounded-xl bg-background border ${
-                                  errors.password ? 'border-danger' : 'border-border'
-                                } text-text-primary text-xs focus:outline-none focus:border-primary transition-colors pr-10`}
+                                className={`w-full h-11 px-3.5 pr-12 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                                  errors.password ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                                } text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
                                 autoFocus
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary focus:outline-none"
+                                aria-label={showRegisterPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                                className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                               >
-                                {showRegisterPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
+                                {showRegisterPassword ? <FaEyeSlash size={15} /> : <FaEye size={15} />}
                               </button>
                             </div>
-                            {errors.password && <p className="text-[11px] text-danger mt-1 font-medium">{errors.password}</p>}
+                            {errors.password && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.password}</p>
+                            )}
                           </div>
 
-                          {/* Konfirmasi Password */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Konfirmasi Password <span className="text-danger">*</span>
+                            <label htmlFor="reg-confirm-password" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              KONFIRMASI PASSWORD <span className="text-[var(--danger)]">*</span>
                             </label>
                             <div className="relative">
                               <input
+                                id="reg-confirm-password"
                                 type={showConfirmPassword ? 'text' : 'password'}
                                 value={registerForm.confirmPassword}
                                 onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
                                 placeholder="Ulangi password"
-                                className={`w-full px-4 py-2.5 rounded-xl bg-background border ${
-                                  errors.confirmPassword ? 'border-danger' : 'border-border'
-                                } text-text-primary text-xs focus:outline-none focus:border-primary transition-colors pr-10`}
+                                className={`w-full h-11 px-3.5 pr-12 rounded-[4px] bg-[var(--bg-canvas)] border ${
+                                  errors.confirmPassword ? 'border-[var(--danger)]' : 'border-[var(--border-card)]'
+                                } text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors`}
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary focus:outline-none"
+                                aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'}
+                                className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                               >
-                                {showConfirmPassword ? <FaEyeSlash size={14} /> : <FaEye size={14} />}
+                                {showConfirmPassword ? <FaEyeSlash size={15} /> : <FaEye size={15} />}
                               </button>
                             </div>
-                            {errors.confirmPassword && <p className="text-[11px] text-danger mt-1 font-medium">{errors.confirmPassword}</p>}
+                            {errors.confirmPassword && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.confirmPassword}</p>
+                            )}
                           </div>
 
-                          {/* OFFICIAL CLOUDFLARE TURNSTILE WIDGET */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">
-                              Verifikasi Keamanan <span className="text-danger">*</span>
-                            </label>
+                            <span className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              VERIFIKASI KEAMANAN <span className="text-[var(--danger)]">*</span>
+                            </span>
                             <TurnstileWidget
                               onVerify={(token) => setRegisterTurnstileToken(token)}
                               resetKey={registerTurnstileResetKey}
                             />
-                            {errors.turnstile && <p className="text-[11px] text-danger mt-1 font-medium">{errors.turnstile}</p>}
+                            {errors.turnstile && (
+                              <p className="text-xs text-[var(--danger)] mt-1.5 font-medium">{errors.turnstile}</p>
+                            )}
                           </div>
 
-                          {/* Submit & Back */}
-                          <div className="flex items-center gap-3 mt-4 pt-2">
+                          <div className="flex items-center gap-3 pt-2">
                             <button
                               type="button"
                               onClick={() => setRegisterStep(1)}
-                              className="py-3.5 px-5 rounded-2xl border border-border text-text-secondary hover:text-text-primary font-black text-xs uppercase tracking-widest transition-all"
+                              className="h-12 px-5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] font-mono text-xs font-semibold uppercase tracking-[0.12em] transition-colors"
                             >
-                              Kembali
+                              KEMBALI
                             </button>
                             <button
                               type="submit"
                               disabled={loading}
-                              className="flex-1 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-widest shadow-md shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                              className="flex-1 h-12 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50"
                             >
                               {loading ? (
                                 <>
-                                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                  <span>Mengirim...</span>
+                                  <div className="w-4 h-4 border-2 border-[var(--on-primary)] border-t-transparent rounded-full animate-spin" />
+                                  <span>MENGIRIM...</span>
                                 </>
                               ) : (
                                 <>
-                                  <span>Kirim OTP</span>
+                                  <span>KIRIM OTP</span>
                                   <FaArrowRight size={12} />
                                 </>
                               )}
@@ -1073,55 +1060,53 @@ const KSLoginPage = () => {
                           transition={{ duration: 0.2 }}
                           className="space-y-4"
                         >
-                          {/* OTP Input */}
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-1.5">
-                              Kode OTP <span className="text-danger">*</span>
+                            <label htmlFor="reg-otp" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                              KODE OTP <span className="text-[var(--danger)]">*</span>
                             </label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={registerForm.otp}
-                                onChange={(e) => setRegisterForm({ ...registerForm, otp: e.target.value })}
-                                placeholder="Masukkan 6 digit angka"
-                                maxLength="6"
-                                className="w-full px-4 py-3 rounded-xl bg-background border border-border text-text-primary text-sm font-bold text-center tracking-[0.5em] focus:outline-none focus:border-primary transition-colors"
-                                autoFocus
-                              />
-                            </div>
-                            <p className="text-[11px] text-text-secondary text-center mt-2">
-                              Kode dikirimkan ke <strong className="text-text-primary">{registerForm.email}</strong>
+                            <input
+                              id="reg-otp"
+                              type="text"
+                              inputMode="numeric"
+                              value={registerForm.otp}
+                              onChange={(e) => setRegisterForm({ ...registerForm, otp: e.target.value })}
+                              placeholder="000000"
+                              maxLength="6"
+                              className="w-full h-12 px-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] text-[var(--text-primary)] font-mono text-lg font-bold text-center tracking-[0.45em] tabular-nums placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors"
+                              autoFocus
+                            />
+                            <p className="text-xs text-[var(--text-secondary)] text-center mt-2">
+                              Kode 6 digit sudah dikirim ke <strong className="text-[var(--text-primary)]">{registerForm.email}</strong>
                             </p>
                           </div>
 
-                          {/* RESEND OTP SECTION */}
-                          <div className="p-3.5 rounded-2xl bg-surface border border-border flex flex-col items-center justify-center gap-2 text-center">
-                            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-                              <FaRedo className={`text-primary ${resendLoading ? 'animate-spin' : ''}`} size={11} />
-                              <span>Tidak menerima kode di email?</span>
+                          <div className="p-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex flex-col items-center justify-center gap-2.5 text-center">
+                            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                              <FaRedo className={`text-[var(--accent-text)] ${resendLoading ? 'animate-spin' : ''}`} size={11} />
+                              <span>Belum menerima kode di email?</span>
                             </div>
 
                             {resendCooldown > 0 ? (
                               <div className="w-full">
-                                <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-background border border-border text-xs">
+                                <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs">
                                   {isOtpBlocked ? (
-                                    <span className="text-warning font-semibold flex items-center gap-1.5 text-[11px]">
-                                      <FaExclamationTriangle size={12} className="text-warning flex-shrink-0" />
+                                    <span className="text-[var(--warning)] font-semibold flex items-center gap-1.5">
+                                      <FaExclamationTriangle size={12} className="shrink-0" />
                                       <span>Batas 3x tercapai. Tunggu</span>
-                                      <strong className="text-text-primary font-mono bg-surface px-1.5 py-0.5 rounded border border-border">
+                                      <strong className="text-[var(--text-primary)] font-mono tabular-nums px-1.5 py-0.5 border border-[var(--border-subtle)] rounded-[2px]">
                                         {formatCountdown(resendCooldown)}
                                       </strong>
                                     </span>
                                   ) : (
-                                    <span className="text-text-secondary flex items-center gap-1.5 text-[11px]">
+                                    <span className="text-[var(--text-secondary)] flex items-center gap-1.5">
                                       <span>Kirim ulang tersedia dalam</span>
-                                      <strong className="text-primary font-mono bg-surface px-1.5 py-0.5 rounded border border-border">
+                                      <strong className="text-[var(--accent-text)] font-mono tabular-nums px-1.5 py-0.5 border border-[var(--border-subtle)] rounded-[2px]">
                                         {formatCountdown(resendCooldown)}
                                       </strong>
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-text-secondary/70 mt-1.5">
+                                <p className="text-[11px] text-[var(--text-muted)] mt-1.5">
                                   {isOtpBlocked
                                     ? 'Jeda keamanan 10 menit aktif untuk melindungi pengiriman email.'
                                     : `Pengiriman ke-${otpAttempts || 1} dari 3 (jeda 30 detik)`}
@@ -1132,45 +1117,45 @@ const KSLoginPage = () => {
                                 type="button"
                                 onClick={handleResendOTP}
                                 disabled={resendLoading}
-                                className="w-full py-2.5 px-4 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary font-bold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="w-full min-h-[44px] px-4 rounded-[4px] bg-[var(--bg-surface)] hover:border-[var(--accent-action)] border border-[var(--border-card)] text-[var(--accent-text)] font-mono text-xs font-semibold uppercase tracking-[0.1em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                               >
                                 {resendLoading ? (
                                   <>
-                                    <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                    <span>Mengirim Kode Baru...</span>
+                                    <div className="w-3.5 h-3.5 border-2 border-[var(--accent-text)] border-t-transparent rounded-full animate-spin" />
+                                    <span>MENGIRIM KODE BARU...</span>
                                   </>
                                 ) : (
                                   <>
-                                    <FaRedo size={12} />
-                                    <span>Kirim Ulang Kode OTP</span>
+                                    <FaRedo size={11} />
+                                    <span>KIRIM ULANG OTP</span>
                                   </>
                                 )}
                               </button>
                             )}
                           </div>
 
-                          <div className="flex items-center gap-3 mt-4 pt-2">
+                          <div className="flex items-center gap-3 pt-2">
                             <button
                               type="button"
                               onClick={() => setRegisterStep(2)}
-                              className="py-3.5 px-5 rounded-2xl border border-border text-text-secondary hover:text-text-primary font-black text-xs uppercase tracking-widest transition-all"
+                              className="h-12 px-5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] font-mono text-xs font-semibold uppercase tracking-[0.12em] transition-colors"
                             >
-                              Kembali
+                              KEMBALI
                             </button>
                             <button
                               type="submit"
                               disabled={loading}
-                              className="flex-1 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-widest shadow-md shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                              className="flex-1 h-12 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                               {loading ? (
                                 <>
-                                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                  <span>Verifikasi...</span>
+                                  <div className="w-4 h-4 border-2 border-[var(--on-primary)] border-t-transparent rounded-full animate-spin" />
+                                  <span>VERIFIKASI...</span>
                                 </>
                               ) : (
                                 <>
                                   <FaCheckCircle size={13} />
-                                  <span>Daftar & Lanjut</span>
+                                  <span>DAFTAR & LANJUT</span>
                                 </>
                               )}
                             </button>
@@ -1179,66 +1164,66 @@ const KSLoginPage = () => {
                       )}
                     </AnimatePresence>
 
-                    <div className="text-center pt-2">
+                    <div className="text-center pt-1">
                       <button
                         type="button"
                         onClick={() => handleSwitchAuthMode('quick')}
-                        className="text-xs text-text-secondary hover:text-secondary transition-colors font-medium"
+                        className="inline-flex min-h-[44px] items-center justify-center px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors"
                       >
-                        Sudah punya akun? <strong className="underline">Masuk Sekarang</strong>
+                        Sudah punya akun? <strong className="ml-1 underline underline-offset-4">Login Sekarang</strong>
                       </button>
                     </div>
                   </motion.form>
                 )}
               </AnimatePresence>
-            </motion.div>
-
-          </div>
+            </section>
+          </motion.div>
 
         </div>
       </main>
 
-      {/* FORGOT PASSWORD MODAL */}
       <AnimatePresence>
         {showForgotModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#14100D]/90">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-surface border border-border rounded-3xl p-6 sm:p-8 shadow-2xl relative"
+              exit={{ opacity: 0, scale: 0.97 }}
+              className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-card)] rounded-[4px] p-6 sm:p-8 relative"
             >
               <button
                 type="button"
+                aria-label="Tutup modal lupa password"
                 onClick={() => { setShowForgotModal(false); setForgotSent(false); setForgotError(null); setForgotEmail('') }}
-                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-background border border-border flex items-center justify-center text-text-secondary hover:text-text-primary"
+                className="absolute top-4 right-4 w-10 h-10 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <FaTimes size={14} />
               </button>
 
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
-                  <FaKey size={18} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-text-primary">LUPA PASSWORD</h3>
-                  <p className="text-xs text-text-secondary">Reset Akses Akun Fan Kohi Sekai</p>
-                </div>
+              <div className="mb-5 pr-10">
+                <span className="ks-mono-label text-[var(--accent-text)] block mb-1">
+                  FAN ID RECOVERY
+                </span>
+                <h3 className="ks-zine-display text-3xl text-[var(--text-primary)]">
+                  LUPA PASSWORD
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                  Reset akses akun fan Kohi Sekai lewat email atau OTP admin.
+                </p>
               </div>
 
               {forgotSent ? (
-                <div className="text-center space-y-4 py-4">
-                  <div className="w-14 h-14 rounded-2xl bg-secondary/15 border border-secondary/40 flex items-center justify-center text-secondary mx-auto">
-                    <FaEnvelope size={24} />
-                  </div>
-                  <div>
-                    <h4 className="font-black text-text-primary text-base">Email Terkirim!</h4>
-                    <p className="text-xs text-text-secondary mt-1 leading-relaxed">
-                      Jika email <strong className="text-text-primary">{forgotEmail}</strong> terdaftar, link reset password akan dikirim dalam beberapa menit. Cek folder inbox dan spam.
+                <div className="space-y-4 py-2">
+                  <div className="p-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)]">
+                    <div className="flex items-center gap-2.5 text-[var(--accent-text)] mb-2">
+                      <FaEnvelope size={16} />
+                      <h4 className="font-bold text-[var(--text-primary)] text-sm">Email Terkirim</h4>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Jika email <strong className="text-[var(--text-primary)]">{forgotEmail}</strong> terdaftar, link reset password dikirim dalam beberapa menit. Cek inbox dan folder spam. Berlaku 30 menit.
                     </p>
                   </div>
-                  <p className="text-[10px] text-text-secondary">Link berlaku 30 menit sejak email diterima.</p>
-                  <div className="space-y-2 pt-2">
+                  <div className="space-y-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -1248,88 +1233,86 @@ const KSLoginPage = () => {
                         setForgotEmail('')
                         navigate('/reset-password')
                       }}
-                      className="w-full py-3 rounded-2xl bg-primary/15 border border-primary/40 text-primary hover:bg-primary/25 text-xs font-bold transition flex items-center justify-center gap-2"
+                      className="w-full h-11 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)] hover:border-[var(--accent-action)] font-mono text-xs font-semibold uppercase tracking-[0.1em] transition-colors flex items-center justify-center gap-2"
                     >
-                      <FaKey size={13} />
-                      <span>Masukan Kode OTP dari Admin</span>
+                      <FaKey size={12} />
+                      <span>Masukkan Kode OTP Admin</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => { setShowForgotModal(false); setForgotSent(false); setForgotError(null); setForgotEmail('') }}
-                      className="w-full py-3 rounded-2xl bg-background border border-border text-text-secondary hover:text-text-primary text-xs font-bold transition"
+                      className="w-full h-11 rounded-[4px] bg-[var(--accent-action)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.12em] transition-colors"
                     >
-                      Tutup
+                      TUTUP
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleForgotSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">
-                      Email Terdaftar
+                    <label htmlFor="forgot-email" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                      EMAIL TERDAFTAR
                     </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-text-secondary">
-                        <FaEnvelope size={14} />
-                      </div>
-                      <input
-                        type="email"
-                        value={forgotEmail}
-                        onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="nama@email.com"
-                        className="w-full pl-10 pr-4 py-3 rounded-2xl bg-background border border-border text-text-primary text-xs focus:outline-none focus:border-primary transition"
-                        required
-                        disabled={forgotLoading}
-                      />
-                    </div>
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="nama@email.com"
+                      className="w-full h-11 px-3.5 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors"
+                      required
+                      disabled={forgotLoading}
+                    />
                   </div>
 
                   {forgotError && (
-                    <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+                    <div className="p-3 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--danger)] text-[var(--danger)] text-xs font-medium">
                       {forgotError}
                     </div>
                   )}
 
-                  <div className="p-3 rounded-xl bg-background border border-border flex items-start gap-2.5 text-xs text-text-secondary">
-                    <FaEnvelope className="text-primary flex-shrink-0 mt-0.5" size={12} />
+                  <div className="p-3 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
+                    <FaEnvelope className="text-[var(--accent-text)] shrink-0 mt-0.5" size={12} />
                     <span>
-                      Link reset password akan dikirim ke email terdaftar via Gmail. Berlaku 30 menit. Pastikan email Anda aktif.
+                      Link reset password dikirim ke email terdaftar via Gmail dan berlaku selama 30 menit.
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-2">
+                  <div className="flex items-center gap-3 pt-1">
                     <button
                       type="button"
                       onClick={() => { setShowForgotModal(false); setForgotError(null) }}
-                      className="flex-1 py-3 rounded-2xl border border-border text-text-secondary hover:text-text-primary text-xs font-bold transition"
+                      className="flex-1 h-11 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono text-xs font-semibold uppercase tracking-[0.12em] transition-colors"
                       disabled={forgotLoading}
                     >
-                      Batal
+                      BATAL
                     </button>
                     <button
                       type="submit"
                       disabled={forgotLoading}
-                      className="flex-1 py-3 rounded-2xl bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-2 disabled:opacity-60"
+                      className="flex-1 h-11 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                       {forgotLoading ? (
-                        <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /><span>Mengirim...</span></>
+                        <>
+                          <div className="w-3.5 h-3.5 border-2 border-[var(--on-primary)] border-t-transparent rounded-full animate-spin" />
+                          <span>MENGIRIM...</span>
+                        </>
                       ) : (
-                        <span>Kirim Link Reset</span>
+                        <span>KIRIM LINK</span>
                       )}
                     </button>
                   </div>
 
-                  {/* Direct Link to Admin OTP Reset */}
-                  <div className="pt-3 border-t border-border/60 text-center">
+                  <div className="pt-3 border-t border-[var(--border-subtle)]">
                     <button
                       type="button"
                       onClick={() => {
                         setShowForgotModal(false)
                         navigate('/reset-password')
                       }}
-                      className="w-full py-2.5 rounded-2xl bg-primary/10 border border-primary/30 text-primary hover:bg-primary/25 text-xs font-bold transition flex items-center justify-center gap-2"
+                      className="w-full min-h-[44px] px-3 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] text-[var(--accent-text)] hover:border-[var(--accent-action)] text-xs font-semibold transition-colors flex items-center justify-center gap-2"
                     >
-                      <FaKey size={13} />
+                      <FaKey size={12} />
                       <span>Punya Kode OTP dari Admin? Masukkan di sini →</span>
                     </button>
                   </div>
@@ -1339,7 +1322,6 @@ const KSLoginPage = () => {
           </div>
         )}
       </AnimatePresence>
-
     </div>
   )
 }

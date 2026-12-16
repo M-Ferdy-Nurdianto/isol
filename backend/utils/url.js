@@ -1,9 +1,4 @@
-/**
- * Utility untuk menentukan URL frontend resmi yang valid secara dinamis dan aman.
- * Menghindari domain usang/rusak seperti 'kohisekai.vercel.app' atau 'localhost:3000' di environment produksi.
- */
 export const getFrontendBaseUrl = (req) => {
-  // 1. Cek header Origin (dikirim oleh browser saat request POST/PATCH)
   const origin = req?.headers?.origin
   if (origin && typeof origin === 'string') {
     const cleanOrigin = origin.trim().replace(/\/$/, '')
@@ -12,7 +7,6 @@ export const getFrontendBaseUrl = (req) => {
     }
   }
 
-  // 2. Cek header Referer (halaman asal request)
   const referer = req?.headers?.referer
   if (referer && typeof referer === 'string') {
     try {
@@ -24,7 +18,6 @@ export const getFrontendBaseUrl = (req) => {
     } catch {}
   }
 
-  // 3. Cek Host header (Reverse proxy / Cloudflare)
   const host = req?.headers?.['x-forwarded-host'] || req?.headers?.host
   if (host && typeof host === 'string') {
     const cleanHost = host.split(',')[0].trim()
@@ -34,7 +27,6 @@ export const getFrontendBaseUrl = (req) => {
     }
   }
 
-  // 4. Cek Environment Variable FRONTEND_URL
   const envUrl = process.env.FRONTEND_URL
   if (envUrl && typeof envUrl === 'string') {
     const cleanEnv = envUrl.trim().replace(/\/$/, '')
@@ -43,6 +35,5 @@ export const getFrontendBaseUrl = (req) => {
     }
   }
 
-  // 5. Default Fallback Resmi Kohi Sekai
   return 'https://kohiprototype.ferdy.web.id'
 }

@@ -1,29 +1,21 @@
-/* =========================================================================
-   KOHI SEKAI MOBILE STYLES (Native-Feel CSS for Android / PWA)
-   Strict Deep Coffee Theme: Solid colors, no gradients, no backdrop-blur
-   ========================================================================= */
-
 @import '../../shared/styles/tokens.css';
 
-/* Safety guard against horizontal overflow (clip preserves position: sticky) */
 html, body {
   overflow-x: clip;
   max-width: 100%;
 }
 
-/* Mobile Root & Viewport Constraints */
 .mobile-app-root {
   min-height: 100dvh;
   min-height: -webkit-fill-available;
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  background-color: var(--background);
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
 }
 
-/* Safe Area Insets for Android gesture bar, punch holes, and notches */
 .safe-area-top {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -39,12 +31,10 @@ html, body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Fixed Bottom Navigation Spacer */
 .mobile-nav-spacer {
   height: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Mobile Touch Target Standards (Minimal 44x44px) */
 .touch-target {
   min-width: 44px;
   min-height: 44px;
@@ -53,7 +43,6 @@ html, body {
   justify-content: center;
 }
 
-/* Native-feel Overscroll & Selection Prevention */
 .no-overscroll {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -65,7 +54,6 @@ html, body {
   -webkit-touch-callout: none;
 }
 
-/* Smooth Tap Feedback for Buttons and Cards */
 .tap-active {
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
@@ -74,7 +62,6 @@ html, body {
   opacity: 0.9;
 }
 
-/* Hide scrollbar for clean horizontal chip carousels */
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -83,7 +70,6 @@ html, body {
   scrollbar-width: none;
 }
 
-/* Smooth Native Transitions & Keyframes */
 @keyframes mobileSlideUp {
   from {
     transform: translateY(100%);
@@ -127,22 +113,19 @@ html, body {
   animation: mobileFadeIn 0.2s ease-out forwards;
 }
 
-/* Bottom Sheet Container Standards */
 .mobile-bottom-sheet {
   max-height: 90dvh;
-  border-top-left-radius: 1.5rem;
-  border-top-right-radius: 1.5rem;
-  background-color: var(--surface);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-card);
 }
 
-/* Sticky Action Bar at Bottom of Sheets or Checkout */
 .mobile-sticky-action-bar {
   position: sticky;
   bottom: 0;
-  background-color: var(--surface);
-  border-top: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
   padding: 1rem;
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   z-index: 30;

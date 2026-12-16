@@ -29,7 +29,6 @@ const emptyForm = {
 }
 
 const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) => {
-  // view: 'list' | 'form'
   const [view, setView] = useState('list')
   const [editingEvent, setEditingEvent] = useState(null)
   const [eventType, setEventType] = useState('regular')
@@ -140,12 +139,10 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
     }
   }
 
-  // ---------- FORM VIEW ----------
   if (view === 'form') {
     const currentYear = new Date().getFullYear()
     const currentMonthIdx = new Date().getMonth()
 
-    // Saat membuat event baru (bukan edit) di tahun sekarang, hanya tampilkan bulan berjalan & bulan tersisa
     const availableMonthOptions = (!editingEvent && formData.tahun === currentYear)
       ? monthOptions.filter((_, idx) => idx >= currentMonthIdx)
       : monthOptions
@@ -174,7 +171,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
           </div>
         </div>
 
-        {/* Segmented control, bukan tab full-width */}
         <div className="inline-flex bg-[var(--background)] border border-[var(--border)] rounded-full p-1">
           <button
             type="button"
@@ -193,7 +189,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          {/* Kolom kiri: detail event */}
           <div className="lg:col-span-3 bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 space-y-5">
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1.5">Nama event</label>
@@ -388,7 +383,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
             )}
           </div>
 
-          {/* Kolom kanan: lineup, mengisi ruang & sejajar tinggi sama kolom kiri */}
           <div className="lg:col-span-2 bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 flex flex-col">
             <div className="flex items-center justify-between mb-3">
               <label className="text-xs text-[var(--text-secondary)]">Lineup member</label>
@@ -439,7 +433,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
     )
   }
 
-  // ---------- LIST VIEW ----------
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center flex-wrap gap-4">
@@ -457,7 +450,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
         </div>
       </div>
 
-      {/* Mobile Card List (< md) */}
       <div className="md:hidden space-y-3">
         {displayedEvents.length === 0 ? (
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-8 text-center text-[var(--text-secondary)] text-xs">
@@ -471,7 +463,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
 
             return (
               <div key={event.id} className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-4 shadow-xl space-y-3">
-                {/* Header card: nama + badge tema & badge status */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -487,7 +478,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                     </div>
                   </div>
 
-                  {/* Status Toggle / Badge */}
                   <div className="shrink-0">
                     {pastByDate ? (
                       <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[var(--border)] text-[var(--text-secondary)] border border-[var(--border)] inline-block">
@@ -509,7 +499,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                   </div>
                 </div>
 
-                {/* Detail: Tanggal, Jam, Lokasi */}
                 <div className="space-y-1.5 text-xs text-[var(--text-secondary)] border-y border-[var(--border)] py-2.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="flex items-center gap-1.5 font-medium">
@@ -531,7 +520,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                   )}
                 </div>
 
-                {/* Footer card: Lineup & Aksi */}
                 <div className="flex items-center justify-between pt-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-[var(--primary)] font-bold">
                     <FaUsers className="text-xs shrink-0" />
@@ -561,7 +549,6 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
         )}
       </div>
 
-      {/* Desktop Table (≥ md) */}
       <div className="hidden md:block bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-xl overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left border-collapse">
@@ -658,6 +645,4 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
 }
 
 export default EventsTab
-
-
 

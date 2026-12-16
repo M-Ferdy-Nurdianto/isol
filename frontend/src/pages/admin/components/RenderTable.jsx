@@ -2,7 +2,6 @@ import React from 'react'
 import { FaEye, FaEdit, FaTrash, FaImage, FaSpinner } from 'react-icons/fa'
 import CustomSelect from './CustomSelect'
 
-// ─── Mobile Card ───────────────────────────────────────────────────────────────
 const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusChange }) => {
   const isSpecial = order.events?.type === 'special' || !!order.events?.theme_color
   const themeColor = isSpecial ? (order.events?.theme_color || '#A855F7') : null
@@ -34,7 +33,6 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
       className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-lg"
       style={borderStyle}
     >
-      {/* ── TOP: Source/Proof Badges (Order # hidden on web) ── */}
       <div className="px-3.5 pt-3.5 pb-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -71,7 +69,6 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
           </div>
         </div>
 
-        {/* ── Buyer Name + Total Price ── */}
         <div className="flex items-baseline justify-between gap-3 mt-1.5">
           <div className="text-[15px] font-black text-[var(--text-primary)] truncate">
             {order.nama_lengkap}
@@ -81,14 +78,12 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
           </div>
         </div>
 
-        {/* ── Contact + Date Meta ── */}
         <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-[var(--text-secondary)]">
           <span className="truncate">{contactLine || formattedDate}</span>
           {contactLine && <span className="shrink-0">{formattedDate}</span>}
         </div>
       </div>
 
-      {/* ── MIDDLE: Items ── */}
       <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--background)]/40">
         <div className="space-y-1">
           {order.order_items?.length > 0
@@ -112,7 +107,6 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
         )}
       </div>
 
-      {/* ── BOTTOM: Touch-Friendly Actions ── */}
       <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--background)] flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <CustomSelect
@@ -162,11 +156,9 @@ const OrderCard = ({ order, isUpdating, onView, onEditOTS, onDelete, onStatusCha
   )
 }
 
-// ─── Main RenderTable ──────────────────────────────────────────────────────────
 const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatingOrderIds, onView, onEditOTS, onDelete, onStatusChange }) => {
   return (
     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-xl overflow-hidden mb-6">
-      {/* Header Mobile (1 baris sejajar, simple & mudah dipencet) */}
       <div className="md:hidden px-3.5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--background)]">
         <div className="flex items-center gap-2 min-w-0">
           <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -179,7 +171,6 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
         {action && <div className="shrink-0">{action}</div>}
       </div>
 
-      {/* Header Desktop */}
       <div className="hidden md:flex p-5 border-b border-[var(--border)] flex-wrap items-center justify-between gap-3 bg-[var(--background)]">
         <div className="flex items-center gap-2 min-w-0">
           <h3 className="text-lg font-bold text-[var(--text-primary)] truncate">
@@ -192,14 +183,12 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
         {action && <div className="shrink-0">{action}</div>}
       </div>
 
-      {/* Subtle indicator if background fetching is occurring while data is visible */}
       {loading && data && data.length > 0 && (
         <div className="h-0.5 w-full bg-[var(--border)] overflow-hidden">
           <div className="h-full bg-[var(--primary)] animate-pulse w-full" />
         </div>
       )}
 
-      {/* ── MOBILE: Card List (< md) ── */}
       <div className="md:hidden">
         {loading && (!data || data.length === 0) ? (
           <div className="flex flex-col items-center justify-center py-14 gap-3">
@@ -227,7 +216,6 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
         )}
       </div>
 
-      {/* ── DESKTOP: Table (≥ md) ── */}
       <div className="hidden md:block overflow-x-auto custom-scrollbar">
         <table className="w-full min-w-[1000px] text-left border-collapse">
           <thead className="bg-[var(--background)] text-[var(--text-secondary)] uppercase text-[11px] font-bold tracking-wider border-b border-[var(--border)]">
@@ -260,7 +248,6 @@ const RenderTable = ({ data, title, icon, emptyMessage, action, loading, updatin
                 const isSpecial = order.events?.type === 'special' || !!order.events?.theme_color
                 const themeColor = isSpecial ? (order.events?.theme_color || '#A855F7') : null
 
-                // Source & payment badge logic
                 const paymentMethod = order.payment_proof_url?.startsWith('data:') || order.payment_proof_url?.startsWith('http')
                   ? 'Cash'
                   : (order.payment_proof_url || 'Cash')

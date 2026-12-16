@@ -1,172 +1,152 @@
-import { useRef } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router-dom'
-import { FaTicketAlt, FaCalendarAlt } from 'react-icons/fa'
-import { getAssetPath } from '../../lib/pathUtils'
-import { CoffeeCupRing, RisingSteam } from '../ui/CoffeePatterns'
-
-const assetUrl = (url, fallback = '/images/members/group.webp') => {
-  const value = url && !String(url).includes('placeholder') ? url : fallback
-  return String(value).startsWith('http') ? value : getAssetPath(value)
-}
-
-const formatEventDate = (event) => {
-  if (!event) return ''
-  return [event.tanggal, event.bulan, event.tahun].filter(Boolean).join(' ')
-}
+import { assetUrl, checkoutUrl, eventParts, eventTitle } from '../home-v2/homeUtils'
+import { HeroBackdrop } from './SectionBackdrops'
 
 const KSHero = ({ config = {}, events = [], members = [], groupPhoto = {} }) => {
   const reduceMotion = useReducedMotion()
-  const heroRef = useRef(null)
   const nextEvent = events[0] || null
-  const title = String(config?.title || 'Kohi Sekai').trim()
-  const titleWords = title.split(/\s+/)
-  const firstWord = titleWords.shift() || 'Kohi'
-  const restWords = titleWords.join(' ')
-  const groupPhotoUrl = assetUrl(groupPhoto?.url)
-  const overlayText = String(groupPhoto?.overlay_text || '').trim()
-  const overlayDesc = String(groupPhoto?.overlay_desc || '').trim()
+  const next = eventParts(nextEvent)
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  })
-  const imageY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 44])
-  const imageScale = useTransform(scrollYProgress, [0, 1], reduceMotion ? [1, 1] : [1, 1.04])
+  const rawTitle = String(config?.title || 'KOHI SEKAI').trim()
+  const titleWords = rawTitle.split(/\s+/).filter(Boolean)
+  const firstWord = titleWords[0] || 'KOHI'
+  const restWords = titleWords.slice(1).join(' ')
+  const subtitle = String(
+    config?.subtitle ||
+      groupPhoto?.overlay_desc ||
+      'Tiga rasa, satu dunia. Kohi Sekai hadir membawa energi idol yang hangat, kuat, dan penuh semangat.'
+  ).trim()
+  const tagline = String(config?.tagline || '').trim()
 
-  const reveal = (delay = 0) => (
+  const photo = assetUrl(groupPhoto?.url, '/images/members/group.webp')
+
+  const reveal = (delay = 0) =>
     reduceMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 20 },
+          initial: { opacity: 0, y: 16 },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] },
+          transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] },
         }
-  )
 
   return (
     <section
-      ref={heroRef}
-      className="relative overflow-hidden bg-[var(--bg-canvas)] pt-24 pb-12 lg:pt-28 lg:pb-16"
+      className="relative overflow-hidden bg-[var(--bg-canvas)] py-8 lg:py-12"
+      aria-label="Panggung Kohi Sekai"
     >
-      {/* Subtle Cafe Background Motifs */}
-      <CoffeeCupRing className="absolute -right-12 top-20 h-64 w-64 text-[var(--accent-primary)]" />
-      <RisingSteam className="absolute left-6 top-24 h-40 w-32 text-[var(--accent-mocha)]" />
+      <HeroBackdrop />
 
-      <div className="relative z-10 mx-auto max-w-[1400px] px-6 lg:px-10">
-        {/* Display Title + Editorial Intro */}
-        <div className="grid items-end gap-8 pb-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            {config?.tagline && (
-              <motion.span
-                {...reveal(0)}
-                className="mb-4 inline-flex items-center rounded-full bg-[var(--bg-surface-alt)] px-4 py-1.5 text-sm font-semibold text-[var(--accent-primary-hover)] dark:text-[var(--primary)]"
+      <div className="ks-shell relative z-10">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+            <div>
+              {tagline ? (
+                <motion.p
+                  {...reveal(0)}
+                  className="ks-mono-label text-[var(--accent-text)]"
+                >
+                  {tagline}
+                  {members.length > 0 ? ` · ${members.length} MEMBERS` : ''}
+                </motion.p>
+              ) : null}
+
+              <motion.h1
+                {...reveal(0.06)}
+                className="ks-zine-display mt-3 text-[var(--text-primary)]"
+                style={{ fontSize: 'clamp(3.6rem, 6.8vw, 6.2rem)', lineHeight: 0.86 }}
               >
-                {config.tagline}
-              </motion.span>
-            )}
+                <span className="block">{firstWord}</span>
+                {restWords ? (
+                  <span className="block text-[var(--accent-text)]">{restWords}</span>
+                ) : null}
+              </motion.h1>
 
-            <motion.h1
-              {...reveal(0.06)}
-              className="font-display font-black tracking-[-0.03em] text-[var(--text-primary)]"
-              style={{ fontSize: 'clamp(4rem, 12vw, 11rem)', lineHeight: 0.9 }}
-            >
-              <span className="block">{firstWord}</span>
-              {restWords && (
-                <span className="block italic text-[var(--accent-primary)]">{restWords}</span>
-              )}
-            </motion.h1>
+              <motion.p
+                {...reveal(0.12)}
+                className="mt-4 max-w-md text-sm leading-relaxed text-[var(--text-secondary)] lg:text-base"
+              >
+                {subtitle}
+              </motion.p>
+
+              <motion.div {...reveal(0.18)} className="mt-5 flex flex-wrap gap-3">
+                <Link to="/shop" className="ks-zine-btn ks-zine-btn-solid">
+                  Lihat Jadwal →
+                </Link>
+                <Link to="/about" className="ks-zine-btn ks-zine-btn-outline">
+                  Kenali Kami
+                </Link>
+              </motion.div>
+            </div>
+
+            {nextEvent && next ? (
+              <motion.div {...reveal(0.24)}>
+                <Link
+                  to={checkoutUrl(nextEvent)}
+                  className="group grid w-full grid-cols-[auto_1fr_auto] items-stretch overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:bg-[var(--bg-surface-alt)]"
+                  aria-label={`Pesan tiket ${eventTitle(nextEvent)}`}
+                >
+                  <div className="flex flex-col items-center justify-center border-r border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-alt)] px-4 py-3 text-center">
+                    <span className="ks-zine-display text-3xl leading-none tabular-nums text-[var(--accent-text)]">
+                      {next.day}
+                    </span>
+                    <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                      {next.shortMonth} {next.year}
+                    </span>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col justify-center px-4 py-3">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                      Next Stage
+                    </span>
+                    <div className="mt-0.5 truncate text-sm font-bold text-[var(--text-primary)] sm:text-base">
+                      {eventTitle(nextEvent)}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs font-medium text-[var(--text-secondary)]">
+                      {[nextEvent.lokasi || 'Lokasi menyusul', nextEvent.jam || nextEvent.event_time ? `${nextEvent.jam || nextEvent.event_time} WIB` : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center px-4 text-xs font-bold uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                    Pesan →
+                  </div>
+                </Link>
+              </motion.div>
+            ) : null}
           </div>
 
-          <motion.div {...reveal(0.14)} className="lg:col-span-4 lg:pb-3">
-            {config?.subtitle && (
-              <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-                {config.subtitle}
-              </p>
-            )}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to={config?.cta_1_link || '/shop'}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-7 text-sm font-bold text-[var(--on-primary)] shadow-[0_10px_24px_rgba(184,103,46,0.28)] transition-transform hover:-translate-y-0.5 hover:bg-[var(--accent-primary-hover)]"
-              >
-                {config?.cta_1_text || 'Pesan Cheki & Merch'}
-              </Link>
-              <Link
-                to={config?.cta_2_link || '/about'}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--bg-surface-alt)] px-7 text-sm font-bold text-[var(--text-primary)] shadow-[0_6px_18px_rgba(42,22,14,0.08)] transition-transform hover:-translate-y-0.5"
-              >
-                {config?.cta_2_text || 'Kenali Member'}
-              </Link>
+          <motion.div {...reveal(0.14)} className="lg:col-span-7">
+            <div className="overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="aspect-[16/10] overflow-hidden bg-[var(--bg-surface-alt)]">
+                <img
+                  src={photo}
+                  alt={groupPhoto?.overlay_text || 'Foto grup Kohi Sekai'}
+                  width="1280"
+                  height="800"
+                  fetchpriority="high"
+                  className="h-full w-full object-cover object-[center_20%]"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = '/images/members/group.webp'
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] px-5 py-3">
+                <span className="ks-mono-label truncate text-[var(--text-primary)]">
+                  {groupPhoto?.overlay_text || 'KOHI SEKAI'}
+                </span>
+                <Link
+                  to="/about"
+                  className="shrink-0 text-xs font-bold text-[var(--accent-text)] hover:underline"
+                >
+                  Profil Grup →
+                </Link>
+              </div>
             </div>
           </motion.div>
         </div>
-
-        {/* Full-bleed Rounded Group Photograph */}
-        <motion.div
-          {...reveal(0.1)}
-          className="relative overflow-hidden rounded-[36px] bg-[var(--bg-surface-alt)] shadow-[0_24px_54px_rgba(42,22,14,0.16)]"
-        >
-          <motion.div style={{ y: imageY, scale: imageScale }} className="will-change-transform">
-            <img
-              src={groupPhotoUrl}
-              alt={`Foto panggung grup ${title}`}
-              width="1600"
-              height="900"
-              fetchpriority="high"
-              className="aspect-[16/9] max-h-[72vh] w-full object-cover object-[center_22%]"
-              onError={(event) => {
-                event.currentTarget.onerror = null
-                event.currentTarget.src = getAssetPath('/images/members/group.webp')
-              }}
-            />
-          </motion.div>
-        </motion.div>
-
-        {/* Warm Caption & Next Stage Pill Stub */}
-        <motion.div
-          {...reveal(0.2)}
-          className="mt-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-center"
-        >
-          <div className="min-w-0 flex-1">
-            {overlayText && (
-              <p className="font-display text-xl font-bold text-[var(--text-primary)]">
-                {overlayText}
-              </p>
-            )}
-            {overlayDesc && (
-              <p className="mt-1 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
-                {overlayDesc}
-              </p>
-            )}
-            {!overlayText && !overlayDesc && members.length > 0 && (
-              <p className="text-base font-semibold text-[var(--text-secondary)]">
-                {members.map((m) => m.nama_panggung).filter(Boolean).join(' · ')}
-              </p>
-            )}
-          </div>
-
-          {nextEvent && (
-            <Link
-              to={`/checkout?eventId=${nextEvent.id}`}
-              className="group inline-flex shrink-0 items-center gap-4 rounded-[28px] bg-[var(--bg-surface)] px-5 py-3.5 shadow-[0_12px_28px_rgba(42,22,14,0.10)] transition-transform hover:-translate-y-0.5 dark:bg-[var(--surface)]"
-            >
-              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-cherry)] px-3.5 py-1.5 text-xs font-bold text-white">
-                <FaTicketAlt aria-hidden="true" />
-                Jadwal Terdekat
-              </span>
-              <span className="text-left">
-                <span className="block text-base font-bold text-[var(--text-primary)]">
-                  {nextEvent.nama_event || nextEvent.nama}
-                </span>
-                <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                  <FaCalendarAlt className="text-xs text-[var(--accent-primary)]" aria-hidden="true" />
-                  {formatEventDate(nextEvent)}
-                  {nextEvent.lokasi && ` · ${nextEvent.lokasi}`}
-                </span>
-              </span>
-            </Link>
-          )}
-        </motion.div>
       </div>
     </section>
   )

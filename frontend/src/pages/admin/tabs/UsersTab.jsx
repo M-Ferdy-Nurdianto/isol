@@ -44,9 +44,8 @@ const UsersTab = () => {
   const [showOTSForm, setShowOTSForm] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
   const [totalCount, setTotalCount] = useState(adminTabCache.usersTotal)
-  const [view, setView] = useState('users') // 'users' | 'banners'
+  const [view, setView] = useState('users')
 
-  // Fan Profile Banner Catalog (16:9)
   const [fanBanners, setFanBanners] = useState([])
   const [bannerTitle, setBannerTitle] = useState('')
   const [bannerUploading, setBannerUploading] = useState(false)
@@ -207,7 +206,6 @@ const UsersTab = () => {
     <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
       {view === 'users' ? (
         <>
-          {/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase flex items-center gap-2.5">
@@ -244,15 +242,6 @@ const UsersTab = () => {
                   </>
                 )}
               </button>
-          {/* Tombol Reset Dummy dinonaktifkan sementara (disimpan jika sewaktu-waktu dibutuhkan):
-          <button
-            onClick={() => setShowWipeModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold transition flex items-center gap-1.5"
-            title="Reset Database & Hapus Seluruh Data Dummy"
-          >
-            <FaTrashAlt className="text-xs" /> Reset Dummy
-          </button>
-          */}
           <span className="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-[var(--primary)]/10 border border-[var(--primary)]/30 text-xs font-mono font-bold text-[var(--primary)]">
             {totalCount} Akun Terdaftar
           </span>
@@ -267,7 +256,6 @@ const UsersTab = () => {
         </div>
       </div>
 
-      {/* Inline OTS Registration Form */}
       {showOTSForm && (
         <UserOTSModal
           onRefresh={() => fetchUsers(search)}
@@ -275,7 +263,6 @@ const UsersTab = () => {
         />
       )}
 
-      {/* Search Input Bar */}
       <div className="relative">
         <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none">
           <FaSearch className="text-xs" />
@@ -289,7 +276,6 @@ const UsersTab = () => {
         />
       </div>
 
-      {/* Users Display (Desktop Table + Mobile Cards) */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-xl">
         {loading ? (
           <div className="p-12 text-center text-[var(--text-secondary)] flex flex-col items-center justify-center gap-3">
@@ -308,7 +294,6 @@ const UsersTab = () => {
           </div>
         ) : (
           <>
-            {/* Desktop Table View (>= md) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[var(--background)] text-[var(--text-secondary)] font-bold uppercase tracking-wider border-b border-[var(--border)] text-[10px]">
@@ -392,7 +377,6 @@ const UsersTab = () => {
               </table>
             </div>
 
-            {/* Mobile Card View (< md) */}
             <div className="md:hidden divide-y divide-[var(--border)]">
               {users.map((u) => {
                 const fanCode = u.fan_code || String(u.fan_id || '').padStart(4, '0')
@@ -451,7 +435,6 @@ const UsersTab = () => {
         </>
       ) : (
         <>
-          {/* Header Banner View */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
@@ -473,7 +456,6 @@ const UsersTab = () => {
             </div>
           </div>
 
-          {/* Katalog Banner Profil Fan */}
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div>
@@ -509,7 +491,6 @@ const UsersTab = () => {
           </div>
         </div>
 
-        {/* Drag & Drop Upload Zone */}
         <div
           onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDraggingBanner(true) }}
           onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setIsDraggingBanner(true) }}
@@ -571,7 +552,6 @@ const UsersTab = () => {
         </>
       )}
 
-      {/* User Detail & Security Modal */}
       {showDetailModal && selectedUser && (
         <UserDetailModal
           isOpen={showDetailModal}
@@ -584,7 +564,6 @@ const UsersTab = () => {
         />
       )}
 
-      {/* Wipe Dummy Data Modal */}
       {showWipeModal && (
         <WipeDummyDataModal
           onClose={() => setShowWipeModal(false)}
@@ -592,7 +571,6 @@ const UsersTab = () => {
         />
       )}
 
-      {/* Crop Banner Modal (3:1) */}
       <ImageCropModal
         isOpen={cropModal.isOpen}
         onClose={handleBannerCropClose}

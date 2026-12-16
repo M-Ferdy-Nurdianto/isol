@@ -15,7 +15,6 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey)
 async function seedPendingAndMerchOrders() {
   console.log('=== SEEDING PENDING CHEKI ORDERS & MERCH ORDERS ===')
 
-  // 1. Get Events
   const { data: events, error: evErr } = await supabase.from('events').select('*')
   if (evErr || !events?.length) {
     console.error('Events error:', evErr)
@@ -24,20 +23,17 @@ async function seedPendingAndMerchOrders() {
   const festivalEvent = events.find(e => e.nama.includes('Sunday Festival')) || events[0]
   const acousticEvent = events.find(e => e.nama.includes('Acoustic')) || events[1] || events[0]
 
-  // 2. Get Members
   const { data: members, error: memErr } = await supabase.from('members').select('*').neq('member_id', 'group')
   if (memErr || !members?.length) {
     console.error('Members error:', memErr)
     return
   }
 
-  // 3. Get Fans
   const { data: fans, error: fanErr } = await supabase.from('users').select('*').eq('role', 'fan')
   const fanNei = fans?.find(f => f.nama === 'nei') || fans?.[0]
   const fanBudi = fans?.find(f => f.nama.includes('Budi')) || fans?.[1] || fans?.[0]
   const fanAditya = fans?.find(f => f.nama.includes('Aditya')) || fans?.[2] || fans?.[0]
 
-  // 4. Insert 3 Pending Cheki Orders
   const pendingOrdersData = [
     {
       order_number: `KS${Date.now()}101`,
@@ -146,14 +142,12 @@ async function seedPendingAndMerchOrders() {
     }
   }
 
-  // 5. Get Merchandise
   const { data: merchList, error: merchErr } = await supabase.from('merchandise').select('*')
   if (merchErr || !merchList?.length) {
     console.warn('No merchandise found:', merchErr)
     return
   }
 
-  // 6. Insert Merch Orders
   const sampleMerchOrders = [
     {
       order_number: `MERCH${Date.now()}201`,

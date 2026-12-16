@@ -9,12 +9,10 @@ const resetAdmin = async () => {
     const fullName = 'Staff Kohi Sekai'
 
     try {
-        // 1. Generate hash
         const saltRounds = 10
         const passwordHash = await bcrypt.hash(password, saltRounds)
         console.log('[Admin Reset] Password hash generated.')
 
-        // 2. Upsert user
         const { data, error } = await supabase
             .from('admin_users')
             .upsert({

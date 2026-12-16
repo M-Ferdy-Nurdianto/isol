@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   FaCalendarAlt,
@@ -37,6 +37,15 @@ import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import Price from '../../components/ui/Price'
 import FanOrderHistoryModal from '../../components/auth/FanOrderHistoryModal'
 import SizeChartModal from '../../components/ui/SizeChartModal'
+import EventGalleryModal from '../../components/common/EventGalleryModal'
+import { LinenArchBackdrop } from '../../components/home/SectionBackdrops'
+import {
+  filterAndSortPastEvents,
+  formatShortEventDate,
+  getEventDateValue,
+  getEventGalleryPhotos,
+} from '../../shared/pastEventsUtils'
+import { getMemberVisual } from '../../shared/memberFlavors'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { useMerchCart } from '../../context/MerchCartContext'
 import { useHideBottomNav } from '../../context/UIContext'
@@ -63,6 +72,148 @@ const CALENDAR_DAYS = [
   { id: 'Jum', en: 'Fri' },
   { id: 'Sab', en: 'Sat' },
 ]
+
+function getEventDateParts(event) {
+  if (!event) return null
+  let mIdx = INDO_MONTHS.indexOf(event.bulan)
+  if (mIdx === -1) {
+    const parsed = parseInt(event.bulan, 10)
+    mIdx = !isNaN(parsed) && parsed >= 1 && parsed <= 12 ? parsed - 1 : 0
+  }
+  const year = Number(event.tahun) || new Date().getFullYear()
+  const day = Number(event.tanggal) || 1
+  return {
+    year,
+    monthIndex: mIdx,
+    key: `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+  }
+}
+
+const EVENT_CARD_THEMES = {
+  selected: {
+    card: 'border-[#18120E]/25 bg-[#E58A3C]',
+    badge: 'bg-[#18120E] text-[#E8944A]',
+    badgeText: 'Dipilih · Tickets Open',
+    specialBadge: 'bg-[#18120E] text-[#F5E6D3]',
+    specialIcon: 'text-[#E8944A]',
+    title: 'text-[#18120E]',
+    desc: 'text-[#2B1F18]',
+    btn: 'bg-[#18120E] text-[#FDFBF8] hover:bg-[#2A201A] hover:text-[#FDFBF8] focus-visible:text-[#FDFBF8] active:bg-[#2A201A] active:text-[#FDFBF8]',
+    divider: 'border-[#18120E]/20',
+    infoBox: 'border-[#18120E]/[0.22] bg-[#18120E]/[0.12]',
+    iconBox: 'bg-[#18120E] text-[#E8944A]',
+    infoLabel: 'text-[#2B1F18]',
+    infoValue: 'text-[#18120E]',
+  },
+  upcoming: {
+    card: 'border-[var(--border-card)] bg-[var(--bg-surface)] hover:border-[var(--accent-action)]',
+    badge: 'border border-[var(--border-card)] bg-[var(--bg-surface-alt)] text-[var(--accent-text)]',
+    badgeText: 'Tickets Open',
+    specialBadge: 'border border-[var(--border-card)] bg-[var(--bg-surface-alt)] text-[var(--text-primary)]',
+    specialIcon: 'text-[var(--accent-text)]',
+    title: 'text-[var(--text-primary)]',
+    desc: 'text-[var(--text-secondary)]',
+    btn: 'bg-[var(--accent-action)] text-[var(--on-primary)] hover:opacity-90 hover:text-[var(--on-primary)] focus-visible:text-[var(--on-primary)] active:text-[var(--on-primary)]',
+    divider: 'border-[var(--border-subtle)]',
+    infoBox: 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]',
+    iconBox: 'border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--accent-text)]',
+    infoLabel: 'text-[var(--text-muted)]',
+    infoValue: 'text-[var(--text-primary)]',
+  },
+}
+
+function UpcomingEventCard({ event, isSelected, onSelect, onBook }) {
+  const theme = isSelected ? EVENT_CARD_THEMES.selected : EVENT_CARD_THEMES.upcoming
+  const timeText = event.cheki_time || event.event_time || '15:00 - 18:00 WIB'
+  const infoItems = [
+    { icon: FaCalendarAlt, label: 'Tanggal', value: formatShortEventDate(event) },
+    { icon: FaClock, label: 'Waktu', value: timeText },
+    { icon: FaMapMarkerAlt, label: 'Lokasi', value: event.lokasi || 'Venue TBA', isLocation: true },
+  ]
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      aria-pressed={isSelected}
+      onClick={() => onSelect(event)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect(event)
+        }
+      }}
+      style={isSelected ? { outlineColor: '#18120E' } : undefined}
+      className={`flex cursor-pointer flex-col justify-between overflow-hidden rounded-[6px] border p-5 transition-colors sm:p-6 ${theme.card}`}
+    >
+      <div className="flex flex-col justify-between gap-4 pb-4 md:flex-row md:items-center md:gap-6">
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-[2px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${theme.badge}`}>
+              {theme.badgeText}
+            </span>
+            {event.is_special ? (
+              <span className={`inline-flex items-center gap-1.5 rounded-[2px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${theme.specialBadge}`}>
+                <FaStar size={10} className={theme.specialIcon} aria-hidden="true" /> Special Stage
+              </span>
+            ) : null}
+          </div>
+
+          <h3
+            className={`ks-zine-display max-w-3xl ${theme.title}`}
+            style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.4rem)', lineHeight: 0.96 }}
+          >
+            {event.nama}
+          </h3>
+
+          <p className={`line-clamp-2 max-w-2xl text-xs font-medium leading-relaxed sm:text-sm ${theme.desc}`}>
+            {event.deskripsi ||
+              event.description ||
+              'Panggung pertunjukan dan sesi interaktif 2-Shot Cheki bersama member Kohi Sekai.'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onBook(event)
+          }}
+          style={isSelected ? { outlineColor: '#18120E' } : undefined}
+          className={`inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2.5 rounded-[4px] px-6 text-xs font-bold uppercase tracking-[0.08em] transition-colors md:w-auto md:min-w-[200px] ${theme.btn}`}
+        >
+          <span className="bg-transparent text-current">Pesan Tiket</span>
+          <FaArrowRight size={12} className="shrink-0 text-current" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className={`grid grid-cols-1 items-stretch gap-2.5 border-t pt-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-[1fr_1fr_1.45fr] ${theme.divider}`}>
+        {infoItems.map(({ icon: Icon, label, value, isLocation }) => (
+          <div
+            key={label}
+            className={`flex h-full min-w-0 items-center gap-3 rounded-[4px] border px-3 py-2.5 ${theme.infoBox}`}
+          >
+            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] ${theme.iconBox}`}>
+              <Icon className="text-xs sm:text-sm" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className={`text-[10px] font-bold uppercase tracking-[0.1em] ${theme.infoLabel}`}>
+                {label}
+              </p>
+              <p
+                className={`mt-0.5 break-words text-xs font-bold tabular-nums sm:text-sm ${theme.infoValue} ${
+                  isLocation ? 'line-clamp-2 leading-snug' : ''
+                }`}
+              >
+                {value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </article>
+  )
+}
 
 const DEFAULT_OFFICIAL_MERCH = [
   {
@@ -155,7 +306,6 @@ const DEFAULT_OFFICIAL_MERCH = [
   }
 ]
 
-// In-memory cache for instantaneous, zero-animation page switching
 let cachedShopData = null
 
 const KSShopPage = () => {
@@ -163,7 +313,6 @@ const KSShopPage = () => {
   const { fanUser, isLoggedIn, openAuthModal } = useFanAuth()
   const { addToCart, openCart, totalItems, totalPrice } = useMerchCart()
 
-  // Data states
   const [events, setEvents] = useState(() => cachedShopData?.events || [])
   const [members, setMembers] = useState(() => cachedShopData?.members || [])
   const [config, setConfig] = useState(() => cachedShopData?.config || null)
@@ -171,21 +320,18 @@ const KSShopPage = () => {
   const [selectedMerch, setSelectedMerch] = useState(null)
   const [selectedSize, setSelectedSize] = useState('')
   const [loading, setLoading] = useState(() => !cachedShopData)
-  const [activeShopTab, setActiveShopTab] = useState('cheki') // 'cheki' | 'merch'
-  const [merchCategoryFilter, setMerchCategoryFilter] = useState('all') // 'all' | 'baju' | 'aksesoris'
+  const [activeShopTab, setActiveShopTab] = useState('cheki')
+  const [merchCategoryFilter, setMerchCategoryFilter] = useState('all')
   const [showSizeChart, setShowSizeChart] = useState(false)
 
-  // Merchandise Modal States
   const [merchQty, setMerchQty] = useState(1)
 
-  // Hide mobile bottom navigation whenever merchandise detail modal is open
   useHideBottomNav(Boolean(selectedMerch))
 
-  // Calendar states
   const today = useMemo(() => new Date(), [])
   const [currentYear, setCurrentYear] = useState(today.getFullYear())
-  const [currentMonthIndex, setCurrentMonthIndex] = useState(today.getMonth()) // 0 - 11
-  const [selectedDateKey, setSelectedDateKey] = useState(null) // 'YYYY-MM-DD'
+  const [currentMonthIndex, setCurrentMonthIndex] = useState(today.getMonth())
+  const [selectedDateKey, setSelectedDateKey] = useState(null)
   const [selectedEventId, setSelectedEventId] = useState(null)
 
   const handleSwitchTab = (tab) => {
@@ -201,8 +347,8 @@ const KSShopPage = () => {
     }
   }
 
-  const handleBookCurrentEvent = (type = 'member', member = null) => {
-    if (!currentEvent) {
+  const handleBookCurrentEvent = (type = 'member', member = null, targetEvent = currentEvent) => {
+    if (!targetEvent) {
       handleScrollToCalendar()
       return
     }
@@ -230,7 +376,7 @@ const KSShopPage = () => {
       }
 
       const query = new URLSearchParams(params).toString()
-      navigate(`/checkout?eventId=${currentEvent.id}&${query}`)
+      navigate(`/checkout?eventId=${targetEvent.id}&${query}`)
     }
 
     if (!isLoggedIn) {
@@ -242,9 +388,7 @@ const KSShopPage = () => {
     }
   }
 
-
-  // Fetch initial data
-  useEffect(() => {
+useEffect(() => {
     const fetchData = async () => {
       try {
         const [eventsRes, membersRes, configRes, merchRes] = await Promise.allSettled([
@@ -271,7 +415,6 @@ const KSShopPage = () => {
           setConfig(configRes.value.data.data)
         }
 
-        // Use real data only. When there are no events, show the empty state (do not inject dummy events).
         let fetchedMerch = []
         if (merchRes.status === 'fulfilled' && merchRes.value.data?.success) {
           fetchedMerch = merchRes.value.data.data || []
@@ -282,30 +425,18 @@ const KSShopPage = () => {
         setMembers(fetchedMembers)
         if (groupObj) setConfig(prev => ({ ...prev, _groupMember: groupObj }))
 
-
-        // Select nearest upcoming event by default
-        const now = new Date()
-        now.setHours(0, 0, 0, 0)
-
         const sortedUpcoming = [...fetchedEvents]
-          .filter(e => {
-            const mIdx = INDO_MONTHS.indexOf(e.bulan)
-            const d = new Date(e.tahun, mIdx >= 0 ? mIdx : 0, e.tanggal)
-            return d >= now
-          })
-          .sort((a, b) => {
-            const ma = INDO_MONTHS.indexOf(a.bulan)
-            const mb = INDO_MONTHS.indexOf(b.bulan)
-            return new Date(a.tahun, ma, a.tanggal) - new Date(b.tahun, mb, b.tanggal)
-          })
+          .filter(e => e.is_past !== true)
+          .sort((a, b) => getEventDateValue(a) - getEventDateValue(b))
 
         const defaultEvent = sortedUpcoming[0] || fetchedEvents[0]
         if (defaultEvent) {
-          const mIdx = INDO_MONTHS.indexOf(defaultEvent.bulan)
-          const monthNum = mIdx >= 0 ? mIdx : 0
-          setCurrentYear(defaultEvent.tahun)
-          setCurrentMonthIndex(monthNum)
-          setSelectedDateKey(`${defaultEvent.tahun}-${String(monthNum + 1).padStart(2, '0')}-${String(defaultEvent.tanggal).padStart(2, '0')}`)
+          const parts = getEventDateParts(defaultEvent)
+          if (parts) {
+            setCurrentYear(parts.year)
+            setCurrentMonthIndex(parts.monthIndex)
+            setSelectedDateKey(parts.key)
+          }
           setSelectedEventId(defaultEvent.id)
         }
         cachedShopData = {
@@ -314,7 +445,6 @@ const KSShopPage = () => {
           config: configRes.status === 'fulfilled' && configRes.value.data?.success ? configRes.value.data.data : null,
           merchandise: fetchedMerch,
         }
-        // If the previously selected event was deleted, clear selection so UI updates cleanly
         if (selectedEventId && !fetchedEvents.some(e => String(e.id) === String(selectedEventId))) {
           setSelectedEventId(null)
           setSelectedDateKey(null)
@@ -329,30 +459,42 @@ const KSShopPage = () => {
     fetchData()
   }, [])
 
-  // Map events to date keys ('YYYY-MM-DD')
+  const [galleryEvent, setGalleryEvent] = useState(null)
+
+  const pastEvents = useMemo(() => filterAndSortPastEvents(events), [events])
+
+  const upcomingEvents = useMemo(() => {
+    return [...events]
+      .filter((ev) => ev?.is_past !== true)
+      .sort((a, b) => getEventDateValue(a) - getEventDateValue(b))
+  }, [events])
+
+  const shopSettings = useMemo(() => {
+    if (!config?.shop_settings) return {}
+    if (typeof config.shop_settings === 'object') return config.shop_settings
+    try {
+      return JSON.parse(config.shop_settings) || {}
+    } catch {
+      return {}
+    }
+  }, [config?.shop_settings])
+
   const eventsByDateKey = useMemo(() => {
     const map = {}
     events.forEach(e => {
-      let mIdx = INDO_MONTHS.indexOf(e.bulan)
-      if (mIdx === -1) {
-        // Try parsing month index if numeric
-        const parsed = parseInt(e.bulan, 10)
-        mIdx = !isNaN(parsed) && parsed >= 1 && parsed <= 12 ? parsed - 1 : 0
-      }
-      const key = `${e.tahun}-${String(mIdx + 1).padStart(2, '0')}-${String(e.tanggal).padStart(2, '0')}`
-      if (!map[key]) map[key] = []
-      map[key].push(e)
+      const parts = getEventDateParts(e)
+      if (!parts) return
+      if (!map[parts.key]) map[parts.key] = []
+      map[parts.key].push(e)
     })
     return map
   }, [events])
 
-  // Calendar calculations for currentMonthIndex and currentYear
   const calendarDays = useMemo(() => {
-    const firstDay = new Date(currentYear, currentMonthIndex, 1).getDay() // 0 (Sun) - 6 (Sat)
+    const firstDay = new Date(currentYear, currentMonthIndex, 1).getDay()
     const daysInMonth = new Date(currentYear, currentMonthIndex + 1, 0).getDate()
 
     const days = []
-    // Previous month padding
     const prevMonthDays = new Date(currentYear, currentMonthIndex, 0).getDate()
     for (let i = firstDay - 1; i >= 0; i--) {
       days.push({
@@ -363,7 +505,6 @@ const KSShopPage = () => {
       })
     }
 
-    // Current month days
     for (let d = 1; d <= daysInMonth; d++) {
       days.push({
         date: d,
@@ -373,7 +514,6 @@ const KSShopPage = () => {
       })
     }
 
-    // Next month padding to complete grid of rows
     const totalCells = Math.ceil(days.length / 7) * 7
     const remaining = totalCells - days.length
     for (let n = 1; n <= remaining; n++) {
@@ -388,7 +528,6 @@ const KSShopPage = () => {
     return days
   }, [currentYear, currentMonthIndex])
 
-  // Current active event
   const currentEvent = useMemo(() => {
     if (selectedEventId) {
       const found = events.find(e => String(e.id) === String(selectedEventId))
@@ -397,8 +536,8 @@ const KSShopPage = () => {
     if (selectedDateKey && eventsByDateKey[selectedDateKey]?.length > 0) {
       return eventsByDateKey[selectedDateKey][0]
     }
-    return events[0] || null
-  }, [selectedEventId, selectedDateKey, events, eventsByDateKey])
+    return upcomingEvents[0] || events[0] || null
+  }, [selectedEventId, selectedDateKey, events, eventsByDateKey, upcomingEvents])
 
   const currentMonthEventsCount = useMemo(() => {
     return events.filter(e => INDO_MONTHS.indexOf(e.bulan) === currentMonthIndex && e.tahun === currentYear).length
@@ -409,13 +548,6 @@ const KSShopPage = () => {
     return `${currentMonthEventsCount} ${currentMonthEventsCount === 1 ? 'event' : 'events'} scheduled this month`
   }, [currentMonthEventsCount])
 
-  // Events on the selected date
-  const eventsOnSelectedDate = useMemo(() => {
-    if (!selectedDateKey) return []
-    return eventsByDateKey[selectedDateKey] || []
-  }, [selectedDateKey, eventsByDateKey])
-
-  // Calendar month navigation
   const handlePrevMonth = () => {
     if (currentMonthIndex === 0) {
       setCurrentMonthIndex(11)
@@ -455,11 +587,20 @@ const KSShopPage = () => {
     const evs = eventsByDateKey[key] || []
     if (evs.length > 0) {
       setSelectedEventId(evs[0].id)
-      navigate(`/checkout?eventId=${evs[0].id}&type=member`)
     }
   }
 
-  // Cheki prices from currentEvent.cheki_prices or config fallback
+  const handleSelectEventCard = (ev) => {
+    if (!ev) return
+    setSelectedEventId(ev.id)
+    const parts = getEventDateParts(ev)
+    if (parts) {
+      setSelectedDateKey(parts.key)
+      setCurrentYear(parts.year)
+      setCurrentMonthIndex(parts.monthIndex)
+    }
+  }
+
   const groupChekiPriceObj = useMemo(() => {
     if (currentEvent?.cheki_prices?.length > 0) {
       return currentEvent.cheki_prices.find(cp => !cp.member_id || cp.jenis_sesi?.toLowerCase().includes('group'))
@@ -467,10 +608,6 @@ const KSShopPage = () => {
     return null
   }, [currentEvent])
 
-  // === NEW: 3 TOGGLE TERBARU (Sesuai migration/config baru)
-  // regularChekiEnabled: Regular Cheki per-member (2-shot, Rp40k)
-  // wideChekiEnabled:    Wide Cheki 16:9 per-member (Rp70k PO / Rp80k OTS) — BUKAN semua member!
-  // chekiGrupEnabled:    Cheki Grup (semua member dalam 1 frame), DEFAULT OFF
   const regularChekiEnabled = useMemo(() => {
     if (!config) return true
     return config.regular_cheki_enabled !== 'false' && config.regular_cheki_enabled !== false
@@ -482,15 +619,11 @@ const KSShopPage = () => {
   }, [config])
 
   const chekiGrupEnabled = useMemo(() => {
-    if (!config) return false // DEFAULT OFF
+    if (!config) return false
     if (config?._groupMember && (config._groupMember.hadir === false || config._groupMember.hadir === 'false')) return false
     return config.cheki_grup_enabled === 'true' || config.cheki_grup_enabled === true
   }, [config])
 
-  // === HARGA BARU SESUAI PRICELIST POSTER ===
-  // Regular: harga_per_member config key (harga_cheki_per_member)
-  // Wide PO: harga_grup config key (=70k, OTS 80k nanti di OTS form)
-  // Cheki Grup PO: harga_cheki_grup_po config key
   const defaultHargaMember = Number(config?.harga_cheki_per_member) || 40000
   const hargaMember = (currentEvent?.is_special || currentEvent?.type === 'special') && Number(currentEvent?.harga_cheki_po) > 0
     ? Number(currentEvent.harga_cheki_po)
@@ -498,13 +631,11 @@ const KSShopPage = () => {
   const hargaWidePo = Number(config?.harga_cheki_grup) || 70000
   const hargaChekiGrupPo = Number(config?.harga_cheki_grup_po) || 150000
   void groupChekiPriceObj
-  const hargaGrup = hargaWidePo // backward compat: hargaGrup di codebase=Wide PO (bukan Grup)
+  const hargaGrup = hargaWidePo
 
-  // Backward-compat alias (variable isGroupActive/isRegularActive untuk existing code sections):
-  const isGroupActive = chekiGrupEnabled // Hero chekiGrupEnabled dipakai untuk section Hero
-  const isRegularActive = regularChekiEnabled || wideChekiEnabled // Section lineup tampil jika salah satu enable
+  const isGroupActive = chekiGrupEnabled
+  const isRegularActive = regularChekiEnabled || wideChekiEnabled
 
-  // Helper to find member-specific cheki price
   const getMemberChekiPrice = (member) => {
     if (currentEvent?.cheki_prices?.length > 0 && member) {
       const match = currentEvent.cheki_prices.find(cp =>
@@ -519,7 +650,6 @@ const KSShopPage = () => {
 
   const hargaMemberFallback = hargaMember
 
-  // Lineup for current event
   const currentLineup = useMemo(() => {
     if (!currentEvent) return members
     if (currentEvent.event_lineup && currentEvent.event_lineup.length > 0) {
@@ -529,7 +659,6 @@ const KSShopPage = () => {
     return members
   }, [currentEvent, members])
 
-  // Direct checkout action handler (NO CART)
   const handleDirectCheckout = (type, member = null) => {
     if (!currentEvent) return
 
@@ -548,9 +677,8 @@ const KSShopPage = () => {
         }
       }
 
-      // Direct navigation to checkout page with eventId and query params
       const params = {
-        type, // 'member' or 'group'
+        type,
         ...(member ? { memberId: member.id || member.member_id, memberName: member.nama_panggung } : {}),
         ...(priceId ? { priceId } : {}),
         ...(priceVal ? { price: priceVal } : {})
@@ -561,7 +689,6 @@ const KSShopPage = () => {
     }
 
     if (!isLoggedIn) {
-      // Require fan login before checkout
       openAuthModal((user) => {
         executeCheckout(user)
       })
@@ -570,7 +697,6 @@ const KSShopPage = () => {
     }
   }
 
-  // Official Merchandise memo (from CMS / DB)
   const displayMerch = useMemo(() => {
     if (merchCategoryFilter === 'all') return merchandise
     return merchandise.filter(item => (item.kategori || 'baju') === merchCategoryFilter)
@@ -620,18 +746,74 @@ const KSShopPage = () => {
 
   if (loading && !cachedShopData) {
     return (
-      <div className="min-h-screen bg-background bg-pattern-dots text-text-primary overflow-x-hidden relative">
-        
-        <main className="pt-24 sm:pt-36 pb-28 sm:pb-24 px-4 container mx-auto max-w-7xl relative z-10">
-          <div className="text-center max-w-md mx-auto mb-8 animate-pulse flex flex-col items-center gap-3">
-            <div className="h-4 w-28 bg-surface rounded-full" />
-            <div className="h-10 w-52 bg-surface rounded-2xl" />
-            <div className="h-4 w-64 bg-surface rounded-full" />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 max-w-5xl mx-auto">
-            {[1, 2, 3, 4].map(n => (
-              <div key={n} className="h-60 bg-surface rounded-2xl animate-pulse" />
-            ))}
+      <div className="ks-zine relative min-h-screen overflow-x-clip" role="status" aria-live="polite" aria-label="Memuat halaman Shop">
+        <LinenArchBackdrop />
+        <main className="relative z-10 pb-28 pt-8 sm:pb-24 sm:pt-12">
+          <div className="ks-shell">
+            <div className="mb-8 flex flex-col gap-6 border-b border-[var(--border-subtle)] pb-8 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl space-y-3">
+                <div className="h-3.5 w-36 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                <div className="h-14 w-72 max-w-full rounded-[4px] bg-[var(--bg-surface)] motion-safe:animate-pulse sm:h-16 sm:w-80" />
+                <div className="h-4 w-96 max-w-full rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+              </div>
+              <div className="h-[52px] w-full max-w-[340px] rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-1">
+                <div className="grid h-full grid-cols-2 gap-1">
+                  <div className="rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  <div className="rounded-[4px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-12 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-surface)] p-4 sm:rounded-[2.5rem] sm:p-8 md:p-10">
+              <div className="mb-6 flex items-center justify-between border-b border-[var(--border-subtle)] pb-5">
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-xl bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  <div className="space-y-2">
+                    <div className="h-5 w-40 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    <div className="h-3 w-28 rounded-[2px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <div className="h-10 w-10 rounded-[6px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                  <div className="h-10 w-10 rounded-[6px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-2 sm:gap-3">
+                {Array.from({ length: 28 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-12 rounded-[6px] bg-[var(--bg-canvas)] motion-safe:animate-pulse sm:h-16"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">
+              {[
+                'var(--member-latte)',
+                'var(--member-macchiato)',
+                'var(--member-affogato)',
+              ].map((bar, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]"
+                >
+                  <div className="h-1 w-full shrink-0" style={{ backgroundColor: bar }} />
+                  <div className="aspect-[3/4] w-full border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  <div className="flex-1 space-y-2 p-4 sm:p-5">
+                    <div className="h-3 w-24 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    <div className="h-7 w-28 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] px-4 py-3.5 sm:px-5">
+                    <div className="space-y-1.5">
+                      <div className="h-2.5 w-16 rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                      <div className="h-4 w-20 rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                    </div>
+                    <div className="h-10 w-28 rounded-[4px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </main>
       </div>
@@ -639,86 +821,92 @@ const KSShopPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-pattern-dots text-text-primary overflow-x-hidden relative">
-      
+    <div className="ks-zine relative min-h-screen overflow-x-clip">
+      <LinenArchBackdrop />
 
-      <main className="pt-24 sm:pt-36 pb-28 sm:pb-24 relative z-10">
-        <div className="container mx-auto max-w-7xl px-4 sm:px-6">
+      <main className="relative z-10 pb-28 pt-8 sm:pb-24 sm:pt-12">
+        <div className="ks-shell">
 
-          {/* === HERO TITLE === */}
-          <div className="text-center max-w-3xl mx-auto mb-4 sm:mb-10">
-            <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] sm:text-xs font-black uppercase tracking-wider mb-2.5">
-              {activeShopTab === 'cheki' ? (
-                <>
-                  <FaTicketAlt size={11} />
-                  <span>Jadwal & Tiket Cheki Resmi</span>
-                </>
-              ) : (
-                <>
-                  <FaBox size={11} />
-                  <span>Official Merchandise</span>
-                </>
-              )}
-            </div>
-            <h1 className="text-2xl sm:text-5xl md:text-6xl font-black tracking-tight text-text-primary leading-none uppercase mb-2">
-              KOHI <span className="text-primary">{activeShopTab === 'cheki' ? 'TICKETS' : 'OFFICIAL MERCH'}</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed max-w-2xl mx-auto line-clamp-2 sm:line-clamp-none">
-              {activeShopTab === 'cheki'
-                ? 'Pilih tanggal event pada kalender bulanan, tentukan member idol favoritmu, dan langsung pesan tiket 2-Shot Cheki tanpa perlu sistem keranjang.'
-                : 'Koleksi merchandise resmi Kohi Sekai untuk melengkapi dukunganmu di setiap panggung pertunjukan.'}
-            </p>
+          <div className="mb-8 flex flex-col gap-6 border-b border-[var(--border-subtle)] pb-8 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <h1 className="ks-hero-h1">
+                KOHI{' '}
+                <span className="text-[var(--accent-text)]">
+                  {activeShopTab === 'cheki' ? 'TICKETS' : 'MERCH'}
+                </span>
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                {activeShopTab === 'cheki'
+                  ? String(shopSettings.cheki_desc || '').trim() ||
+                    'Pilih tanggal event pada kalender di bawah, tentukan member favoritmu, lalu pesan tiket 2-Shot Cheki langsung ke halaman checkout.'
+                  : String(shopSettings.merch_desc || '').trim() ||
+                    'Koleksi merchandise resmi Kohi Sekai untuk menemani keseharian dan momen live show bersama.'}
+              </p>
 
-            {/* Fan Status Pill (Desktop Only - profile info already exists on profile page) */}
-            <div className="hidden sm:flex mt-4 items-center justify-center gap-3">
-              {isLoggedIn ? (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-surface border border-border text-xs">
-                  <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                  <span className="text-text-secondary font-medium">Terhubung sebagai:</span>
-                  <span className="font-bold text-text-primary">{fanUser?.nama}</span>
-                  <span className="text-[10px] text-primary font-black uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-lg">
-                    Fan Active
-                  </span>
-                </div>
-              ) : (
-                <button
-                  onClick={() => openAuthModal()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-surface hover:bg-surface/80 border border-border text-xs text-text-secondary hover:text-primary transition-all font-bold group"
-                >
-                  <FaUserCheck className="text-primary group-hover:scale-110 transition-transform" />
-                  <span>Masuk Fan ID untuk Auto-Fill Checkout</span>
-                </button>
-              )}
+              <div className="hidden sm:flex mt-4 items-center gap-3">
+                {isLoggedIn ? (
+                  <div className="inline-flex min-h-[38px] items-center gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs">
+                    <span className="text-[var(--text-secondary)]">Terhubung sebagai</span>
+                    <span className="font-bold text-[var(--text-primary)]">{fanUser?.nama}</span>
+                    <span className="rounded-[4px] bg-[var(--bg-surface-alt)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                      Fan Active
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-4 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
+                  >
+                    <FaUserCheck className="text-[var(--accent-text)]" aria-hidden="true" />
+                    <span>Masuk Fan ID untuk Auto-Fill Checkout</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* === SHOP CATEGORY SWITCHER TABS (CHEKI vs MERCH) === */}
-            <div className="mt-3.5 sm:mt-5 flex items-center justify-center">
-              <div className="p-1 rounded-2xl bg-surface border border-border inline-flex gap-1.5 shadow-lg h-11 items-center">
+            <div className="shrink-0">
+              <div
+                className="inline-flex min-h-[52px] items-center gap-1 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-1"
+                role="tablist"
+                aria-label="Kategori Shop"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeShopTab === 'cheki'}
                   onClick={() => handleSwitchTab('cheki')}
-                  className={`h-full flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap transition-all ${activeShopTab === 'cheki'
-                      ? 'bg-primary text-white shadow-md shadow-primary/25'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-background'
-                    }`}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] px-4 text-xs font-bold uppercase tracking-[0.08em] transition-colors sm:px-5 ${
+                    activeShopTab === 'cheki'
+                      ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                  }`}
                 >
-                  <FaTicketAlt size={12} className="shrink-0" />
-                  <span className="sm:hidden">Tiket Cheki</span>
-                  <span className="hidden sm:inline">Tiket Cheki & Event</span>
+                  <FaTicketAlt size={12} className="shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">Tickets</span>
+                  <span className="hidden sm:inline">Cheki &amp; Tickets</span>
                 </button>
 
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeShopTab === 'merch'}
                   onClick={() => handleSwitchTab('merch')}
-                  className={`h-full flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap transition-all ${activeShopTab === 'merch'
-                      ? 'bg-primary text-white shadow-md shadow-primary/25 font-black'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-background'
-                    }`}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] px-4 text-xs font-bold uppercase tracking-[0.08em] transition-colors sm:px-5 ${
+                    activeShopTab === 'merch'
+                      ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                  }`}
                 >
-                  <FaBox size={12} className="shrink-0" />
-                  <span className="sm:hidden">Merch</span>
-                  <span className="hidden sm:inline">Official Merch</span>
-                  <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${activeShopTab === 'merch' ? 'bg-black/20 text-white' : 'bg-background text-primary border border-primary/30'}`}>
+                  <FaBox size={12} className="shrink-0" aria-hidden="true" />
+                  <span>Official Merch</span>
+                  <span
+                    className={`rounded-[4px] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                      activeShopTab === 'merch'
+                        ? 'bg-[#14100D]/20 text-[var(--on-primary)]'
+                        : 'border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-text)]'
+                    }`}
+                  >
                     {displayMerch.length}
                   </span>
                 </button>
@@ -728,25 +916,19 @@ const KSShopPage = () => {
 
           {activeShopTab === 'cheki' && (
             <>
-              {/* === SECTION 1: KALENDER BESAR (MONTHLY CALENDAR) === */}
               <section id="monthly-calendar" className="mb-12 sm:mb-20">
-                <div className="bg-surface border border-border rounded-2xl sm:rounded-[2.5rem] p-3.5 sm:p-8 md:p-10 shadow-xl relative overflow-hidden">
-                  {/* Calendar Decorative Ambient Glow */}
-                  <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-primary/4 blur-[120px] pointer-events-none" />
-                  <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-accent/4 blur-[100px] pointer-events-none" />
-
-                  {/* Calendar Header Navigation */}
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-8 pb-4 sm:pb-6 border-b border-border">
+                <div className="relative overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-3.5 sm:p-8 md:p-10">
+                  <div className="mb-4 flex flex-col items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 sm:mb-8 sm:flex-row sm:gap-4 sm:pb-6">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/15 text-primary flex items-center justify-center font-black shrink-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)] sm:h-12 sm:w-12">
                         <FaCalendarAlt size={18} />
                       </div>
                       <div>
-                        <h2 className="text-xl sm:text-3xl font-black text-text-primary tracking-tight">
+                        <h2 className="ks-zine-display text-2xl leading-none text-[var(--text-primary)] sm:text-3xl">
                           <span className="sm:hidden">{INDO_MONTHS[currentMonthIndex]} {currentYear}</span>
                           <span className="hidden sm:inline">{EN_MONTHS[currentMonthIndex]} {currentYear}</span>
                         </h2>
-                        <p className="text-[11px] sm:text-xs text-text-secondary">
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)] sm:text-xs">
                           <span className="sm:hidden">
                             {currentMonthEventsCount} event dijadwalkan bulan ini
                           </span>
@@ -757,26 +939,28 @@ const KSShopPage = () => {
                       </div>
                     </div>
 
-                    {/* Controls */}
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={handleJumpToToday}
-                        className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                        className="rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)] sm:px-3.5 sm:py-2"
                       >
                         <span className="sm:hidden">Hari Ini</span>
                         <span className="hidden sm:inline">Today</span>
                       </button>
                       <button
+                        type="button"
                         onClick={handlePrevMonth}
-                        className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-background border border-border flex items-center justify-center text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)] sm:h-10 sm:w-10"
                         aria-label="Previous Month"
                         title="Previous Month"
                       >
                         <FaChevronLeft size={12} />
                       </button>
                       <button
+                        type="button"
                         onClick={handleNextMonth}
-                        className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-background border border-border flex items-center justify-center text-text-secondary hover:text-primary hover:border-primary/40 transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)] sm:h-10 sm:w-10"
                         aria-label="Next Month"
                         title="Next Month"
                       >
@@ -785,14 +969,13 @@ const KSShopPage = () => {
                     </div>
                   </div>
 
-                  {/* Day of Week Headers */}
-                  <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
+                  <div className="mb-2 grid grid-cols-7 gap-1 text-center sm:gap-2">
                     {CALENDAR_DAYS.map((day, idx) => {
-                      const dayColor = idx === 0 ? 'text-accent' : 'text-text-secondary/70'
+                      const dayColor = idx === 0 ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)]'
                       return (
                         <div
                           key={day.id}
-                          className={`py-1 sm:py-2 text-[10px] sm:text-xs font-black uppercase tracking-wider ${dayColor}`}
+                          className={`py-1 font-mono text-[10px] font-bold uppercase tracking-wider sm:py-2 sm:text-xs ${dayColor}`}
                         >
                           <span className="sm:hidden">{day.id}</span>
                           <span className="hidden sm:inline">{day.en}</span>
@@ -801,92 +984,134 @@ const KSShopPage = () => {
                     })}
                   </div>
 
-                  {/* Calendar Days Grid */}
                   <div className="grid grid-cols-7 gap-1 sm:gap-2">
                     {calendarDays.map((dayObj, i) => {
                       const dateKey = `${dayObj.year}-${String(dayObj.month + 1).padStart(2, '0')}-${String(dayObj.date).padStart(2, '0')}`
                       const dayEvents = eventsByDateKey[dateKey] || []
                       const hasEvents = dayEvents.length > 0
+                      const allEventsPast = hasEvents && dayEvents.every((ev) => Boolean(ev.is_past))
                       const isSelected = selectedDateKey === dateKey
+                      const isSelectedEvent = hasEvents && isSelected
                       const isToday =
                         today.getDate() === dayObj.date &&
                         today.getMonth() === dayObj.month &&
                         today.getFullYear() === dayObj.year
 
-                      let cellStyle = 'bg-background/60 border-border/60 hover:border-border'
+                      let cellClass = 'border bg-[var(--bg-canvas)]/70 border-[var(--border-card)] hover:border-[var(--border-strong)]'
+                      let inlineCellStyle = undefined
+
                       if (!dayObj.isCurrentMonth) {
-                        cellStyle = 'opacity-25 bg-transparent border-transparent pointer-events-none'
-                      } else if (isSelected) {
-                        cellStyle = 'bg-primary/20 border-primary shadow-sm shadow-primary/20 ring-1 ring-primary'
+                        cellClass = 'pointer-events-none border bg-transparent border-[var(--border-subtle)] opacity-35'
+                      } else if (isSelectedEvent) {
+                        cellClass = 'cursor-pointer border-2 border-[var(--accent-action)]'
+                        inlineCellStyle = { backgroundColor: 'var(--cal-selected-bg)' }
+                      } else if (hasEvents && allEventsPast) {
+                        cellClass = 'cursor-pointer border opacity-80'
+                        inlineCellStyle = {
+                          backgroundColor: 'var(--cal-past-bg)',
+                          borderColor: 'var(--cal-past-border)',
+                        }
                       } else if (hasEvents) {
-                        cellStyle = 'bg-background border-primary/40 hover:border-primary shadow-sm'
+                        cellClass = 'cursor-pointer border transition-colors hover:brightness-105'
+                        inlineCellStyle = {
+                          backgroundColor: 'var(--cal-event-bg)',
+                          borderColor: 'var(--cal-event-border)',
+                        }
+                      } else if (isSelected) {
+                        cellClass = 'border border-[var(--border-strong)] bg-[var(--bg-surface-alt)]'
                       }
 
-                      const dayBadgeStyle = isToday
-                        ? 'bg-primary text-white shadow-sm'
-                        : isSelected
-                          ? 'bg-primary text-white'
-                          : 'text-text-primary'
+                      const dayNumberClass = !dayObj.isCurrentMonth
+                        ? 'text-[var(--text-muted)]'
+                        : isSelectedEvent
+                          ? 'text-[var(--accent-text)] font-black'
+                          : hasEvents && !allEventsPast
+                            ? 'text-[var(--text-primary)] font-black'
+                            : isToday
+                              ? 'border border-[var(--border-strong)] text-[var(--text-primary)] font-bold'
+                              : 'text-[var(--text-muted)] opacity-55 font-semibold'
 
                       return (
                         <motion.button
                           key={i}
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
+                          type="button"
+                          whileHover={dayObj.isCurrentMonth && hasEvents ? { scale: 1.01 } : undefined}
+                          whileTap={dayObj.isCurrentMonth ? { scale: 0.98 } : undefined}
                           onClick={() => handleSelectDay(dayObj)}
-                          className={`relative min-h-[48px] sm:min-h-[96px] md:min-h-[110px] p-1 sm:p-2.5 rounded-xl sm:rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between items-center sm:items-stretch ${cellStyle}`}
+                          style={inlineCellStyle}
+                          className={`relative flex min-h-[48px] flex-col items-center justify-between rounded-[4px] p-1 text-left transition-colors duration-150 sm:min-h-[96px] sm:items-stretch sm:p-2.5 md:min-h-[110px] ${cellClass}`}
                         >
-                          {/* Top Date Header in cell */}
-                          <div className="flex items-center justify-center sm:justify-between w-full">
+                          <div className="flex w-full items-center justify-center sm:justify-between">
                             <span
-                              className={`inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full text-[11px] sm:text-xs font-black ${dayBadgeStyle}`}
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-[3px] font-mono text-[11px] tabular-nums sm:h-7 sm:w-7 sm:text-xs ${dayNumberClass}`}
                             >
                               {dayObj.date}
                             </span>
 
-                            {/* Desktop event badge in top right */}
-                            {hasEvents && (
-                              <span className="hidden sm:flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                                {dayEvents.some(e => e.is_special) && (
-                                  <FaStar className="text-[var(--accent-gold)] text-[9px]" />
-                                )}
-                              </span>
-                            )}
+                            <div className="hidden items-center gap-1 sm:flex">
+                              {isToday && (
+                                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                                  TODAY
+                                </span>
+                              )}
+                              {hasEvents && !allEventsPast && (
+                                <>
+                                  <span
+                                    className="h-2 w-2 rounded-[2px] bg-[var(--accent-action)]"
+                                    aria-hidden="true"
+                                  />
+                                  {dayEvents.some((e) => e.is_special) && (
+                                    <FaStar className="text-[10px] text-[var(--accent-text)]" aria-hidden="true" />
+                                  )}
+                                </>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Mobile Event Dots Indicator (sm:hidden) */}
                           {hasEvents && dayObj.isCurrentMonth && (
-                            <div className="sm:hidden flex items-center justify-center gap-1 pb-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                              {dayEvents.some(e => e.is_special) && (
-                                <FaStar className="text-[var(--accent-gold)] text-[7px]" />
+                            <div className="flex items-center justify-center gap-1 pb-0.5 sm:hidden">
+                              <span
+                                className={`h-1.5 w-3 rounded-[1px] ${
+                                  allEventsPast ? 'bg-[var(--text-muted)]' : 'bg-[var(--accent-action)]'
+                                }`}
+                              />
+                              {dayEvents.some((e) => e.is_special) && (
+                                <FaStar className="text-[7px] text-[var(--accent-text)]" aria-hidden="true" />
                               )}
                               {dayEvents.length > 1 && (
-                                <span className="text-[8px] font-black text-primary font-mono leading-none">
+                                <span className="font-mono text-[8px] font-black leading-none text-[var(--accent-text)]">
                                   +{dayEvents.length}
                                 </span>
                               )}
                             </div>
                           )}
 
-                          {/* Desktop Event preview chips in cell (hidden sm:block) */}
                           {hasEvents && dayObj.isCurrentMonth && (
-                            <div className="hidden sm:block mt-1 space-y-1">
-                              {dayEvents.slice(0, 2).map((ev) => (
-                                <div
-                                  key={ev.id}
-                                  className={`px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold truncate leading-tight transition-colors ${ev.is_special
-                                      ? 'bg-[var(--accent-gold)]/15 text-[var(--accent-gold)] border border-[var(--accent-gold)]/30'
-                                      : 'bg-primary/15 text-primary'
-                                    }`}
-                                >
-                                  {ev.nama}
-                                </div>
-                              ))}
+                            <div className="mt-1.5 hidden space-y-1 sm:block">
+                              {dayEvents.slice(0, 2).map((ev) => {
+                                const evPast = Boolean(ev.is_past)
+                                let chipClass = 'truncate rounded-[2px] px-1.5 py-1 text-[10px] leading-tight transition-colors'
+                                let chipStyle = undefined
+
+                                if (isSelectedEvent && !evPast) {
+                                  chipClass += ' bg-[var(--accent-action)] text-[var(--on-primary)] font-extrabold'
+                                } else if (evPast) {
+                                  chipClass += ' border-l-[3px] border-[var(--text-muted)] text-[var(--text-secondary)] font-semibold'
+                                  chipStyle = { backgroundColor: 'var(--cal-past-chip-bg)' }
+                                } else {
+                                  chipClass += ' border-l-[3px] border-[var(--accent-action)] text-[var(--text-primary)] font-bold'
+                                  chipStyle = { backgroundColor: 'var(--cal-event-chip-bg)' }
+                                }
+
+                                return (
+                                  <div key={ev.id} style={chipStyle} className={chipClass}>
+                                    {ev.nama}
+                                  </div>
+                                )
+                              })}
                               {dayEvents.length > 2 && (
-                                <span className="text-[8px] font-bold text-text-secondary block pl-1">
-                                  +{dayEvents.length - 2} more events
+                                <span className="block pl-1 font-mono text-[9px] font-bold text-[var(--text-secondary)]">
+                                  +{dayEvents.length - 2} more
                                 </span>
                               )}
                             </div>
@@ -896,214 +1121,131 @@ const KSShopPage = () => {
                     })}
                   </div>
 
-                  {/* Legend & Hint */}
-                  <div className="mt-5 pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-text-secondary">
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2 text-[11px] sm:text-xs">
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                  <div className="mt-5 flex flex-col justify-between gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center">
+                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] sm:justify-start sm:text-xs">
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 rounded-[2px] border border-l-[3px]"
+                          style={{
+                            backgroundColor: 'var(--cal-event-bg)',
+                            borderColor: 'var(--cal-event-border)',
+                            borderLeftColor: 'var(--accent-action)',
+                          }}
+                        />
                         <span className="sm:hidden">Ada Event</span>
                         <span className="hidden sm:inline">Event Scheduled</span>
                       </span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-[2px] bg-[var(--accent-action)]" />
+                        <span className="sm:hidden">Dipilih</span>
+                        <span className="hidden sm:inline">Selected Event</span>
+                      </span>
                       <span className="flex items-center gap-1.5">
-                        <FaStar className="text-[var(--accent-gold)] text-[11px]" />
+                        <FaStar className="text-[11px] text-[var(--accent-text)]" />
                         <span>Special Stage</span>
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-primary/20 border border-primary" />
-                        <span className="sm:hidden">Tanggal Terpilih</span>
-                        <span className="hidden sm:inline">Selected Date</span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-3.5 w-3.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-canvas)]" />
+                        <span className="sm:hidden">Hari Ini</span>
+                        <span className="hidden sm:inline">Today</span>
                       </span>
                     </div>
-                    <p className="text-[11px] text-text-secondary/70 text-center sm:text-right">
+                    <p className="text-center text-[11px] text-[var(--text-muted)] sm:text-right">
                       <span className="sm:hidden">Klik tanggal bertanda untuk melihat detail event.</span>
-                      <span className="hidden sm:inline">Click on a marked date to view event details.</span>
+                      <span className="hidden sm:inline">Click on a highlighted date to select event &amp; book tickets.</span>
                     </p>
                   </div>
                 </div>
               </section>
 
-              {/* === SECTION 2: DETAIL EVENT (DI BAWAH KALENDER) === */}
-              <section id="event-detail" className="mb-16 sm:mb-20">
-                {eventsOnSelectedDate.length > 1 && (
-                  <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-2">
-                    <span className="text-xs font-bold text-text-secondary whitespace-nowrap">
-                      <span className="sm:hidden">Pilih Event:</span>
-                      <span className="hidden sm:inline">Select Event:</span>
+              <section id="event-detail" className="mb-14 space-y-5 sm:mb-20">
+                <div className="flex items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                  <h2
+                    className="ks-zine-title text-[var(--text-primary)]"
+                    style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.6rem)' }}
+                  >
+                    Upcoming Events
+                  </h2>
+                  {upcomingEvents.length > 0 && (
+                    <span className="shrink-0 font-mono text-xs font-bold uppercase tracking-[0.1em] tabular-nums text-[var(--text-muted)]">
+                      {upcomingEvents.length} {upcomingEvents.length === 1 ? 'Event' : 'Events'}
                     </span>
-                    {eventsOnSelectedDate.map((ev) => (
-                      <button
+                  )}
+                </div>
+
+                {upcomingEvents.length > 0 ? (
+                  <div className="space-y-4">
+                    {upcomingEvents.map((ev) => (
+                      <UpcomingEventCard
                         key={ev.id}
-                        onClick={() => setSelectedEventId(ev.id)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${currentEvent?.id === ev.id
-                            ? 'bg-primary text-white shadow-md'
-                            : 'bg-surface border border-border text-text-secondary hover:text-text-primary'
-                          }`}
-                      >
-                        {ev.nama}
-                      </button>
+                        event={ev}
+                        isSelected={String(currentEvent?.id) === String(ev.id)}
+                        onSelect={handleSelectEventCard}
+                        onBook={(targetEv) => {
+                          handleSelectEventCard(targetEv)
+                          handleBookCurrentEvent('member', null, targetEv)
+                        }}
+                      />
                     ))}
                   </div>
-                )}
-
-                {currentEvent ? (
-                  <motion.div
-                    key={currentEvent.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4 }}
-                    className="group relative rounded-3xl sm:rounded-[2.5rem] bg-surface border border-border hover:border-primary/40 transition-all duration-300 p-6 sm:p-8 md:p-10 shadow-xl overflow-hidden flex flex-col justify-between"
-                  >
-                    {/* BARIS ATAS: Kiri (Info Event) & Kanan (Blok CTA) */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8 pb-6 sm:pb-8">
-                      {/* Kiri: Badge, Judul, Deskripsi */}
-                      <div className="flex-1 space-y-3 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                          <span className="px-3.5 py-1 rounded-full bg-primary/10 border border-border text-primary text-xs font-black uppercase tracking-wider">
-                            <span className="sm:hidden">EVENT TERPILIH · TIKET OPEN</span>
-                            <span className="hidden sm:inline">SELECTED EVENT · TICKETS OPEN</span>
-                          </span>
-                          {currentEvent.is_special && (
-                            <span className="px-3.5 py-1 rounded-full bg-[var(--accent-gold)]/15 border border-[var(--accent-gold)]/30 text-[var(--accent-gold)] text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-                              <FaStar size={10} className="text-[var(--accent-gold)]" /> SPECIAL STAGE
-                            </span>
-                          )}
-                        </div>
-
-                        <h2 className="text-2xl sm:text-3xl md:text-[clamp(1.75rem,2.2vw,2.6rem)] font-black uppercase text-text-primary tracking-tight leading-[1.15] [text-wrap:balance] max-w-3xl">
-                          {currentEvent.nama}
-                        </h2>
-
-                        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed font-medium max-w-2xl">
-                          {currentEvent.deskripsi || currentEvent.description || 'Panggung pertunjukan dan sesi interaktif 2-Shot Cheki bersama member idol Kohi Sekai.'}
-                        </p>
-                      </div>
-
-                      {/* Kanan: Blok CTA */}
-                      <div className="w-full md:w-[300px] lg:w-[320px] shrink-0 flex flex-col items-center justify-center text-center space-y-2">
-                        <span className="text-[11px] sm:text-xs text-text-secondary font-bold uppercase tracking-wider block">
-                          <span className="sm:hidden">Sudah punya akun Fan ID?</span>
-                          <span className="hidden sm:inline">Ready to book with Fan ID?</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleBookCurrentEvent()}
-                          className="w-full px-8 py-3.5 sm:py-4 rounded-full bg-primary hover:bg-primary-hover text-white font-black text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 min-h-[48px] shadow-md shadow-primary/20 active:scale-[0.98]"
-                        >
-                          <span className="sm:hidden">Pesan Tiket / Order</span>
-                          <span className="hidden sm:inline whitespace-nowrap">Book Tickets</span>
-                          <FaArrowRight size={14} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* BARIS BAWAH: Tiga kartu info memenuhi SELURUH lebar kartu (1fr 1fr 1.5fr) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-[1fr_1fr_1.5fr] items-stretch gap-3 sm:gap-4 pt-5 sm:pt-6 border-t border-border/60">
-                      {/* Kartu 1: Tanggal Event */}
-                      <div className="flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-background border border-border min-w-0 h-full">
-                        <div className="w-9 h-9 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0">
-                          <FaCalendarAlt className="text-primary text-sm shrink-0" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary/70">
-                            <span className="sm:hidden">Tanggal Event</span>
-                            <span className="hidden sm:inline">Event Date</span>
-                          </p>
-                          <p className="text-xs sm:text-sm font-bold text-text-primary [overflow-wrap:anywhere] break-words">
-                            <span className="sm:hidden">{currentEvent.tanggal} {currentEvent.bulan} {currentEvent.tahun}</span>
-                            <span className="hidden sm:inline">
-                              {currentEvent.tanggal} {EN_MONTHS[INDO_MONTHS.indexOf(currentEvent.bulan)] || currentEvent.bulan} {currentEvent.tahun}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Kartu 2: Waktu & Sesi */}
-                      <div className="flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-background border border-border min-w-0 h-full">
-                        <div className="w-9 h-9 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0">
-                          <FaClock className="text-primary text-sm shrink-0" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary/70">
-                            <span className="sm:hidden">Waktu & Sesi</span>
-                            <span className="hidden sm:inline">Time & Session</span>
-                          </p>
-                          <p className="text-xs sm:text-sm font-bold text-text-primary [overflow-wrap:anywhere] break-words">
-                            {currentEvent.cheki_time || currentEvent.event_time || '15:00 - 18:00 WIB'}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Kartu 3: Lokasi / Venue (1.5fr - Terlebar, wrap 2 baris jika perlu, tidak overflow) */}
-                      <div className="flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-background border border-border min-w-0 h-full">
-                        <div className="w-9 h-9 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0">
-                          <FaMapMarkerAlt className="text-primary text-sm shrink-0" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary/70">
-                            <span className="sm:hidden">Lokasi / Venue</span>
-                            <span className="hidden sm:inline">Location / Venue</span>
-                          </p>
-                          <p className="text-xs sm:text-sm font-bold text-text-primary [overflow-wrap:anywhere] break-words line-clamp-2 leading-snug">
-                            {currentEvent.lokasi}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
                 ) : (
-                  <div className="bg-surface border border-border rounded-3xl p-12 text-center space-y-4">
-                    <FaInfoCircle className="text-4xl text-primary/40 mx-auto" />
-                    <h3 className="text-xl font-bold text-text-primary">
-                      {events.length === 0 ? 'Belum Ada Jadwal Event' : 'Tidak Ada Event di Tanggal Ini'}
+                  <div className="space-y-3 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+                    <FaInfoCircle className="mx-auto text-3xl text-[var(--accent-text)]" aria-hidden="true" />
+                    <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                      Belum Ada Jadwal Event Mendatang
                     </h3>
-                    <p className="text-xs text-text-secondary max-w-md mx-auto">
-                      {events.length === 0
-                        ? 'Jadwal event mendatang belum tersedia saat ini. Pantau terus informasi terbaru dari kami.'
-                        : 'Pilih salah satu tanggal yang memiliki tanda titik oranye atau bintang ungu pada kalender di atas untuk melihat detail event dan memesan tiket.'}
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
+                      Jadwal event mendatang belum tersedia saat ini. Pantau terus informasi terbaru dari kami.
                     </p>
                   </div>
                 )}
               </section>
 
-              {/* === SECTION 3: HARGA CHEKI & CHART MEMBER === */}
               {currentEvent && (
                 <section id="cheki-pricing" className="space-y-8">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-end">
                     <div>
-                      <p className="text-xs font-black tracking-[0.4em] text-primary uppercase mb-2">Pilihan Tiket</p>
-                      <h2 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-                        DAFTAR CHEKI & LINEUP MEMBER
+                      <h2 className="ks-zine-title" style={{ fontSize: 'clamp(1.8rem, 3.4vw, 3rem)' }}>
+                        {String(shopSettings.lineup_title || '').trim() || 'Member Cheki Lineup'}
                       </h2>
-                      <p className="text-xs sm:text-sm text-text-secondary mt-1">
-                        Lihat foto lineup member & grup. Klik tanggal / event di atas untuk memulai pemesanan.
+                      <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+                        {String(shopSettings.lineup_desc || '').trim() ||
+                          'Pilih member favoritmu untuk sesi 2-Shot Cheki di event terpilih.'}
                       </p>
                     </div>
 
-                    <div className="flex items-center">
-                      <span className="text-xs font-medium text-text-secondary">
-                        Tiket 2-Shot: <strong className="text-text-primary">Rp {hargaMember.toLocaleString('id-ID')}</strong>
-                      </span>
-                      {chekiGrupEnabled && (
-                        <>
-                          <span className="text-border mx-2">•</span>
-                          <span className="text-xs font-medium text-text-secondary">
-                            Cheki Grup: <strong className="text-text-primary">Rp {hargaChekiGrupPo.toLocaleString('id-ID')}</strong>
-                          </span>
-                        </>
-                      )}
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+                      {regularChekiEnabled ? (
+                        <span>
+                          Reguler:{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            Rp {hargaMember.toLocaleString('id-ID')}
+                          </strong>
+                        </span>
+                      ) : null}
+                      {wideChekiEnabled ? (
+                        <span className={regularChekiEnabled ? 'border-l border-[var(--border-subtle)] pl-3' : ''}>
+                          Wide:{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            Rp {hargaWidePo.toLocaleString('id-ID')}
+                          </strong>
+                        </span>
+                      ) : null}
+                      {chekiGrupEnabled ? (
+                        <span className={(regularChekiEnabled || wideChekiEnabled) ? 'border-l border-[var(--border-subtle)] pl-3' : ''}>
+                          Cheki Grup:{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            Rp {hargaChekiGrupPo.toLocaleString('id-ID')}
+                          </strong>
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 
-                  {/* OPTION 1: CHEKI GRUP HERO BANNER CARD (Only rendered if chekiGrupEnabled) — DEFAULT OFF */}
                   {chekiGrupEnabled && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      className="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-surface border border-primary/20 shadow-xl group hover:border-primary/40 transition-all"
-                    >
-                      <div className="flex flex-col md:flex-row items-stretch">
-                        <div className="md:w-1/2 relative min-h-[220px] sm:min-h-[260px] overflow-hidden bg-black/40">
+                    <div className="overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)]">
+                      <div className="grid md:grid-cols-12">
+                        <div className="relative min-h-[220px] overflow-hidden bg-[var(--bg-surface-alt)] md:col-span-5">
                           <img
                             src={
                               config?._groupMember?.shop_image_url || config?._groupMember?.image_url
@@ -1112,227 +1254,154 @@ const KSShopPage = () => {
                             }
                             alt="Cheki Grup Kohi Sekai"
                             onError={(e) => {
-                              e.target.onerror = null
-                              e.target.src = '/images/members/group.webp'
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/images/members/group.webp'
                             }}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            className="h-full w-full object-cover object-center"
                           />
-                          <div className="absolute inset-0 bg-black/60" />
-                          <div className="absolute top-4 left-4">
-                            <span className="px-3 py-1 rounded-full bg-primary text-white text-[10px] font-black uppercase tracking-wider shadow-md">
-                              <FaUsers className="inline mr-1.5" /> Limited · All Members
-                            </span>
-                          </div>
+                          <span className="absolute left-3 top-3 rounded-[4px] bg-[var(--accent-action)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--on-primary)]">
+                            Limited · All Members
+                          </span>
                         </div>
 
-                        <div className="md:w-1/2 p-6 sm:p-8 md:p-10 flex flex-col justify-between space-y-6">
+                        <div className="flex flex-col justify-between gap-6 p-6 md:col-span-7 md:p-8">
                           <div>
-                            <div className="flex items-center gap-2 text-xs font-bold text-primary mb-1">
-                              <FaUsers size={14} />
-                              <span>SESI GRUP KHUSUS</span>
-                            </div>
-                            <h3 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight">
-                              Cheki Grup (Semua Member)
+                            <h3 className="ks-zine-display text-3xl text-[var(--text-primary)]">
+                              {String(shopSettings.grup_title || '').trim() || 'Cheki Grup (Semua Member)'}
                             </h3>
-                            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed mt-2">
-                              Foto polaroid eksklusif bersama SELURUH member Kohi Sekai sekaligus dalam satu frame kenangan. Hanya tersedia di event terpilih.
+                            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                              {String(shopSettings.grup_desc || '').trim() ||
+                                'Foto polaroid eksklusif bersama seluruh member Kohi Sekai dalam satu frame kenangan.'}
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between pt-4 border-t border-border">
+                          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4">
                             <div>
-                              <span className="text-[10px] uppercase tracking-wider text-text-secondary font-bold block">Biaya Tiket</span>
-                              <span className="text-2xl sm:text-3xl font-black text-text-primary">
+                              <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                                Biaya Tiket
+                              </span>
+                              <span className="ks-zine-display text-3xl tabular-nums text-[var(--text-primary)]">
                                 Rp {hargaChekiGrupPo.toLocaleString('id-ID')}
                               </span>
                             </div>
 
                             <button
+                              type="button"
                               onClick={handleScrollToCalendar}
-                              className="py-3 px-6 sm:px-8 rounded-full bg-primary/20 border border-primary/40 hover:bg-primary text-primary hover:text-white font-black text-xs sm:text-sm uppercase tracking-widest shadow-md transition-all flex items-center gap-2"
+                              className="ks-zine-btn ks-zine-btn-solid"
                             >
-                              <span>Pilih Event untuk Pesan</span>
-                              <FaArrowRight size={12} />
+                              <span>Pilih Event</span>
+                              <FaArrowRight size={11} aria-hidden="true" />
                             </button>
                           </div>
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
                   )}
 
-                  {/* OPTION 2: MEMBER LINEUP CHART CARDS — tampil jika Regular ATAU Wide enabled */}
                   {isRegularActive && (
-                    <div className="space-y-4 pt-4">
-                      <div className="flex items-center gap-2">
-                        <FaCamera className="text-primary" />
-                        <h3 className="text-xl font-black text-text-primary tracking-tight uppercase">
-                          Member Cheki Lineup
-                        </h3>
-                      </div>
-
-                      {/* =========================================================================
-                    MEMBER LINEUP - MANUAL RESPONSIVE: MOBILE (md:hidden) — 2 COLUMNS
-                    ========================================================================= */}
-                      <div className="md:hidden grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">
                         {currentLineup.map((member, idx) => {
                           const memPriceObj = getMemberChekiPrice(member)
                           const memberPrice = memPriceObj ? Number(memPriceObj.price) : hargaMemberFallback
                           const slotCount = memPriceObj?.slot_available
-                          const memberColor = member.color || 'var(--primary)'
-                          const photoUrl = member.shop_image_url || member.image_url ? getAssetPath(member.shop_image_url || member.image_url) : null
+                          const visual = getMemberVisual(member, idx)
+                          const photoUrl =
+                            member.shop_image_url || member.image_url
+                              ? getAssetPath(member.shop_image_url || member.image_url)
+                              : visual.fallbackImage
+                          const stageName = member.nama_panggung || member.name || visual.memberName
 
                           return (
-                            <motion.div
-                              key={`mob-${member.id || member.member_id || idx}`}
-                              initial={{ opacity: 0, y: 15 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              viewport={{ once: true }}
-                              transition={{ delay: idx * 0.05 }}
-                              className="group relative rounded-2xl overflow-hidden bg-surface border border-border flex flex-col justify-between"
+                            <article
+                              key={`lineup-${member.id || member.member_id || idx}`}
+                              className="group flex flex-col overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] transition-colors duration-200 hover:border-[var(--accent-action)]"
                             >
-                              <div className="relative aspect-[4/5] overflow-hidden bg-surface">
-                                {photoUrl ? (
-                                  <img
-                                    src={photoUrl}
-                                    alt={member.nama_panggung}
-                                    onError={(e) => {
-                                      e.target.onerror = null
-                                      const name = (member.member_id || member.nama_panggung || '').toLowerCase()
-                                      if (name.includes('latte')) e.target.src = '/images/members/latte.webp'
-                                      else if (name.includes('macchiato')) e.target.src = '/images/members/macchiato.webp'
-                                      else if (name.includes('affogato')) e.target.src = '/images/members/affogato.webp'
-                                      else if (name.includes('group') || name.includes('kohi')) e.target.src = '/images/members/group.webp'
-                                      else e.target.src = '/images/members/placeholder.webp'
-                                    }}
-                                    className="w-full h-full object-cover object-top"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                                    <span className="text-3xl font-black text-primary/40">
-                                      {member.nama_panggung?.charAt(0) || 'K'}
-                                    </span>
-                                  </div>
-                                )}
+                              <span
+                                className="block h-1 w-full shrink-0"
+                                style={{ backgroundColor: visual.color }}
+                                aria-hidden="true"
+                              />
 
-                                <div className="absolute inset-x-0 bottom-0 h-12 bg-black/85" />
-
-                                <div className="absolute bottom-1.5 left-2 right-2">
-                                  <p className="text-[7px] font-black uppercase tracking-wider text-primary/80 truncate">
-                                    {member.nama_kanji || 'コーヒー'}
-                                  </p>
-                                  <h4 className="text-xs font-black text-text-primary tracking-tight truncate leading-tight">
-                                    {member.nama_panggung}
-                                  </h4>
-                                </div>
+                              <div className="aspect-[3/4] overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
+                                <img
+                                  src={photoUrl}
+                                  alt={`${stageName} - ${visual.drinkName}`}
+                                  width="600"
+                                  height="800"
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null
+                                    e.currentTarget.src = visual.fallbackImage
+                                  }}
+                                  className="h-full w-full object-cover object-[center_18%] transition-transform duration-500 group-hover:scale-[1.02]"
+                                />
                               </div>
 
-                              {/* Card Footer Mobile - Simple & Clean */}
-                              <div className="p-2.5 flex items-center justify-between gap-2 border-t border-border">
-                                <div>
-                                  <span className="text-[8px] uppercase tracking-wider text-text-secondary font-bold block">
-                                    Tiket 2-Shot
-                                  </span>
-                                  <span className="text-xs font-black text-text-primary">
-                                    Rp {memberPrice.toLocaleString('id-ID')}
-                                  </span>
-                                </div>
+                              <div className="flex-1 p-4 sm:p-5">
+                                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                                  {visual.drinkName}
+                                </p>
+                                <h4 className="ks-zine-display mt-1 truncate text-2xl leading-none text-[var(--text-primary)] sm:text-3xl">
+                                  {stageName}
+                                </h4>
+                              </div>
 
-                                <button
-                                  onClick={handleScrollToCalendar}
-                                  className="py-1.5 px-3 rounded-full bg-primary/20 border border-primary/40 hover:bg-primary text-primary hover:text-white font-bold text-[9px] uppercase tracking-wider transition-all flex items-center gap-1 active:scale-95"
+                              <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
+                                <div
+                                  className={`grid divide-[var(--border-subtle)] border-b border-[var(--border-subtle)] ${
+                                    regularChekiEnabled && wideChekiEnabled
+                                      ? 'grid-cols-2 divide-x'
+                                      : 'grid-cols-1'
+                                  }`}
                                 >
-                                  <span>Pilih</span>
-                                  <FaArrowRight size={7} />
-                                </button>
-                              </div>
-                            </motion.div>
-                          )
-                        })}
-                      </div>
-
-                      {/* =========================================================================
-                    MEMBER LINEUP - MANUAL RESPONSIVE: DESKTOP (hidden md:grid)
-                    ========================================================================= */}
-                      <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {currentLineup.map((member, idx) => {
-                          const memPriceObj = getMemberChekiPrice(member)
-                          const memberPrice = memPriceObj ? Number(memPriceObj.price) : hargaMemberFallback
-                          const slotCount = memPriceObj?.slot_available
-                          const memberColor = member.color || 'var(--primary)'
-                          const photoUrl = member.shop_image_url || member.image_url ? getAssetPath(member.shop_image_url || member.image_url) : null
-
-                          return (
-                            <motion.div
-                              key={`desk-${member.id || member.member_id || idx}`}
-                              initial={{ opacity: 0, y: 20 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              viewport={{ once: true }}
-                              transition={{ delay: idx * 0.08 }}
-                              className="group relative rounded-3xl overflow-hidden bg-surface border border-border hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all flex flex-col justify-between"
-                            >
-                              <div className="relative aspect-[3/4] overflow-hidden bg-surface">
-                                {photoUrl ? (
-                                  <img
-                                    src={photoUrl}
-                                    alt={member.nama_panggung}
-                                    onError={(e) => {
-                                      e.target.onerror = null
-                                      const name = (member.member_id || member.nama_panggung || '').toLowerCase()
-                                      if (name.includes('latte')) e.target.src = '/images/members/latte.webp'
-                                      else if (name.includes('macchiato')) e.target.src = '/images/members/macchiato.webp'
-                                      else if (name.includes('affogato')) e.target.src = '/images/members/affogato.webp'
-                                      else if (name.includes('group') || name.includes('kohi')) e.target.src = '/images/members/group.webp'
-                                      else e.target.src = '/images/members/placeholder.webp'
-                                    }}
-                                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                                    <span className="text-4xl font-black text-primary/40">
-                                      {member.nama_panggung?.charAt(0) || 'K'}
-                                    </span>
-                                  </div>
-                                )}
-
-                                <div className="absolute inset-x-0 bottom-0 h-16 bg-black/85" />
-
-                                <div className="absolute bottom-3 left-3 right-3">
-                                  <p className="text-[10px] font-black uppercase tracking-widest text-primary/80">
-                                    {member.nama_kanji || 'コーヒー・アイドル'}
-                                  </p>
-                                  <h4 className="text-xl font-black text-text-primary tracking-tight truncate">
-                                    {member.nama_panggung}
-                                  </h4>
-                                </div>
-                              </div>
-
-                              {/* Card Footer Desktop - Simple & Clean */}
-                              <div className="p-5 flex items-center justify-between gap-3 border-t border-border">
-                                <div>
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-[9px] uppercase tracking-wider text-text-secondary font-bold block">
-                                      Tiket 2-Shot
-                                    </span>
-                                    {slotCount !== undefined && (
-                                      <span className="text-[9px] font-bold text-primary">
-                                        ({slotCount} slot)
+                                  {regularChekiEnabled ? (
+                                    <div className="px-4 py-3 sm:px-5">
+                                      <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                                        Reguler
                                       </span>
-                                    )}
-                                  </div>
-                                  <span className="text-lg font-black text-text-primary">
-                                    Rp {memberPrice.toLocaleString('id-ID')}
-                                  </span>
+                                      <span className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-base">
+                                        Rp {memberPrice.toLocaleString('id-ID')}
+                                      </span>
+                                    </div>
+                                  ) : null}
+
+                                  {wideChekiEnabled ? (
+                                    <div className="px-4 py-3 sm:px-5">
+                                      <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                                        Wide
+                                      </span>
+                                      <span className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-base">
+                                        Rp {hargaWidePo.toLocaleString('id-ID')}
+                                      </span>
+                                    </div>
+                                  ) : null}
                                 </div>
 
-                                <button
-                                  onClick={handleScrollToCalendar}
-                                  className="py-2.5 px-5 rounded-full bg-primary/20 border border-primary/40 hover:bg-primary text-primary hover:text-white font-bold text-xs uppercase tracking-wider shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all flex items-center gap-1.5"
-                                >
-                                  <span>Pilih Event</span>
-                                  <FaArrowRight size={10} />
-                                </button>
+                                <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                                  <div className="min-w-0">
+                                    <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                                      2-Shot Cheki
+                                    </span>
+                                    {slotCount !== undefined ? (
+                                      <span className="font-mono text-[10px] font-bold text-[var(--accent-text)]">
+                                        {slotCount} slot tersisa
+                                      </span>
+                                    ) : null}
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={handleScrollToCalendar}
+                                    className="ks-zine-btn ks-zine-btn-solid min-h-[44px] shrink-0 rounded-[4px] px-4 text-xs uppercase tracking-[0.06em]"
+                                  >
+                                    <span>Pilih Event</span>
+                                    <FaArrowRight size={10} aria-hidden="true" />
+                                  </button>
+                                </div>
                               </div>
-                            </motion.div>
+                            </article>
                           )
                         })}
                       </div>
@@ -1341,350 +1410,373 @@ const KSShopPage = () => {
                 </section>
               )}
 
-              {/* Shortcut Banner to Merch - Simple & Clean */}
-              <div className="mt-12 p-6 rounded-3xl bg-surface border border-primary/30 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-primary/20 text-primary flex items-center justify-center text-xl shrink-0">
-                    <FaBox />
+              <div className="mt-12 flex flex-col items-start justify-between gap-5 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] bg-[var(--bg-surface-alt)] text-[var(--accent-text)]">
+                    <FaBox size={16} aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-text-primary uppercase">Official Merchandise Kohi Sekai</h3>
-                    <p className="text-xs text-text-secondary mt-0.5">Koleksi merchandise resmi: jersey, t-shirt, lanyard, ganci, dan aksesoris.</p>
+                    <h3 className="text-base font-bold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                      Official Merch
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      Koleksi merchandise resmi: jersey, t-shirt, lanyard, ganci, dan aksesoris.
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleSwitchTab('merch')}
-                  className="px-6 py-3 rounded-full bg-primary text-white font-black text-xs uppercase tracking-wider shadow-md hover:bg-primary-hover transition shrink-0"
+                  className="ks-zine-btn ks-zine-btn-outline shrink-0 uppercase tracking-[0.06em]"
                 >
-                  Lihat Merch Kohi Sekai →
+                  Lihat Official Merch →
                 </button>
               </div>
+
+              {pastEvents.length > 0 ? (
+                <section className="mt-12 border-t border-[var(--border-section)] pt-8">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="ks-zine-display text-2xl text-[var(--text-primary)]">
+                      {String(shopSettings.past_stages_title || '').trim() || 'PAST STAGES'}
+                    </h3>
+                    <Link
+                      to="/about#journey"
+                      className="inline-flex min-h-[44px] items-center text-xs font-bold uppercase tracking-[0.08em] text-[var(--accent-text)] transition-opacity hover:opacity-80"
+                    >
+                      Full Journey →
+                    </Link>
+                  </div>
+
+                  <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)]">
+                    {pastEvents.slice(0, 4).map((evt, idx) => {
+                      const photos = getEventGalleryPhotos(evt)
+                      return (
+                        <div
+                          key={evt.id || idx}
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                        >
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                            <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+                              {formatShortEventDate(evt)}
+                            </span>
+                            <span className="truncate font-bold text-[var(--text-primary)]">
+                              {evt.nama || evt.nama_event || evt.title || 'Kohi Sekai Stage'}
+                            </span>
+                            {evt.lokasi ? (
+                              <span className="truncate text-xs text-[var(--text-muted)]">
+                                <span className="hidden sm:inline" aria-hidden="true">· </span>
+                                {evt.lokasi}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <span className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                              ENDED
+                            </span>
+                            {photos.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => setGalleryEvent(evt)}
+                                className="inline-flex min-h-[44px] items-center rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--accent-text)] transition-colors hover:border-[var(--accent-solid)]"
+                              >
+                                Galeri ({photos.length})
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </section>
+              ) : null}
             </>
           )}
 
-          {/* === SECTION 4: OFFICIAL MERCHANDISE === */}
           {activeShopTab === 'merch' && (
             <section id="official-merchandise" className="space-y-6">
-              
-              {/* Toolbar Filter Kategori */}
-              <div className="flex items-center justify-start pb-3 border-b border-border overflow-x-auto max-w-full snap-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-0.5">
-                <div className="p-1 rounded-2xl bg-surface border border-border inline-flex gap-1 shadow-sm shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setMerchCategoryFilter('all')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                      merchCategoryFilter === 'all'
-                        ? 'bg-primary text-white font-black shadow-sm'
-                        : 'text-text-secondary hover:text-text-primary hover:bg-background'
-                    }`}
-                  >
-                    Semua
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMerchCategoryFilter('baju')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                      merchCategoryFilter === 'baju'
-                        ? 'bg-primary text-white font-black shadow-sm'
-                        : 'text-text-secondary hover:text-text-primary hover:bg-background'
-                    }`}
-                  >
-                    Apparel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMerchCategoryFilter('aksesoris')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                      merchCategoryFilter === 'aksesoris'
-                        ? 'bg-primary text-white font-black shadow-sm'
-                        : 'text-text-secondary hover:text-text-primary hover:bg-background'
-                    }`}
-                  >
-                    Aksesoris
-                  </button>
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+                <div
+                  className="inline-flex shrink-0 gap-1 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-1"
+                  role="group"
+                  aria-label="Filter kategori merchandise"
+                >
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'baju', label: 'Apparel' },
+                    { id: 'aksesoris', label: 'Accessories' },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setMerchCategoryFilter(cat.id)}
+                      className={`min-h-[44px] whitespace-nowrap rounded-[4px] px-4 text-xs font-bold uppercase tracking-[0.06em] transition-colors ${
+                        merchCategoryFilter === cat.id
+                          ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Merch Grid: 2 Kolom di Mobile (gap 3), 4 Kolom di Desktop */}
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+              <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
                 {displayMerch.map((item, idx) => {
                   const isPreOrder = item.is_po || !item.stok || item.stok === 0
                   const isClosed = item.available === false
                   const itemImg = item.gambar_url ? getAssetPath(item.gambar_url) : null
                   const hasSizes = item.sizes && Array.isArray(item.sizes) && item.sizes.length > 0
-                  const isLowStock = !isClosed && item.stok !== undefined && item.stok !== null && item.stok > 0 && item.stok <= 10
+                  const isLowStock =
+                    !isClosed &&
+                    item.stok !== undefined &&
+                    item.stok !== null &&
+                    item.stok > 0 &&
+                    item.stok <= 10
 
                   return (
-                    <motion.div
+                    <article
                       key={`desk-merch-${item.id || idx}`}
-                      initial={{ opacity: 0, y: 15 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.04 }}
-                      onClick={() => handleOpenMerch(item)}
-                      className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-surface border border-border hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all flex flex-col justify-between cursor-pointer h-full"
+                      className="group flex h-full flex-col justify-between overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors hover:border-[var(--border-card)]"
                     >
-                      <div className="relative aspect-square overflow-hidden bg-[#181310] border-b border-border/60">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenMerch(item)}
+                        className="relative aspect-square w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-left"
+                        aria-label={`Lihat detail ${item.nama}`}
+                      >
                         {itemImg ? (
                           <img
                             src={itemImg}
                             alt={item.nama}
-                            className="w-full h-full object-contain p-2.5 sm:p-4 group-hover:scale-105 transition-transform duration-500"
+                            width="600"
+                            height="600"
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                             onError={(e) => {
-                              e.target.onerror = null
-                              e.target.src = '/images/merch/jersey.webp'
+                              e.currentTarget.onerror = null
+                              e.currentTarget.src = '/images/merch/jersey.webp'
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                            <FaBox className="text-3xl sm:text-4xl text-primary/40" />
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--bg-surface-alt)]">
+                            <FaBox className="text-3xl text-[var(--text-muted)]" aria-hidden="true" />
                           </div>
                         )}
 
-                        {/* Stock Badges: Solid colors only per AGENTS.md */}
-                        <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
+                        <div className="absolute left-2.5 top-2.5">
                           {isClosed ? (
-                            <span className="px-2 py-0.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-surface text-text-secondary border border-border">
-                              Sold out
+                            <span className="rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                              Sold Out
                             </span>
                           ) : isLowStock ? (
-                            <span className="px-2 py-0.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-warning/20 text-warning border border-warning/30">
+                            <span className="rounded-[4px] bg-[var(--warning)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#1A1512]">
                               Sisa {item.stok}
                             </span>
                           ) : isPreOrder ? (
-                            <span className="px-2 py-0.5 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-surface text-primary border border-border">
+                            <span className="rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--accent-text)]">
                               Pre-Order
                             </span>
                           ) : null}
                         </div>
-                      </div>
+                      </button>
 
-                      <div className="p-3 sm:p-4 space-y-2 sm:space-y-3 flex flex-col justify-between flex-1">
+                      <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:p-4">
                         <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-primary/90 block truncate mb-0.5">
-                            {item.kategori === 'baju' ? 'Apparel' : (item.kategori || 'Official Goods')}
+                          <span className="block truncate text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                            {item.kategori === 'baju'
+                              ? 'Apparel'
+                              : item.kategori === 'aksesoris'
+                                ? 'Accessories'
+                                : item.kategori || 'Accessories'}
                           </span>
-                          <h4 className="text-xs font-black text-text-primary uppercase tracking-tight line-clamp-2 min-h-[2rem] leading-tight">
-                            {item.nama}
-                          </h4>
-                          {item.deskripsi && (
-                            <p className="hidden sm:block text-[11px] text-text-secondary line-clamp-2 mt-1 leading-relaxed">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMerch(item)}
+                            className="mt-1 flex min-h-[44px] w-full items-start text-left text-xs font-bold leading-snug text-[var(--text-primary)] transition-colors hover:text-[var(--accent-text)] sm:text-sm"
+                          >
+                            <span className="line-clamp-2">{item.nama}</span>
+                          </button>
+                          {item.deskripsi ? (
+                            <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:block">
                               {item.deskripsi}
                             </p>
-                          )}
+                          ) : null}
                         </div>
 
-                        {/* Price & Action: Stacks cleanly on Mobile, Side-by-side on Desktop */}
-                        <div className="pt-2 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                          <div className="flex items-baseline justify-between sm:justify-start gap-1">
-                            <Price value={item.harga} size="item" className="text-sm font-black text-primary" />
-                            {item.is_po && (
-                              <span className="text-[9px] text-text-secondary font-mono sm:hidden">PO</span>
-                            )}
+                        <div className="flex flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-baseline justify-between gap-1 sm:justify-start">
+                            <Price value={item.harga} size="item" className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]" />
+                            {item.is_po ? (
+                              <span className="font-mono text-[10px] font-bold text-[var(--text-muted)] sm:hidden">
+                                PO
+                              </span>
+                            ) : null}
                           </div>
 
                           {hasSizes ? (
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleOpenMerch(item)
-                              }}
-                              className="w-full sm:w-auto py-1.5 px-3 rounded-xl bg-surface border border-primary/40 hover:bg-primary hover:text-white text-primary font-black text-[11px] uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1 active:scale-95 min-h-[34px]"
+                              onClick={() => handleOpenMerch(item)}
+                              className="flex min-h-[44px] w-full items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:bg-[var(--accent-action)] hover:text-[var(--on-primary)] sm:w-auto"
                             >
-                              <span>Pilih Ukuran</span>
+                              Pilih Ukuran
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={(e) => {
-                                e.stopPropagation()
                                 const rect = e.currentTarget.getBoundingClientRect()
-                                addToCart(item, '', 1, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+                                addToCart(item, '', 1, {
+                                  x: rect.left + rect.width / 2,
+                                  y: rect.top + rect.height / 2,
+                                })
                               }}
-                              className="w-full sm:w-auto py-1.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-black text-[11px] uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-1.5 active:scale-95 min-h-[34px]"
+                              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] bg-[var(--accent-action)] px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-auto"
                             >
-                              <FaPlus size={9} />
-                              <span>+ Keranjang</span>
+                              <FaPlus size={9} aria-hidden="true" />
+                              <span>Keranjang</span>
                             </button>
                           )}
                         </div>
                       </div>
-                    </motion.div>
+                    </article>
                   )
                 })}
               </div>
-
             </section>
           )}
-
-
         </div>
       </main>
 
-      {/* ============================================================
-          MOBILE FLOATING CART ACTION BAR
-          Muncul saat ada item di keranjang & detail modal sedang tertutup
-      ============================================================ */}
       <AnimatePresence>
         {totalItems > 0 && !selectedMerch && activeShopTab === 'merch' && (
-          <motion.div
-            initial={{ y: 60, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 60, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-[74px] inset-x-4 z-40 md:hidden pointer-events-auto"
-          >
+          <div className="pointer-events-auto fixed inset-x-4 bottom-[74px] z-40 md:hidden">
             <button
               type="button"
               onClick={openCart}
-              className="w-full p-3.5 rounded-2xl bg-primary hover:bg-primary-hover text-white shadow-2xl shadow-primary/30 flex items-center justify-between font-black text-xs uppercase tracking-wider border border-white/20 active:scale-[0.98] transition-all"
+              className="flex min-h-[48px] w-full items-center justify-between rounded-[6px] bg-[var(--accent-action)] px-4 text-xs font-bold uppercase tracking-[0.06em] text-[var(--on-primary)]"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-black/25 flex items-center justify-center">
-                  <FaShoppingBag size={13} />
-                </div>
+                <FaShoppingBag size={13} aria-hidden="true" />
                 <span>{totalItems} Item di Keranjang</span>
               </div>
-              <div className="flex items-center gap-2 font-mono">
+              <div className="flex items-center gap-2 font-mono tabular-nums">
                 <span>Rp {totalPrice.toLocaleString('id-ID')}</span>
-                <FaArrowRight size={11} />
+                <FaArrowRight size={11} aria-hidden="true" />
               </div>
             </button>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
       <FooterWithConfig />
 
-      {/* ============================================================
-          MERCH DETAIL MODAL — Separate Mobile & Desktop per AGENTS.md
-          Zero Gradient, Zero Blur, Solid Dark Coffee Palette
-      ============================================================ */}
       <AnimatePresence>
         {selectedMerch && (
-          <div data-lenis-prevent className="fixed inset-0 z-[70] flex items-end md:items-center justify-center">
-            {/* Solid Dark Backdrop (Anti-Blur per AGENTS.md) */}
+          <div
+            data-lenis-prevent
+            className="fixed inset-0 z-[70] flex items-end justify-center md:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedMerch.nama}
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="fixed inset-0 bg-black/90"
+              className="fixed inset-0 bg-[#14100D]/80"
               onClick={() => setSelectedMerch(null)}
             />
 
-            {/* ============================================================
-                MOBILE MODAL (md:hidden) — Bottom Sheet Layout
-            ============================================================ */}
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="md:hidden relative z-10 w-full max-h-[90vh] bg-[#241E19] border-t border-[#3A2E24] rounded-t-[2rem] flex flex-col shadow-2xl overflow-hidden"
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-[12px] border-t border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)] md:hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Drag Handle Bar */}
-              <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-                <div className="w-12 h-1 rounded-full bg-white/20" />
-              </div>
-
-              {/* Mobile Header with Clean Title and Close Button */}
-              <div className="flex items-center justify-between px-5 py-2.5 border-b border-[#3A2E24] shrink-0">
-                <span className="text-xs font-black uppercase text-text-primary tracking-wider">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+                <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-primary)]">
                   Detail Produk
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedMerch(null)}
-                  className="w-8 h-8 rounded-full bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition"
+                  className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   aria-label="Tutup"
                 >
-                  <FaTimes size={12} />
+                  <FaTimes size={12} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Scrollable Content Body */}
-              <div className="p-5 overflow-y-auto space-y-4">
-                {/* Product Image */}
-                <div className="relative w-full h-48 sm:h-56 rounded-2xl overflow-hidden bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center shrink-0">
+              <div className="space-y-4 overflow-y-auto p-5">
+                <div className="relative flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
                   <img
                     src={selectedMerch.gambar_url ? getAssetPath(selectedMerch.gambar_url) : '/images/merch/jersey.webp'}
                     alt={selectedMerch.nama}
-                    className="w-full h-full object-contain p-3"
+                    className="h-full w-full object-cover"
                     onError={(e) => {
-                      e.target.onerror = null
-                      e.target.src = '/images/merch/jersey.webp'
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = '/images/merch/jersey.webp'
                     }}
                   />
-                  <div className="absolute top-2.5 left-2.5">
-                    {selectedMerch.available === false ? (
-                      <span className="px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-surface text-text-secondary border border-border">
-                        Closed
-                      </span>
-                    ) : (!selectedMerch.stok || selectedMerch.stok === 0) ? (
-                      <span className="px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-surface text-primary border border-border">
-                        Pre-Order
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-success/20 text-success border border-success/30">
-                        Tersedia ({selectedMerch.stok} stok)
-                      </span>
-                    )}
-                  </div>
                 </div>
 
-                {/* Info Text */}
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#E8944A] block mb-1">
-                    {selectedMerch.kategori === 'baju' ? 'Apparel' : (selectedMerch.kategori || 'Official Merchandise')}
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--accent-text)]">
+                    {selectedMerch.kategori === 'baju'
+                      ? 'Apparel'
+                      : selectedMerch.kategori === 'aksesoris'
+                        ? 'Accessories'
+                        : selectedMerch.kategori || 'Official Merchandise'}
                   </span>
-                  <h3 className="text-base font-black text-text-primary uppercase tracking-tight leading-snug">
+                  <h3 className="mt-1 text-base font-bold uppercase leading-snug text-[var(--text-primary)]">
                     {selectedMerch.nama}
                   </h3>
-                  <div className="flex items-baseline gap-1.5 mt-1">
+                  <div className="mt-1 flex items-baseline gap-1.5">
                     <Price value={selectedMerch.harga} size="lg" />
-                    <span className="text-[10px] text-text-secondary">/ pcs</span>
+                    <span className="text-xs text-[var(--text-muted)]">/ pcs</span>
                   </div>
-                  {selectedMerch.deskripsi && (
-                    <p className="text-xs text-text-secondary leading-relaxed mt-2 line-clamp-3">
+                  {selectedMerch.deskripsi ? (
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                       {selectedMerch.deskripsi}
                     </p>
-                  )}
+                  ) : null}
                 </div>
 
-                {/* Size Selector (only if multiple sizes/variants exist) */}
-                {selectedMerch.sizes && selectedMerch.sizes.length > 1 && (
-                  <div className="space-y-2 pt-2 border-t border-[#3A2E24]">
+                {selectedMerch.sizes && selectedMerch.sizes.length > 1 ? (
+                  <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                         Pilih Ukuran
                       </span>
-                      {(selectedMerch.kategori === 'baju' || /jersey|t-shirt|kaos|apparel/i.test(selectedMerch.nama || '')) && (
+                      {(selectedMerch.kategori === 'baju' || /jersey|t-shirt|kaos|apparel/i.test(selectedMerch.nama || '')) ? (
                         <button
                           type="button"
                           onClick={() => setShowSizeChart(true)}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#E8944A] hover:underline"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
                         >
-                          <FaRulerCombined size={10} />
-                          <span>Panduan Ukuran</span>
+                          <FaRulerCombined size={11} aria-hidden="true" />
+                          <span>Size Chart</span>
                         </button>
-                      )}
+                      ) : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {selectedMerch.sizes.map(size => {
+                      {selectedMerch.sizes.map((size) => {
                         const extra = Number(selectedMerch.size_prices?.[size] || 0)
                         return (
                           <button
                             key={`mob-size-${size}`}
                             type="button"
                             onClick={() => setSelectedSize(size)}
-                            className={`min-w-[42px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            className={`min-h-[40px] min-w-[44px] rounded-[4px] px-3 text-xs font-bold transition-colors ${
                               selectedSize === size
-                                ? 'bg-[#E8944A] text-white font-black shadow-md'
-                                : 'bg-[#1A1512] text-text-secondary border border-[#3A2E24] hover:border-[#E8944A]/50'
+                                ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                                : 'border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                             }`}
                           >
                             {size}{extra > 0 ? ` (+Rp ${extra.toLocaleString('id-ID')})` : ''}
@@ -1693,39 +1785,40 @@ const KSShopPage = () => {
                       })}
                     </div>
                   </div>
-                )}
+                ) : null}
 
-                {/* Quantity Stepper & Subtotal */}
-                <div className="pt-2 border-t border-[#3A2E24] flex items-center justify-between">
+                <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary block">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                       Jumlah
                     </span>
-                    <div className="inline-flex items-center gap-2 mt-1 bg-[#1A1512] border border-[#3A2E24] rounded-xl p-1">
+                    <div className="mt-1 inline-flex items-center gap-2 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-1">
                       <button
                         type="button"
                         disabled={merchQty <= 1}
-                        onClick={() => setMerchQty(prev => Math.max(1, prev - 1))}
-                        className="w-7 h-7 rounded-lg bg-[#241E19] flex items-center justify-center text-text-secondary hover:text-text-primary disabled:opacity-40 transition"
+                        onClick={() => setMerchQty((prev) => Math.max(1, prev - 1))}
+                        aria-label="Kurangi jumlah"
+                        className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-40"
                       >
-                        <FaMinus size={10} />
+                        <FaMinus size={10} aria-hidden="true" />
                       </button>
-                      <span className="w-8 text-center text-xs font-black font-mono text-text-primary">
+                      <span className="w-8 text-center font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                         {merchQty}
                       </span>
                       <button
                         type="button"
                         disabled={selectedMerch.stok && merchQty >= selectedMerch.stok}
-                        onClick={() => setMerchQty(prev => prev + 1)}
-                        className="w-7 h-7 rounded-lg bg-[#241E19] flex items-center justify-center text-text-secondary hover:text-text-primary disabled:opacity-40 transition"
+                        onClick={() => setMerchQty((prev) => prev + 1)}
+                        aria-label="Tambah jumlah"
+                        className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--bg-surface)] text-[var(--text-primary)] disabled:opacity-40"
                       >
-                        <FaPlus size={10} />
+                        <FaPlus size={10} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary block">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                       Total
                     </span>
                     <Price value={Number(selectedMerch.harga || 0) * merchQty} size="lg" />
@@ -1733,13 +1826,15 @@ const KSShopPage = () => {
                 </div>
               </div>
 
-              {/* Mobile Sticky Bottom Actions with Safe-Area Padding */}
-              <div className="p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] bg-[#1A1512] border-t border-[#3A2E24] shrink-0">
+              <div
+                className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5"
+                style={{ paddingBottom: 'calc(0.875rem + env(safe-area-inset-bottom, 0px))' }}
+              >
                 {selectedMerch.available === false ? (
                   <button
                     type="button"
                     disabled
-                    className="w-full py-3 px-4 rounded-2xl bg-surface border border-border text-text-secondary font-black text-xs uppercase tracking-wider flex items-center justify-center cursor-not-allowed opacity-60"
+                    className="ks-zine-btn w-full cursor-not-allowed bg-[var(--bg-surface-alt)] text-[var(--text-muted)] opacity-70"
                   >
                     Barang Tidak Tersedia / Sold Out
                   </button>
@@ -1748,138 +1843,108 @@ const KSShopPage = () => {
                     <button
                       type="button"
                       onClick={handleAddToCartFromModal}
-                      className="py-3 px-3 rounded-2xl bg-[#241E19] border border-primary/40 hover:bg-[#3A2E24] text-primary font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-95 shadow-md"
+                      className="ks-zine-btn ks-zine-btn-outline"
                     >
-                      <FaShoppingBag size={12} />
-                      <span>+ Keranjang</span>
+                      <FaShoppingBag size={12} aria-hidden="true" />
+                      <span>Keranjang</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleBuyNowFromModal}
-                      className="py-3 px-3 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition active:scale-95 shadow-lg shadow-primary/20"
+                      className="ks-zine-btn ks-zine-btn-solid"
                     >
                       <span>Beli Sekarang</span>
-                      <FaArrowLeft className="rotate-180" size={10} />
+                      <FaArrowRight size={11} aria-hidden="true" />
                     </button>
                   </div>
                 )}
               </div>
             </motion.div>
 
-            {/* ============================================================
-                DESKTOP MODAL (hidden md:flex) — 2-Column Wide Dialog
-            ============================================================ */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 15 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 15 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.2 }}
-              className="hidden md:flex relative z-10 w-full max-w-4xl bg-[#241E19] border border-[#3A2E24] rounded-3xl overflow-hidden shadow-2xl"
+              className="relative z-10 hidden w-full max-w-4xl overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)] md:flex"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setSelectedMerch(null)}
-                className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition-all"
+                className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                 aria-label="Tutup"
               >
-                <FaTimes size={13} />
+                <FaTimes size={13} aria-hidden="true" />
               </button>
 
-              <div className="grid grid-cols-12 w-full">
-                {/* Left Column (5 cols): High-res Image & Status Badge */}
-                <div className="col-span-5 bg-[#1A1512] border-r border-[#3A2E24] p-7 flex flex-col items-center justify-center relative">
-                  <div className="relative w-full aspect-square rounded-2xl overflow-hidden border border-[#3A2E24] bg-[#241E19]">
+              <div className="grid w-full grid-cols-12">
+                <div className="col-span-5 flex flex-col items-center justify-center border-r border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] p-6">
+                  <div className="relative aspect-square w-full overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
                     <img
                       src={selectedMerch.gambar_url ? getAssetPath(selectedMerch.gambar_url) : '/images/merch/jersey.webp'}
                       alt={selectedMerch.nama}
-                      className="w-full h-full object-contain p-6 hover:scale-105 transition-transform duration-500"
+                      className="h-full w-full object-cover"
                       onError={(e) => {
-                        e.target.onerror = null
-                        e.target.src = '/images/merch/jersey.webp'
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = '/images/merch/jersey.webp'
                       }}
                     />
-                    <div className="absolute top-3 left-3">
-                      {selectedMerch.available === false ? (
-                        <span className="px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-surface text-text-secondary border border-border">
-                          Closed
-                        </span>
-                      ) : (!selectedMerch.stok || selectedMerch.stok === 0) ? (
-                        <span className="px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-surface text-primary border border-border">
-                          Pre-Order
-                        </span>
-                      ) : (
-                        <span className="px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider bg-success/20 text-success border border-success/30">
-                          Tersedia ({selectedMerch.stok} stok)
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Meta note */}
-                  <div className="mt-4 flex items-center gap-2 text-center text-[11px] text-text-secondary">
-                    <FaBox size={11} className="text-[#E8944A]" />
-                    <span>Official Merchandise Kohi Sekai Original</span>
                   </div>
                 </div>
 
-                {/* Right Column (7 cols): Details, Options & Dual Actions */}
-                <div className="col-span-7 p-7 flex flex-col justify-between space-y-6">
-                  {/* Top: Header & Description */}
-                  <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8944A]/10 border border-[#E8944A]/25 text-[#E8944A] text-[10px] font-black uppercase tracking-wider">
-                      <FaBox size={10} />
-                      <span>Official Merchandise</span>
-                    </div>
+                <div className="col-span-7 flex flex-col justify-between space-y-6 p-7">
+                  <div className="space-y-3 pr-10">
+                    <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                      {selectedMerch.kategori === 'baju' ? 'Apparel' : 'Accessories'}
+                    </span>
 
-                    <h2 className="text-2xl font-black text-text-primary uppercase tracking-tight leading-tight">
+                    <h2 className="ks-zine-display text-3xl leading-tight text-[var(--text-primary)]">
                       {selectedMerch.nama}
                     </h2>
 
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-black text-[#E8944A]">
+                      <span className="font-mono text-2xl font-bold tabular-nums text-[var(--accent-text)]">
                         Rp {Number(selectedMerch.harga || 0).toLocaleString('id-ID')}
                       </span>
-                      <span className="text-xs text-text-secondary">/ pcs</span>
+                      <span className="text-xs text-[var(--text-muted)]">/ pcs</span>
                     </div>
 
-                    {selectedMerch.deskripsi && (
-                      <p className="text-xs text-text-secondary leading-relaxed max-h-28 overflow-y-auto pr-2">
+                    {selectedMerch.deskripsi ? (
+                      <p className="max-h-28 overflow-y-auto pr-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                         {selectedMerch.deskripsi}
                       </p>
-                    )}
+                    ) : null}
                   </div>
 
-                  {/* Middle: Size Selector (if applicable) & Quantity Stepper */}
-                  <div className="space-y-4 pt-4 border-t border-[#3A2E24]">
-                    {selectedMerch.sizes && selectedMerch.sizes.length > 0 && (
+                  <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
+                    {selectedMerch.sizes && selectedMerch.sizes.length > 0 ? (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-black uppercase tracking-wider text-text-secondary">
+                          <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                             Pilih Ukuran
                           </span>
                           <button
                             type="button"
                             onClick={() => setShowSizeChart(true)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E8944A] hover:underline transition"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
                           >
-                            <FaRulerCombined size={11} />
-                            <span>Panduan Ukuran (Size Chart)</span>
+                            <FaRulerCombined size={11} aria-hidden="true" />
+                            <span>Size Chart</span>
                           </button>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {selectedMerch.sizes.map(size => {
+                          {selectedMerch.sizes.map((size) => {
                             const extra = Number(selectedMerch.size_prices?.[size] || 0)
                             return (
                               <button
                                 key={`desk-size-${size}`}
                                 type="button"
                                 onClick={() => setSelectedSize(size)}
-                                className={`min-w-[48px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                                className={`min-h-[40px] min-w-[48px] rounded-[4px] px-3.5 text-xs font-bold transition-colors ${
                                   selectedSize === size
-                                    ? 'bg-[#E8944A] text-white font-black shadow-md'
-                                    : 'bg-[#1A1512] text-text-secondary border border-[#3A2E24] hover:border-[#E8944A]/50'
+                                    ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                                    : 'border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 {size}{extra > 0 ? ` (+Rp ${extra.toLocaleString('id-ID')})` : ''}
@@ -1888,65 +1953,65 @@ const KSShopPage = () => {
                           })}
                         </div>
                       </div>
-                    )}
+                    ) : null}
 
-                    {/* Quantity Stepper & Subtotal Row */}
-                    <div className="flex items-center justify-between bg-[#1A1512] border border-[#3A2E24] p-3 rounded-2xl">
+                    <div className="flex items-center justify-between rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                           Jumlah
                         </span>
-                        <div className="inline-flex items-center gap-2 bg-[#241E19] border border-[#3A2E24] rounded-xl p-1">
+                        <div className="inline-flex items-center gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
                           <button
                             type="button"
                             disabled={merchQty <= 1}
-                            onClick={() => setMerchQty(prev => Math.max(1, prev - 1))}
-                            className="w-7 h-7 rounded-lg bg-[#1A1512] flex items-center justify-center text-text-secondary hover:text-text-primary disabled:opacity-30 transition"
+                            onClick={() => setMerchQty((prev) => Math.max(1, prev - 1))}
+                            aria-label="Kurangi jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--bg-canvas)] text-[var(--text-primary)] disabled:opacity-30"
                           >
-                            <FaMinus size={10} />
+                            <FaMinus size={10} aria-hidden="true" />
                           </button>
-                          <span className="w-8 text-center text-xs font-black font-mono text-text-primary">
+                          <span className="w-8 text-center font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                             {merchQty}
                           </span>
                           <button
                             type="button"
                             disabled={selectedMerch.stok && merchQty >= selectedMerch.stok}
-                            onClick={() => setMerchQty(prev => prev + 1)}
-                            className="w-7 h-7 rounded-lg bg-[#1A1512] flex items-center justify-center text-text-secondary hover:text-text-primary disabled:opacity-30 transition"
+                            onClick={() => setMerchQty((prev) => prev + 1)}
+                            aria-label="Tambah jumlah"
+                            className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--bg-canvas)] text-[var(--text-primary)] disabled:opacity-30"
                           >
-                            <FaPlus size={10} />
+                            <FaPlus size={10} aria-hidden="true" />
                           </button>
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary block">
+                        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                           Subtotal
                         </span>
-                        <span className="text-lg font-black text-[#E8944A]">
+                        <span className="font-mono text-lg font-bold tabular-nums text-[var(--accent-text)]">
                           Rp {(Number(selectedMerch.harga || 0) * merchQty).toLocaleString('id-ID')}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Bottom: Dual Action Buttons */}
-                  <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div className="grid grid-cols-2 gap-3 pt-1">
                     <button
                       type="button"
                       onClick={handleAddToCartFromModal}
-                      className="py-3.5 px-4 rounded-2xl bg-[#1A1512] hover:bg-[#3A2E24] border border-[#E8944A]/40 text-[#E8944A] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition active:scale-95 shadow-md"
+                      className="ks-zine-btn ks-zine-btn-outline"
                     >
-                      <FaShoppingBag size={14} />
-                      <span>+ Keranjang</span>
+                      <FaShoppingBag size={13} aria-hidden="true" />
+                      <span>Keranjang</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleBuyNowFromModal}
-                      className="py-3.5 px-6 rounded-2xl bg-[#E8944A] hover:bg-[#D48037] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-[#E8944A]/25 transition active:scale-95"
+                      className="ks-zine-btn ks-zine-btn-solid"
                     >
                       <span>Beli Langsung</span>
-                      <FaArrowLeft className="rotate-180" size={12} />
+                      <FaArrowRight size={12} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -1956,20 +2021,18 @@ const KSShopPage = () => {
         )}
       </AnimatePresence>
 
-      {/* Size Chart Modal */}
       <SizeChartModal
         isOpen={showSizeChart}
         onClose={() => setShowSizeChart(false)}
         itemName={selectedMerch?.nama}
       />
 
-      {/* Global Modal for Fan Order History */}
       <FanOrderHistoryModal />
+
+      <EventGalleryModal event={galleryEvent} onClose={() => setGalleryEvent(null)} />
     </div>
   )
 }
 
 export default KSShopPage
-
-
 

@@ -100,10 +100,9 @@ const OrdersTab = ({
   onRefreshOrders,
   onOtsCartActiveChange
 }) => {
-  const [attendanceFilter, setAttendanceFilter] = useState('all') // 'all' | 'hadir' | 'tidak_hadir'
-  const [remainingCountMode, setRemainingCountMode] = useState('cheki') // 'cheki' | 'orang' (never show both)
+  const [attendanceFilter, setAttendanceFilter] = useState('all')
+  const [remainingCountMode, setRemainingCountMode] = useState('cheki')
 
-  // Helper to check if order is from special event
   const isSpecialOrder = (order) => {
     const event = events.find(e => e.id === order.event_id)
     return event && (event.is_special || event.type === 'special')
@@ -121,8 +120,6 @@ const OrdersTab = ({
     return true
   }
 
-  // Filter Logic:
-  // OTS orders include ALL OTS orders (regular + special) so venue admins never lose sight of tickets
   const specialOrders = orders.filter(o => isSpecialOrder(o) && matchesAttendance(o))
   const otsOrders = orders.filter(o => o.is_ots && matchesAttendance(o))
   const poHadirOrders = orders.filter(o => !o.is_ots && !orderHasTidakHadir(o) && matchesAttendance(o))
@@ -164,7 +161,6 @@ const OrdersTab = ({
     setSearchQuery('')
   }
 
-  // Hitung antrean belum selesai (status checked / paid / approved, belum completed) per member
   const memberQueueStats = useMemo(() => {
     const activeMembers = (members || [])
       .filter(m => m.hadir !== false && m.member_id !== 'group' && m.member_id !== 'kohisekai' && m.member_id !== 'refreshbreeze')
@@ -330,7 +326,6 @@ const OrdersTab = ({
   return (
     <div className="space-y-6">
       <div ref={otsTopRef} />
-      {/* Inline OTS Form (Collapsible, Direct in Page) */}
       {showInlineOTS && (
         <OTSOrderInlineForm
           members={members}
@@ -370,9 +365,7 @@ const OrdersTab = ({
           paymentEnableTf={paymentEnableTf}
         />
       )}
-      {/* Sub-tabs */}
       <div className="bg-[var(--surface)] border border-[var(--border)] p-1.5 md:p-2 rounded-2xl shadow-xl overflow-hidden">
-        {/* DESKTOP LAYOUT (hidden md:grid): 5 Kolom presisi penuh tanpa scrollbar */}
         <div className="hidden md:grid grid-cols-5 gap-2">
           {[
             { id: 'all', label: 'All' },
@@ -396,7 +389,6 @@ const OrdersTab = ({
           ))}
         </div>
 
-        {/* MOBILE LAYOUT (md:hidden): 5 Tombol proporsional pas di genggaman tanpa scroll */}
         <div className="md:hidden grid grid-cols-5 gap-1">
           {[
             { id: 'all', label: 'All' },
@@ -421,7 +413,6 @@ const OrdersTab = ({
         </div>
       </div>
 
-      {/* Status Legend */}
       <div className="bg-[var(--background)] border border-[var(--border)] p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-start md:items-center text-xs text-[var(--text-secondary)]">
         <span className="font-bold uppercase tracking-wider text-[var(--primary-text)]">Panduan Status:</span>
         <div className="flex flex-wrap gap-4">
@@ -444,9 +435,7 @@ const OrdersTab = ({
         </div>
       </div>
 
-      {/* Filters & Actions */}
       <div className="bg-[var(--surface)] p-5 rounded-2xl border border-[var(--border)] shadow-xl space-y-4">
-        {/* Tombol Filter Event (Mencolok, default event terdekat) */}
         <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--border)]">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary-text)] mr-1">Event:</span>
           {filteredDropdownEvents.map(ev => {
@@ -564,7 +553,6 @@ const OrdersTab = ({
         </div>
       </div>
 
-      {/* Member Remaining Queue Counter (Cheki OR Orang — never both simultaneously) */}
       {orderSubTab !== 'merch' && memberQueueStats.length > 0 && (
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -626,7 +614,6 @@ const OrdersTab = ({
         </div>
       )}
 
-      {/* Orders Tables */}
       {orderSubTab === 'special' && (
         <RenderTable
           data={specialOrders}
@@ -734,7 +721,6 @@ const OrdersTab = ({
             </div>
           </div>
           <div className="bg-[var(--surface)] p-4 rounded-2xl border border-[var(--border)] shadow-xl space-y-3">
-            {/* Tombol Filter Kategori & Pengambilan Merch */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--primary-text)] mr-1">Kategori:</span>
@@ -829,13 +815,11 @@ const OrdersTab = ({
             </div>
           </div>
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-2xl overflow-hidden">
-            {/* Subtle indicator if background fetching is occurring while merch orders are visible */}
             {loadingMerchOrders && merchOrders && merchOrders.length > 0 && (
               <div className="h-0.5 w-full bg-[var(--border)] overflow-hidden">
                 <div className="h-full bg-[var(--primary)] animate-pulse w-full" />
               </div>
             )}
-            {/* ── MOBILE: Merch Order Card List (< md) ── */}
             <div className="md:hidden p-3 space-y-3">
               {loadingMerchOrders && (!merchOrders || merchOrders.length === 0) ? (
                 <div className="py-12 text-center text-xs text-[var(--text-secondary)]">Loading...</div>
@@ -855,7 +839,6 @@ const OrdersTab = ({
 
                   return (
                     <div key={order.id} className="bg-[var(--background)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-lg">
-                      {/* TOP */}
                       <div className="px-3.5 pt-3.5 pb-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[11px] font-bold text-[var(--text-secondary)] whitespace-nowrap truncate">
@@ -901,7 +884,6 @@ const OrdersTab = ({
                         </div>
                       </div>
 
-                      {/* MIDDLE: Items & Shipping */}
                       <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--surface)]/60 space-y-2">
                         <div className="space-y-1">
                           {order.merch_order_items?.map((item, i) => (
@@ -936,7 +918,6 @@ const OrdersTab = ({
                         )}
                       </div>
 
-                      {/* BOTTOM: Actions */}
                       <div className="px-3.5 py-2.5 border-t border-[var(--border)] bg-[var(--surface)] flex items-center gap-2">
                         <div className="flex-1 min-w-0">
                           <CustomSelect
@@ -979,7 +960,6 @@ const OrdersTab = ({
               )}
             </div>
 
-            {/* ── DESKTOP: Table (≥ md) ── */}
             <div className="hidden md:block overflow-x-auto custom-scrollbar">
               <table className="w-full text-left">
                 <thead className="bg-[var(--background)] text-[var(--text-secondary)] uppercase text-[11px] font-bold tracking-wider border-b border-[var(--border)]">
@@ -1109,19 +1089,13 @@ const OrdersTab = ({
         />
       )}
 
-      {/* Modal Atur Pengiriman, Alamat & Resi Merch */}
       {editingShippingOrder && (
         <>
-          {/* ======================================================== */}
-          {/* 1. DESKTOP FULLSCREEN OVERLAY MODAL (hidden md:flex)     */}
-          {/* Tanpa Pindah Halaman, Full Viewport, Fixed Header/Footer */}
-          {/* ======================================================== */}
           <div className="fixed inset-0 z-50 hidden md:flex flex-col bg-[var(--background)] animate-fade-in overflow-hidden">
             <form
               onSubmit={handleSaveShippingModal}
               className="flex flex-col h-full w-full overflow-hidden"
             >
-              {/* Header Modal Bar */}
               <div className="px-8 py-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between shrink-0 shadow-sm">
                 <div className="flex items-center gap-3">
                   <button
@@ -1180,13 +1154,10 @@ const OrdersTab = ({
                 </div>
               </div>
 
-              {/* Body Content Area (Scrollable Canvas dengan Container max-w-6xl) */}
               <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                 <div className="max-w-6xl mx-auto w-full">
                   <div className="grid grid-cols-12 gap-8">
-                    {/* Kolom Kiri: Rincian Order & Status (5 Kolom) */}
                     <div className="col-span-5 space-y-4">
-                      {/* Ringkasan Item Pesanan */}
                       <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                           <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider flex items-center gap-1.5">
@@ -1220,7 +1191,6 @@ const OrdersTab = ({
                         </div>
                       </div>
 
-                      {/* Status Pesanan */}
                       <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-2">
                         <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                           Status Pesanan <span className="text-red-400">*</span>
@@ -1243,7 +1213,6 @@ const OrdersTab = ({
                         </p>
                       </div>
 
-                      {/* Catatan / Permintaan Khusus */}
                       <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
                         <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                           Catatan Khusus <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
@@ -1258,9 +1227,7 @@ const OrdersTab = ({
                       </div>
                     </div>
 
-                    {/* Kolom Kanan: Metode & Detail Pengiriman (7 Kolom) */}
                     <div className="col-span-7 space-y-4">
-                      {/* Selector Metode Pengiriman */}
                       <div>
                         <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                           Metode Pengambilan / Pengiriman <span className="text-red-400">*</span>
@@ -1300,7 +1267,6 @@ const OrdersTab = ({
                         </div>
                       </div>
 
-                      {/* Jika Dikirim ke Alamat */}
                       {shippingForm.delivery_method === 'shipping' ? (
                         <div className="space-y-4 p-4 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                           <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary-text)] border-b border-[var(--border)] pb-2.5">
@@ -1398,7 +1364,6 @@ const OrdersTab = ({
                 </div>
               </div>
 
-              {/* Fullscreen Fixed Footer */}
               <div className="px-8 py-4 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-between shrink-0 shadow-lg">
                 <div className="max-w-6xl mx-auto w-full flex items-center justify-between flex-wrap gap-4">
                   <span className="text-xs text-[var(--text-secondary)]">
@@ -1424,10 +1389,6 @@ const OrdersTab = ({
             </form>
           </div>
 
-          {/* ======================================================== */}
-          {/* 2. MOBILE BOTTOM-SHEET MODAL (md:hidden)                  */}
-          {/* Slide up dari bawah, drag bar, tombol submit sticky bawah */}
-          {/* ======================================================== */}
           <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end bg-black/85">
             <div
               className="absolute inset-0"
@@ -1437,10 +1398,8 @@ const OrdersTab = ({
               onSubmit={handleSaveShippingModal}
               className="relative w-full max-h-[92vh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden z-10 animate-slide-up"
             >
-              {/* Handle bar */}
               <div className="w-12 h-1.5 bg-[var(--border)] rounded-full mx-auto my-3 shrink-0" />
 
-              {/* Mobile Header */}
               <div className="px-5 pb-3 border-b border-[var(--border)] flex items-start justify-between shrink-0">
                 <div>
                   <h3 className="text-base font-black text-[var(--text-primary)] uppercase tracking-tight flex items-center gap-2">
@@ -1475,9 +1434,7 @@ const OrdersTab = ({
                 </button>
               </div>
 
-              {/* Mobile Body (Scrollable 1 Kolom) */}
               <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar">
-                {/* Ringkasan Item Pesanan */}
                 <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] border-b border-[var(--border)] pb-1.5">
                     <span className="flex items-center gap-1.5 text-[var(--primary-text)]">
@@ -1503,7 +1460,6 @@ const OrdersTab = ({
                   </div>
                 </div>
 
-                {/* Metode Pengambilan / Pengiriman */}
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
                     Metode Pengiriman <span className="text-red-400">*</span>
@@ -1539,7 +1495,6 @@ const OrdersTab = ({
                   </div>
                 </div>
 
-                {/* Form Alamat jika shipping */}
                 {shippingForm.delivery_method === 'shipping' ? (
                   <div className="space-y-3 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--primary-text)]">
@@ -1626,7 +1581,6 @@ const OrdersTab = ({
                   </div>
                 )}
 
-                {/* Status Pesanan */}
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
                     Status Pesanan
@@ -1645,7 +1599,6 @@ const OrdersTab = ({
                   />
                 </div>
 
-                {/* Catatan Pembeli */}
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                     Catatan Pembeli <span className="font-normal text-[10px] text-[var(--text-secondary)]">(opsional)</span>
@@ -1660,7 +1613,6 @@ const OrdersTab = ({
                 </div>
               </div>
 
-              {/* Mobile Sticky Footer */}
               <div className="p-4 bg-[var(--background)] border-t border-[var(--border)] flex gap-2.5 shrink-0">
                 <button
                   type="button"
@@ -1681,7 +1633,6 @@ const OrdersTab = ({
         </>
       )}
 
-      {/* Modal Input Order Merchandise Manual (OTS Venue / Pesanan DM) */}
       {showManualMerchModal && (
         <ManualMerchOrderModal
           isOpen={showManualMerchModal}
@@ -1695,7 +1646,4 @@ const OrdersTab = ({
 }
 
 export default OrdersTab
-
-
-
 

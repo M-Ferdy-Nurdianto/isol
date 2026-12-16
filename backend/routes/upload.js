@@ -7,11 +7,10 @@ import { authMiddleware } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// Configure multer for memory storage (max 10MB)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit (before compression)
+    fileSize: 10 * 1024 * 1024,
   },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
@@ -22,7 +21,6 @@ const upload = multer({
   }
 })
 
-// Multer error handler middleware
 const handleMulterError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
@@ -35,7 +33,6 @@ const handleMulterError = (err, req, res, next) => {
   next()
 }
 
-// POST: Upload payment proof to Supabase Storage with auto-compression
 router.post('/payment-proof', upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {
@@ -61,7 +58,7 @@ router.post('/payment-proof', upload.single('file'), handleMulterError, async (r
 
     try {
       compressedBuffer = await sharp(req.file.buffer)
-        .resize(1920, 1920, { // Max 1920x1920, maintain aspect ratio
+        .resize(1920, 1920, {
           fit: 'inside',
           withoutEnlargement: true
         })
@@ -108,7 +105,6 @@ router.post('/payment-proof', upload.single('file'), handleMulterError, async (r
   }
 })
 
-// POST: Upload merch image to Supabase Storage with auto-compression (Admin)
 router.post('/merch-image', authMiddleware, upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {
@@ -121,7 +117,6 @@ router.post('/merch-image', authMiddleware, upload.single('file'), handleMulterE
       mimetype: req.file.mimetype
     })
 
-    // Compress image to WebP
     const compressedBuffer = await sharp(req.file.buffer)
       .resize(800, 800, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 85 })
@@ -151,7 +146,6 @@ router.post('/merch-image', authMiddleware, upload.single('file'), handleMulterE
   }
 })
 
-// POST: Upload member avatar or gallery image to Supabase Storage with auto-compression (Admin)
 router.post('/member-image', authMiddleware, upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {
@@ -161,29 +155,24 @@ router.post('/member-image', authMiddleware, upload.single('file'), handleMulter
     const validTypes = ['gallery', 'avatars', 'shop', 'banner', 'about', 'hero', 'silhouette']
     const type = validTypes.includes(req.query.type) ? req.query.type : 'avatars'
 
-    // Smart auto-crop and conversion to exact target aspect ratios
     let sharpPipeline = sharp(req.file.buffer)
 
     if (type === 'shop' || type === 'gallery') {
-      // 3:4 Vertical portrait auto-crop focused on top/face for Cheki cards & gallery
       sharpPipeline = sharpPipeline.resize(750, 1000, {
         fit: 'cover',
         position: 'top'
       })
     } else if (type === 'hero' || type === 'silhouette') {
-      // High-res hero / silhouette portrait optimization (1000x1500 max)
       sharpPipeline = sharpPipeline.resize(1000, 1500, {
         fit: 'inside',
         withoutEnlargement: true
       })
     } else if (type === 'banner' || type === 'about') {
-      // 16:9 Landscape auto-crop for group cover banner
       sharpPipeline = sharpPipeline.resize(1200, 675, {
         fit: 'cover',
         position: 'center'
       })
     } else {
-      // 3:4 Vertical portrait auto-crop for member profile avatar
       sharpPipeline = sharpPipeline.resize(750, 1000, {
         fit: 'cover',
         position: 'top'
@@ -213,7 +202,6 @@ router.post('/member-image', authMiddleware, upload.single('file'), handleMulter
   }
 })
 
-// POST: Upload fan user avatar or banner to Supabase Storage with auto-compression (Authenticated)
 router.post('/fan-image', authMiddleware, upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {
@@ -222,17 +210,14 @@ router.post('/fan-image', authMiddleware, upload.single('file'), handleMulterErr
 
     const type = req.query.type === 'banner' ? 'banner' : 'avatar'
 
-    // Auto-crop and convert to WebP
     let sharpPipeline = sharp(req.file.buffer)
 
     if (type === 'banner') {
-      // 3:1 Wide Banner (1500x500) matching /profile cover header
       sharpPipeline = sharpPipeline.resize(1500, 500, {
         fit: 'cover',
         position: 'center'
       })
     } else {
-      // 1:1 Avatar
       sharpPipeline = sharpPipeline.resize(500, 500, {
         fit: 'cover',
         position: 'center'
@@ -249,7 +234,7 @@ router.post('/fan-image', authMiddleware, upload.single('file'), handleMulterErr
       compressedBuffer,
       fileName,
       'image/webp',
-      'fans' // Store in a 'fans' bucket
+      'fans'
     )
 
     res.json({
@@ -262,14 +247,12 @@ router.post('/fan-image', authMiddleware, upload.single('file'), handleMulterErr
   }
 })
 
-// POST: Upload music cover to Supabase Storage with auto-compression (Admin)
 router.post('/music-cover', authMiddleware, upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'No file uploaded.' })
     }
 
-    // Compress image to WebP 1:1 Square
     const compressedBuffer = await sharp(req.file.buffer)
       .resize(800, 800, { fit: 'cover', position: 'center' })
       .webp({ quality: 85 })
@@ -277,7 +260,6 @@ router.post('/music-cover', authMiddleware, upload.single('file'), handleMulterE
 
     const sanitizedName = req.file.originalname.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase()
     const fileName = `cover_${Date.now()}_${sanitizedName}.webp`
-    // Uploading to a 'media' or 'public' bucket. Let's use 'media'
     const result = await uploadToSupabaseStorage(
       compressedBuffer,
       fileName,
@@ -295,7 +277,6 @@ router.post('/music-cover', authMiddleware, upload.single('file'), handleMulterE
   }
 })
 
-// POST: Upload QRIS image to Supabase Storage (Admin)
 router.post('/qris-image', authMiddleware, upload.single('file'), handleMulterError, async (req, res) => {
   try {
     if (!req.file) {

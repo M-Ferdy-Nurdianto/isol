@@ -60,7 +60,6 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
     <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 animate-fade-in select-none font-outfit">
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         
-        {/* Header */}
         <div className="bg-[var(--background)] px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-[var(--danger)]">
@@ -85,10 +84,8 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
           </button>
         </div>
 
-        {/* Scrollable Content */}
         <div className="p-6 overflow-y-auto custom-scrollbar space-y-5">
           
-          {/* Warning Banner */}
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
             <p className="text-xs text-red-300 leading-relaxed font-medium">
               <strong className="text-[var(--danger)] font-bold uppercase tracking-wider block mb-1">
@@ -98,9 +95,7 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
             </p>
           </div>
 
-          {/* Scope Cards: Dihapus vs Disimpan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            {/* Yang Dihapus */}
             <div className="bg-[var(--background)] border border-red-500/30 rounded-xl p-3.5 space-y-2">
               <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--danger)] flex items-center gap-1.5">
                 <FaTrash className="text-[10px]" /> Dihapus Bersih
@@ -113,7 +108,6 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
               </ul>
             </div>
 
-            {/* Yang Aman / Disimpan */}
             <div className="bg-[var(--background)] border border-emerald-500/30 rounded-xl p-3.5 space-y-2">
               <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-400 flex items-center gap-1.5">
                 <FaShieldAlt className="text-[10px]" /> Tetap Aman (Disimpan)
@@ -127,7 +121,6 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
             </div>
           </div>
 
-          {/* Verification Code Box */}
           <div className="space-y-2 pt-2 border-t border-[var(--border)]">
             <label className="block text-xs font-bold text-[var(--text-primary)]">
               Ketik Teks Verifikasi untuk Membuka Tombol:
@@ -158,7 +151,6 @@ const WipeDummyDataModal = ({ onClose, onSuccess }) => {
 
         </div>
 
-        {/* Footer Actions */}
         <div className="bg-[var(--background)] px-6 py-4 border-t border-[var(--border)] flex items-center justify-end gap-3">
           <button
             type="button"

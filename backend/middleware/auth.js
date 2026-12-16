@@ -9,7 +9,6 @@ export const authMiddleware = (req, res, next) => {
       return res.status(401).json({ error: 'No token provided' })
     }
 
-    // Support Guest Sandbox token for reading data ONLY
     if (token === 'demo_guest_token_rb_2026') {
       const method = (req.method || 'GET').toUpperCase()
       if (method !== 'GET') {
@@ -29,9 +28,6 @@ export const authMiddleware = (req, res, next) => {
   }
 }
 
-/**
- * Middleware that requires the authenticated user to have the 'admin' role.
- */
 export const requireAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Akses ditolak. Peran administrator diperlukan.' })

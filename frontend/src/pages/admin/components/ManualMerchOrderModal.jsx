@@ -22,12 +22,11 @@ const ManualMerchOrderModal = ({
   merch = [],
   onSuccess
 }) => {
-  // State form
   const [namaLengkap, setNamaLengkap] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [instagram, setInstagram] = useState('')
-  const [status, setStatus] = useState('paid') // 'paid' | 'pending' | 'completed'
-  const [deliveryMethod, setDeliveryMethod] = useState('pickup_event') // 'pickup_event' | 'shipping'
+  const [status, setStatus] = useState('paid')
+  const [deliveryMethod, setDeliveryMethod] = useState('pickup_event')
   const [shippingAddress, setShippingAddress] = useState('')
   const [shippingCity, setShippingCity] = useState('')
   const [shippingPostalCode, setShippingPostalCode] = useState('')
@@ -35,14 +34,12 @@ const ManualMerchOrderModal = ({
   const [trackingNumber, setTrackingNumber] = useState('')
   const [catatan, setCatatan] = useState('')
 
-  // State keranjang item
   const [cartItems, setCartItems] = useState([])
-  const [selectedSizes, setSelectedSizes] = useState({}) // { [merchId]: 'M' }
+  const [selectedSizes, setSelectedSizes] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   if (!isOpen) return null
 
-  // Tambah item ke keranjang
   const handleAddItem = (item) => {
     const hasSizes = Array.isArray(item.sizes) && item.sizes.length > 0
     const chosenSize = hasSizes ? (selectedSizes[item.id] || item.sizes[0]) : null
@@ -69,7 +66,6 @@ const ManualMerchOrderModal = ({
     }
   }
 
-  // Update kuantitas item
   const handleUpdateQty = (key, delta) => {
     setCartItems(prev => {
       return prev
@@ -84,16 +80,13 @@ const ManualMerchOrderModal = ({
     })
   }
 
-  // Hapus item
   const handleRemoveItem = (key) => {
     setCartItems(prev => prev.filter(item => item.key !== key))
   }
 
-  // Hitung total harga & total item
   const totalItemsCount = cartItems.reduce((acc, curr) => acc + curr.quantity, 0)
   const totalPrice = cartItems.reduce((acc, curr) => acc + curr.harga * curr.quantity, 0)
 
-  // Submit order merch
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -157,16 +150,11 @@ const ManualMerchOrderModal = ({
 
   return (
     <>
-      {/* ======================================================== */}
-      {/* 1. DESKTOP FULLSCREEN OVERLAY MODAL (hidden md:flex)     */}
-      {/* Tanpa Pindah Halaman, Full Viewport, Fixed Header/Footer */}
-      {/* ======================================================== */}
       <div className="fixed inset-0 z-50 hidden md:flex flex-col bg-[var(--background)] animate-fade-in overflow-hidden">
         <form
           onSubmit={handleSubmit}
           className="flex flex-col h-full w-full overflow-hidden"
         >
-          {/* Header Modal Bar */}
           <div className="px-8 py-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between shrink-0 shadow-sm">
             <div className="flex items-center gap-3">
               <button
@@ -200,13 +188,10 @@ const ManualMerchOrderModal = ({
             </button>
           </div>
 
-          {/* Body Content Area (Scrollable Canvas dengan Container max-w-6xl) */}
           <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
             <div className="max-w-6xl mx-auto w-full">
               <div className="grid grid-cols-12 gap-8">
-              {/* Kolom Kiri: Data Pembeli, Status, Pengiriman (5 Kolom) */}
               <div className="col-span-5 space-y-4">
-                {/* Data Pembeli Card */}
                 <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                   <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block border-b border-[var(--border)] pb-2">
                     Identitas Pembeli
@@ -254,13 +239,11 @@ const ManualMerchOrderModal = ({
                   </div>
                 </div>
 
-                {/* Status & Metode Pengiriman Card */}
                 <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                   <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block border-b border-[var(--border)] pb-2">
                     Status & Pengiriman
                   </span>
 
-                  {/* Status Dropdown */}
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                       Status Pembayaran <span className="text-red-400">*</span>
@@ -276,7 +259,6 @@ const ManualMerchOrderModal = ({
                     />
                   </div>
 
-                  {/* Metode Pengambilan Toggle */}
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                       Metode Penyerahan <span className="text-red-400">*</span>
@@ -316,7 +298,6 @@ const ManualMerchOrderModal = ({
                     </div>
                   </div>
 
-                  {/* Form Alamat jika dikirim */}
                   {deliveryMethod === 'shipping' && (
                     <div className="space-y-2.5 pt-2 border-t border-[var(--border)]/60">
                       <div>
@@ -390,7 +371,6 @@ const ManualMerchOrderModal = ({
                     </div>
                   )}
 
-                  {/* Catatan */}
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                       Catatan / Keterangan Tambahan
@@ -406,9 +386,7 @@ const ManualMerchOrderModal = ({
                 </div>
               </div>
 
-              {/* Kolom Kanan: Katalog Merchandise & Keranjang (7 Kolom) */}
               <div className="col-span-7 space-y-4">
-                {/* Keranjang Item Terpilih */}
                 <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                     <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider flex items-center gap-1.5">
@@ -484,7 +462,6 @@ const ManualMerchOrderModal = ({
                   )}
                 </div>
 
-                {/* Katalog Merchandise */}
                 <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 space-y-3">
                   <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block border-b border-[var(--border)] pb-2">
                     Katalog Merchandise Aktif
@@ -530,7 +507,6 @@ const ManualMerchOrderModal = ({
                                     </span>
                                   </div>
 
-                                  {/* Size Selector jika ada ukuran */}
                                   {hasSizes && (
                                     <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                                       <span className="text-[10px] font-bold text-[var(--text-secondary)]">Size:</span>
@@ -576,7 +552,6 @@ const ManualMerchOrderModal = ({
             </div>
           </div>
 
-          {/* Fullscreen Fixed Footer */}
           <div className="px-8 py-4 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-between shrink-0 shadow-lg">
             <div className="max-w-6xl mx-auto w-full flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-3">
@@ -608,20 +583,14 @@ const ManualMerchOrderModal = ({
         </form>
       </div>
 
-      {/* ======================================================== */}
-      {/* 2. MOBILE BOTTOM-SHEET MODAL (md:hidden)                  */}
-      {/* Slide up dari bawah, drag bar, tombol submit sticky bawah */}
-      {/* ======================================================== */}
       <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end bg-black/85">
         <div className="absolute inset-0" onClick={onClose} />
         <form
           onSubmit={handleSubmit}
           className="relative w-full max-h-[92vh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden z-10 animate-slide-up"
         >
-          {/* Drag Handle Bar */}
           <div className="w-12 h-1.5 bg-[var(--border)] rounded-full mx-auto my-3 shrink-0" />
 
-          {/* Mobile Sheet Header */}
           <div className="px-5 pb-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <FaBox className="text-[var(--primary)] text-sm" />
@@ -638,9 +607,7 @@ const ManualMerchOrderModal = ({
             </button>
           </div>
 
-          {/* Mobile Scrollable Form Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-            {/* Input Pembeli */}
             <div className="space-y-2.5 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
               <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block">
                 Data Pembeli
@@ -688,7 +655,6 @@ const ManualMerchOrderModal = ({
               </div>
             </div>
 
-            {/* Item Keranjang Ringkas */}
             <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-[var(--primary)] border-b border-[var(--border)] pb-1.5">
                 <span>Item Terpilih ({totalItemsCount})</span>
@@ -726,7 +692,6 @@ const ManualMerchOrderModal = ({
               )}
             </div>
 
-            {/* Pilihan Merchandise */}
             <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
               <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block">
                 Tambah Merchandise
@@ -784,7 +749,6 @@ const ManualMerchOrderModal = ({
               </div>
             </div>
 
-            {/* Metode Penyerahan & Status */}
             <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
               <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block">
                 Penyerahan & Status
@@ -871,7 +835,6 @@ const ManualMerchOrderModal = ({
             </div>
           </div>
 
-          {/* Sticky Bottom Action Bar */}
           <div className="p-4 bg-[var(--background)] border-t border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
             <div>
               <div className="text-[10px] text-[var(--text-secondary)]">Total ({totalItemsCount} item)</div>

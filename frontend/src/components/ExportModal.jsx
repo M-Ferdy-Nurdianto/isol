@@ -1,15 +1,14 @@
 import React, { useState, useEffect, memo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { FaFilePdf, FaFileExcel, FaCalendarAlt, FaTicketAlt, FaLayerGroup, FaTimes, FaCheck, FaDownload } from 'react-icons/fa'
 import CustomSelect from '../pages/admin/components/CustomSelect'
 
 const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
-  const [format, setFormat] = useState('excel') // 'excel' | 'pdf'
-  const [scope, setScope] = useState('current') // 'current' | 'event' | 'month'
+  const [format, setFormat] = useState('excel')
+  const [scope, setScope] = useState('current')
   const [selectedEventId, setSelectedEventId] = useState('')
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7)) // YYYY-MM
+  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7))
 
-  // Reset states when opened
   useEffect(() => {
     if (isOpen) {
       setFormat('excel')
@@ -46,7 +45,6 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             className="relative bg-[#111726] border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden text-white z-10"
           >
-            {/* Header */}
             <div className="bg-[#161f33] px-6 py-4 border-b border-white/10 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -65,7 +63,6 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
             </div>
 
             <div className="p-6 space-y-6">
-              {/* 1. Format Selection */}
               <div>
                 <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2.5 block">
                   1. Pilih Format File
@@ -109,13 +106,11 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
                 </div>
               </div>
 
-              {/* 2. Scope Selection */}
               <div>
                 <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2.5 block">
                   2. Cakupan Data
                 </label>
                 <div className="space-y-2.5">
-                  {/* Current Filter */}
                   <label
                     className={`flex items-center p-3 rounded-xl border cursor-pointer transition-all ${
                       scope === 'current'
@@ -136,7 +131,6 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
                     </div>
                   </label>
 
-                  {/* By Event */}
                   <div
                     className={`rounded-xl border transition-all overflow-hidden ${
                       scope === 'event'
@@ -173,7 +167,6 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
                     )}
                   </div>
 
-                  {/* By Month */}
                   <div
                     className={`rounded-xl border transition-all overflow-hidden ${
                       scope === 'month'
@@ -210,7 +203,6 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
               </div>
             </div>
 
-            {/* Footer */}
             <div className="px-6 py-4 bg-[#161f33] flex items-center justify-end gap-3 border-t border-white/10">
               <button
                 type="button"
@@ -239,5 +231,4 @@ const ExportModal = memo(({ isOpen, onClose, onExport, events = [] }) => {
 })
 
 export default ExportModal
-
 

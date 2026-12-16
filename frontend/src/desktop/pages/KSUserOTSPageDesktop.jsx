@@ -26,7 +26,6 @@ const KSUserOTSPage = () => {
     paymentEnableTf: false,
   })
 
-  // ── Fetch data saat mount ───────────────────────────────────────────────
   useEffect(() => {
     const loadData = async () => {
       setLoading(true)
@@ -71,11 +70,9 @@ const KSUserOTSPage = () => {
       }
     }
 
-    // Delay 1 tick untuk memastikan FanAuth state hydrate
     setTimeout(loadData, 50)
   }, [])
 
-  // ── Login check ─────────────────────────────────────────────────────────
   if (!loading && !isLoggedIn) {
     openAuthModal?.()
     setTimeout(() => navigate('/login'), 300)
@@ -83,10 +80,8 @@ const KSUserOTSPage = () => {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] font-outfit overflow-hidden flex flex-col transition-colors duration-500 pb-20 md:pb-0">
-      
 
-      <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-28 pb-6 sm:pb-10 max-w-7xl mx-auto w-full">
-        {/* Breadcrumb / Back */}
+<main className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-28 pb-6 sm:pb-10 max-w-7xl mx-auto w-full">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -95,7 +90,6 @@ const KSUserOTSPage = () => {
           <FaArrowLeft /> Kembali
         </button>
 
-        {/* Hero Header Page */}
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl shadow-xl p-5 sm:p-8 mb-6 overflow-hidden relative">
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-2">
@@ -114,7 +108,6 @@ const KSUserOTSPage = () => {
           </div>
         </div>
 
-        {/* 3 Panduan Cepat Card */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center shrink-0">
@@ -151,29 +144,48 @@ const KSUserOTSPage = () => {
           </div>
         </div>
 
-        {/* OTS FORM RENDERED CLEANLY */}
         <div className="scrollable-area relative">
-          <OTSOrderInlineForm
-            members={members}
-            merch={merch}
-            events={events}
-            mode="user"
-            fanUser={fanUser}
-            onClose={() => navigate(-1)}
-            onSuccess={() => {
-              kohiToast.success('Pesanan OTS berhasil dibuat! Silakan hubungi kru di venue untuk konfirmasi.')
-              navigate('/profile')
-            }}
-            hargaOtsPerMember={config.hargaOtsPerMember}
-            hargaOtsGrup={config.hargaOtsGrup}
-            hargaChekiGrupOts={config.hargaChekiGrupOts}
-            regularChekiEnabled={config.regularChekiEnabled}
-            wideChekiEnabled={config.wideChekiEnabled}
-            chekiGrupEnabled={config.chekiGrupEnabled}
-            paymentEnableCash={config.paymentEnableCash}
-            paymentEnableQris={config.paymentEnableQris}
-            paymentEnableTf={config.paymentEnableTf}
-          />
+          {loading ? (
+            <div
+              className="space-y-5 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-5 sm:p-7"
+              role="status"
+              aria-live="polite"
+              aria-label="Memuat form OTS"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                <div className="h-6 w-48 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                <div className="h-9 w-36 rounded-[4px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-36 rounded-[4px] bg-[var(--bg-canvas)] motion-safe:animate-pulse" />
+                ))}
+              </div>
+              <div className="h-12 w-full rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+            </div>
+          ) : (
+            <OTSOrderInlineForm
+              members={members}
+              merch={merch}
+              events={events}
+              mode="user"
+              fanUser={fanUser}
+              onClose={() => navigate(-1)}
+              onSuccess={() => {
+                kohiToast.success('Pesanan OTS berhasil dibuat! Silakan hubungi kru di venue untuk konfirmasi.')
+                navigate('/profile')
+              }}
+              hargaOtsPerMember={config.hargaOtsPerMember}
+              hargaOtsGrup={config.hargaOtsGrup}
+              hargaChekiGrupOts={config.hargaChekiGrupOts}
+              regularChekiEnabled={config.regularChekiEnabled}
+              wideChekiEnabled={config.wideChekiEnabled}
+              chekiGrupEnabled={config.chekiGrupEnabled}
+              paymentEnableCash={config.paymentEnableCash}
+              paymentEnableQris={config.paymentEnableQris}
+              paymentEnableTf={config.paymentEnableTf}
+            />
+          )}
         </div>
       </main>
     </div>

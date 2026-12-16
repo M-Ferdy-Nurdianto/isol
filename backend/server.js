@@ -20,14 +20,12 @@ import musicRoutes from './routes/music.js'
 import leaderboardRoutes from './routes/leaderboard.js'
 import newsRoutes from './routes/news.js'
 
-
 const app = express()
 const PORT = process.env.PORT || 5000
 
 app.set('trust proxy', 1)
 app.disable('x-powered-by')
 
-// Middleware
 app.use(helmet({ crossOriginResourcePolicy: false }))
 
 const toNumber = (value, fallback) => {
@@ -112,16 +110,13 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (mobile apps, curl, etc.)
     if (!origin) return callback(null, true)
-    // Allow all origins in development mode for easy local network testing (e.g., mobile phones, tablet, other PCs)
     if (process.env.NODE_ENV === 'development') {
       return callback(null, true)
     }
     if (allowedOrigins.includes(origin)) {
       return callback(null, true)
     }
-    // Allow all vercel.app subdomains and custom domains
     if (origin && (origin.endsWith('.vercel.app') || origin.endsWith('ferdy.web.id') || origin.includes('kohiprototype'))) {
       return callback(null, origin)
     }
@@ -137,7 +132,6 @@ if (rateLimitEnabled) {
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
-// Routes
 app.use('/api/auth', useLimiter(authLimiter), authRoutes)
 app.use('/api/orders', useLimiter(ordersLimiterTwoMin), useLimiter(ordersLimiterTenMin), orderRoutes)
 app.use('/api/members', memberRoutes)
@@ -154,18 +148,14 @@ app.use('/api/music', musicRoutes)
 app.use('/api/leaderboard', leaderboardRoutes)
 app.use('/api/news', newsRoutes)
 
-
-// Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Kohi Sekai API Running' })
 })
 
-// Vercel Cron Keep-alive
 app.get('/api/cron/keep-alive', (req, res) => {
   res.json({ success: true, message: 'Keep-alive success', timestamp: new Date().toISOString() })
 })
 
-// Error handling
 app.use((err, req, res, next) => {
   console.error(err.stack)
   res.status(500).json({
@@ -174,10 +164,8 @@ app.use((err, req, res, next) => {
   })
 })
 
-// Export for serverless
 export default app
 
-// Start server only when not in Vercel
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`[Server] Running on port ${PORT}`)

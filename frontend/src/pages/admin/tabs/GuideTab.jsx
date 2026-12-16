@@ -205,7 +205,6 @@ const GuideTab = ({ setActiveTab }) => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-8 animate-fade-in">
-      {/* Header - Desktop */}
       <div className="hidden md:flex items-center justify-between gap-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 shadow-xl">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/35 flex items-center justify-center text-[var(--primary)] shrink-0">
@@ -233,7 +232,6 @@ const GuideTab = ({ setActiveTab }) => {
         </div>
       </div>
 
-      {/* Header - Mobile */}
       <div className="md:hidden bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5 shadow-lg">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/35 flex items-center justify-center text-[var(--primary)] shrink-0">
@@ -261,7 +259,6 @@ const GuideTab = ({ setActiveTab }) => {
         </div>
       </div>
 
-      {/* Wajib Dilakukan & Jangan Dilakukan */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         <div className="bg-[var(--surface)] border border-emerald-500/30 rounded-2xl p-4 sm:p-5 space-y-2.5 sm:space-y-3 shadow-lg">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm sm:text-base">
@@ -294,7 +291,6 @@ const GuideTab = ({ setActiveTab }) => {
         </div>
       </div>
 
-      {/* Semua Panduan Langsung Terlihat */}
       {filteredSections.length === 0 ? (
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 text-center text-[var(--text-secondary)] text-sm sm:text-[15px] space-y-2">
           <FaExclamationTriangle className="text-amber-400 text-xl mx-auto" />
@@ -309,7 +305,6 @@ const GuideTab = ({ setActiveTab }) => {
                 key={section.id}
                 className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-lg"
               >
-                {/* Header Section */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
                   <div className="flex items-start gap-3.5">
                     <div className="w-11 h-11 rounded-xl bg-[var(--primary)]/15 border border-[var(--primary)]/35 flex items-center justify-center text-[var(--primary)] shrink-0">
@@ -337,7 +332,6 @@ const GuideTab = ({ setActiveTab }) => {
                   )}
                 </div>
 
-                {/* Daftar Langkah / Fitur */}
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                     {section.listHeading}
@@ -371,7 +365,6 @@ const GuideTab = ({ setActiveTab }) => {
                   )}
                 </div>
 
-                {/* Tips & Hati-hati */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div className="bg-emerald-500/5 border border-emerald-500/25 rounded-xl p-4 space-y-1.5">
                     <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm sm:text-[15px]">
@@ -399,7 +392,6 @@ const GuideTab = ({ setActiveTab }) => {
         </div>
       )}
 
-      {/* Catatan Bawah */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-2 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
         <p>
           Perubahan pada Events, Members, Merchandise, Home &amp; Konten, Music, dan Settings langsung berpengaruh ke website publik. Selalu periksa kembali data sebelum menyimpan.

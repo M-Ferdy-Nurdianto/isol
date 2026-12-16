@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   FaTimes,
   FaHistory,
@@ -15,7 +15,7 @@ import api from '../../lib/api'
 
 const FanOrderHistoryModal = () => {
   const { orderHistoryModalOpen, closeOrderHistory, fanUser } = useFanAuth()
-  const [activeTab, setActiveTab] = useState('tickets') // 'tickets' | 'merch'
+  const [activeTab, setActiveTab] = useState('tickets')
   const [ticketOrders, setTicketOrders] = useState([])
   const [merchOrders, setMerchOrders] = useState([])
   const [loading, setLoading] = useState(false)
@@ -47,7 +47,6 @@ const FanOrderHistoryModal = () => {
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -56,7 +55,6 @@ const FanOrderHistoryModal = () => {
           className="absolute inset-0 bg-black/90"
         />
 
-        {/* Modal Card */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -64,10 +62,8 @@ const FanOrderHistoryModal = () => {
           transition={{ type: 'spring', duration: 0.4, bounce: 0.1 }}
           className="relative w-full max-w-2xl max-h-[85vh] rounded-3xl bg-surface border border-border shadow-2xl flex flex-col overflow-hidden z-10 font-outfit"
         >
-          {/* Header Accent Line */}
           <div className="h-1.5 w-full bg-primary" />
 
-          {/* Close Button */}
           <button
             onClick={closeOrderHistory}
             className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-background/80 transition-colors z-20"
@@ -76,7 +72,6 @@ const FanOrderHistoryModal = () => {
             <FaTimes size={14} />
           </button>
 
-          {/* Header */}
           <div className="p-6 sm:p-7 pb-4 border-b border-border">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-2xl bg-primary/15 flex items-center justify-center text-primary flex-shrink-0">
@@ -93,7 +88,6 @@ const FanOrderHistoryModal = () => {
               </div>
             </div>
 
-            {/* Sub-tabs: Tiket vs Merchandise */}
             <div className="p-1 rounded-2xl bg-background border border-border inline-flex gap-1 w-full sm:w-auto">
               <button
                 type="button"
@@ -129,7 +123,6 @@ const FanOrderHistoryModal = () => {
             </div>
           </div>
 
-          {/* Body List */}
           <div className="flex-1 overflow-y-auto p-6 sm:p-7 space-y-4">
             {loading ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
@@ -137,7 +130,6 @@ const FanOrderHistoryModal = () => {
                 <p className="text-xs text-text-secondary uppercase tracking-widest font-bold">Memuat riwayat...</p>
               </div>
             ) : activeTab === 'tickets' ? (
-              /* TAB 1: TIKET ORDERS */
               ticketOrders.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
                   <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mx-auto text-text-secondary/40">
@@ -169,7 +161,6 @@ const FanOrderHistoryModal = () => {
                           </h4>
                         </div>
 
-                        {/* Status badge */}
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
                             isCompleted
@@ -199,7 +190,6 @@ const FanOrderHistoryModal = () => {
                         </span>
                       </div>
 
-                      {/* Items */}
                       <div className="space-y-1.5 py-1">
                         {(ord.order_items || []).map((item, idx) => (
                           <div key={idx} className="flex items-center justify-between text-xs">
@@ -239,7 +229,6 @@ const FanOrderHistoryModal = () => {
                 })
               )
             ) : (
-              /* TAB 2: MERCHANDISE ORDERS */
               merchOrders.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
                   <div className="w-16 h-16 rounded-full bg-background border border-border flex items-center justify-center mx-auto text-text-secondary/40">
@@ -280,7 +269,6 @@ const FanOrderHistoryModal = () => {
                           </span>
                         </div>
 
-                        {/* Status badge: semantic colors only */}
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
                             isCompleted || isPaid
@@ -308,7 +296,6 @@ const FanOrderHistoryModal = () => {
                         </span>
                       </div>
 
-                      {/* Items */}
                       <div className="space-y-1.5 py-1">
                         {(ord.merch_order_items || []).map((item, idx) => (
                           <div key={idx} className="flex items-center justify-between text-xs">

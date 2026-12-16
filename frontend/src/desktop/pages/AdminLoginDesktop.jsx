@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
 import { kohiToast } from '../../components/ui/KohiToast'
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
 import api from '../../lib/api'
 import { getAssetPath } from '../../lib/pathUtils'
 import { FaSpinner, FaEye, FaEyeSlash, FaArrowLeft, FaUser, FaLock } from 'react-icons/fa'
@@ -22,13 +23,19 @@ const AdminLogin = () => {
   const [isTransitioning, setIsTransitioning] = useState(false)
 
   useEffect(() => {
-    document.documentElement.classList.add('dark')
+    const root = document.documentElement
+    root.classList.remove('light')
+    root.classList.add('dark')
+    root.setAttribute('data-theme', 'dark')
+    document.body.classList.remove('light-theme')
     document.body.classList.add('dark-theme')
+
     return () => {
       const savedTheme = localStorage.getItem('ks-theme')
       if (savedTheme === 'light') {
-        document.documentElement.classList.remove('dark')
-        document.documentElement.classList.add('light')
+        root.classList.remove('dark')
+        root.classList.add('light')
+        root.setAttribute('data-theme', 'light')
         document.body.classList.remove('dark-theme')
         document.body.classList.add('light-theme')
       }
@@ -38,7 +45,6 @@ const AdminLogin = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    // CHECK FOR GUEST PLAYGROUND CREDENTIALS (GS123 / GS321)
     if (formData.username?.trim() === 'GS123' && formData.password === 'GS321') {
       try {
         setLoading(true)
@@ -69,7 +75,6 @@ const AdminLogin = () => {
     setLoading(true)
 
     try {
-      // Submit Login Credentials with Turnstile token
       const response = await api.post('/auth/login', {
         ...formData,
         turnstileToken
@@ -119,7 +124,6 @@ const AdminLogin = () => {
       handleQuickGuestLogin()
     } else {
       setLogoClickCount(nextCount)
-      // Reset count after 1.5 seconds if user stops clicking
       setTimeout(() => {
         setLogoClickCount(0)
       }, 1500)
@@ -127,128 +131,141 @@ const AdminLogin = () => {
   }
 
   return (
-    <div className="admin-layout min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex overflow-hidden">
-      {/* Left Panel: Brand Identity -> Animates into Sidebar width on login */}
-      <motion.div
-        animate={{ width: isTransitioning ? '256px' : '50%' }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="relative shrink-0 bg-[#14100D] border-r border-[var(--border)] flex flex-col items-center justify-center p-12 overflow-hidden select-none"
-      >
-        {/* Diagonal Repeating Watermark */}
-        <motion.div
-          animate={{ opacity: isTransitioning ? 0 : 0.025 }}
-          transition={{ duration: 0.25 }}
-          aria-hidden="true"
-          className="absolute inset-0 flex flex-wrap items-center justify-center gap-x-14 gap-y-12 -rotate-12 scale-125 pointer-events-none"
+    <div className="ks-zine admin-layout min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col lg:flex-row overflow-x-clip">
+      <header className="lg:hidden bg-[var(--bg-contrast-band)] border-b border-[var(--border-card)] px-5 py-4 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={handleLogoClick}
+          className="flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-[var(--accent-action)]"
+          title="Kohi Sekai"
         >
-          {Array.from({ length: 36 }).map((_, i) => (
-            <span
-              key={i}
-              className="text-xl font-black tracking-[0.25em] uppercase text-[var(--text-primary)] whitespace-nowrap"
-            >
-              KOHI SEKAI
-            </span>
-          ))}
-        </motion.div>
+          <img
+            src={getAssetPath('/images/logos/logo.png')}
+            alt="Kohi Sekai Logo"
+            className="h-9 w-auto object-contain"
+          />
+        </button>
+        <span className="ks-mono-label text-[var(--accent-text)]">
+          ADMIN PORTAL
+        </span>
+      </header>
 
-        {/* Center Brand (Logo sudah memuat tulisan Kohi Sekai) */}
+      <motion.aside
+        animate={{ width: isTransitioning ? '256px' : '46%' }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden lg:flex relative shrink-0 bg-[var(--bg-contrast-band)] border-r border-[var(--border-card)] flex-col items-center justify-center p-12 overflow-hidden select-none"
+      >
+        <CoffeePatternBg variant="roast-grid" />
+
         <motion.div
-          animate={{ opacity: isTransitioning ? 0 : 1, scale: isTransitioning ? 0.92 : 1 }}
+          animate={{ opacity: isTransitioning ? 0 : 1, scale: isTransitioning ? 0.94 : 1 }}
           transition={{ duration: 0.25 }}
-          className="relative z-10 flex flex-col items-center text-center"
+          className="relative z-10 flex flex-col items-center text-center max-w-sm"
         >
           <div
             onClick={handleLogoClick}
-            className="w-96 h-36 mb-5 flex items-center justify-center cursor-pointer transition-transform active:scale-95 group"
+            className="w-80 h-32 mb-6 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
             title="Kohi Sekai"
           >
             <img
               src={getAssetPath('/images/logos/logo.png')}
               alt="Kohi Sekai Logo"
-              className="w-full h-full object-contain group-hover:brightness-110 transition-all"
+              className="w-full h-full object-contain"
             />
           </div>
 
-          <span className="text-xs font-bold tracking-[0.3em] text-[var(--primary)] uppercase">
-            Panel Admin
+          <span className="ks-mono-label text-[var(--accent-text)] mb-2">
+            MANAGEMENT SYSTEM
           </span>
 
-          <p className="text-xs text-[var(--text-secondary)] max-w-xs mt-3 leading-relaxed">
-            Kelola sesi 2-Shot Cheki, merch, dan leaderboard fans di sini.
+          <h2 className="ks-zine-display text-4xl text-[var(--text-on-dark)]">
+            KOHI SEKAI ADMIN
+          </h2>
+
+          <p className="text-sm text-[var(--text-on-dark-muted)] mt-3 leading-relaxed">
+            Kelola jadwal panggung, 2-Shot Cheki, katalog merch, FAQ, dan leaderboard fans dari satu panel.
           </p>
         </motion.div>
 
-        {/* Bottom Copyright */}
         <motion.div
           animate={{ opacity: isTransitioning ? 0 : 1 }}
           transition={{ duration: 0.2 }}
-          className="absolute bottom-10 left-12 z-10 text-[11px] text-[var(--text-secondary)]/60 font-medium"
+          className="absolute bottom-8 left-10 right-10 z-10 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between ks-mono-label text-[var(--text-on-dark-muted)]"
         >
-          Kohi Sekai
+          <span>KOHI SEKAI</span>
+          <span>YOGYAKARTA</span>
         </motion.div>
-      </motion.div>
+      </motion.aside>
 
-      {/* Right Panel: Login Form */}
-      <motion.div
+      <motion.main
         animate={{ opacity: isTransitioning ? 0 : 1 }}
         transition={{ duration: 0.25 }}
-        className="flex-1 bg-[var(--background)] flex items-center justify-center p-10"
+        className="relative flex-1 bg-[var(--bg-canvas)] flex items-center justify-center p-5 sm:p-10"
       >
-        <div className="w-full max-w-[420px] bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 shadow-2xl">
-          <div className="mb-6">
-            <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)]">
-              Masuk Admin
+        <CoffeePatternBg variant="linen-drift" />
+
+        <div className="relative z-10 w-full max-w-[440px] bg-[var(--bg-surface)] border border-[var(--border-card)] rounded-[4px] p-6 sm:p-8">
+          <div className="mb-6 pb-5 border-b border-[var(--border-subtle)]">
+            <span className="ks-mono-label text-[var(--accent-text)] block mb-1.5">
+              RESTRICTED ACCESS
+            </span>
+            <h1 className="ks-zine-display text-4xl text-[var(--text-primary)]">
+              ADMIN LOGIN
             </h1>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Login pakai akun admin kamu.
+            <p className="text-xs text-[var(--text-secondary)] mt-1.5">
+              Masuk dengan akun admin Kohi Sekai yang aktif.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-                Username
+              <label htmlFor="admin-username" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                USERNAME
               </label>
               <div className="relative">
-                <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
+                <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-xs pointer-events-none" />
                 <input
+                  id="admin-username"
                   type="text"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  className="w-full pl-10 pr-4 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                  placeholder="Username"
+                  className="w-full h-11 pl-10 pr-4 bg-[var(--bg-canvas)] border border-[var(--border-card)] text-[var(--text-primary)] rounded-[4px] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors text-base sm:text-sm"
+                  placeholder="Masukkan username"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5">
-                Password
+              <label htmlFor="admin-password" className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                PASSWORD
               </label>
               <div className="relative">
-                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]/70 text-sm pointer-events-none" />
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] text-xs pointer-events-none" />
                 <input
+                  id="admin-password"
                   type={showPassword ? 'text' : 'password'}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full pl-10 pr-11 py-3 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-all text-sm"
-                  placeholder="Password"
+                  className="w-full h-11 pl-10 pr-12 bg-[var(--bg-canvas)] border border-[var(--border-card)] text-[var(--text-primary)] rounded-[4px] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-action)] transition-colors text-base sm:text-sm"
+                  placeholder="Masukkan password"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                  tabIndex="-1"
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
-                  {showPassword ? <FaEyeSlash className="text-base" /> : <FaEye className="text-base" />}
+                  {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
                 </button>
               </div>
             </div>
 
-            {/* Cloudflare Turnstile Verification */}
             <div className="pt-1">
+              <span className="ks-mono-label block text-[var(--text-secondary)] mb-2">
+                VERIFIKASI KEAMANAN
+              </span>
               <TurnstileWidget
                 onVerify={(token) => setTurnstileToken(token)}
                 resetKey={turnstileResetKey}
@@ -258,34 +275,34 @@ const AdminLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[var(--primary)] text-[#1A1512] font-black py-3.5 px-4 rounded-xl hover:bg-[#F0A868] transition-all flex justify-center items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="w-full h-12 bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] rounded-[4px] transition-colors flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
             >
               {loading ? (
                 <>
-                  <FaSpinner className="animate-spin text-base" />
-                  <span>Sebentar...</span>
+                  <FaSpinner className="animate-spin text-sm" />
+                  <span>MEMERIKSA...</span>
                 </>
               ) : (
-                <span>Masuk</span>
+                <span>MASUK PANEL</span>
               )}
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-[var(--border)]">
+          <div className="mt-6 pt-5 border-t border-[var(--border-subtle)]">
             <button
+              type="button"
               onClick={() => navigate('/')}
-              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium text-xs transition-colors inline-flex items-center gap-2"
+              className="text-[var(--text-secondary)] hover:text-[var(--accent-text)] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors inline-flex items-center gap-2 min-h-[44px]"
             >
               <FaArrowLeft className="text-[11px]" />
-              <span>Balik ke website</span>
+              <span>KEMBALI KE WEBSITE</span>
             </button>
           </div>
         </div>
-      </motion.div>
+      </motion.main>
     </div>
   )
 }
 
 export default AdminLogin
-
 

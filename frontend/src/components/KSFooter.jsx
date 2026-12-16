@@ -1,163 +1,158 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { FaArrowUp } from 'react-icons/fa'
 import { Link } from 'react-router-dom'
-import { FaInstagram, FaYoutube, FaTiktok, FaSpotify, FaWhatsapp } from 'react-icons/fa'
-import { FaXTwitter } from 'react-icons/fa6'
 import api from '../lib/api'
-import { CremaContourOverlay, LatteWaveDivider, RisingSteam } from './ui/CoffeePatterns'
+import { formatSocialName, normalizeSocialUrl, parseSocialLinks } from './home-v2/socialUtils'
+import CoffeePatternBg from './ui/CoffeePatternBg'
+
+const PAGES = [
+  { name: 'Home', href: '/' },
+  { name: 'About Us', href: '/about' },
+  { name: 'Shop', href: '/shop' },
+  { name: 'Music', href: '/music' },
+]
 
 const KSFooter = ({ config: propConfig }) => {
-  const [config, setConfig] = useState(propConfig || {})
-  const [socialLinks, setSocialLinks] = useState([])
+  const [fetchedConfig, setFetchedConfig] = useState(null)
 
   useEffect(() => {
-    let isMounted = true
+    if (propConfig && Object.keys(propConfig).length > 0) return undefined
+    let mounted = true
     api.get('/config').then((res) => {
-      if (!isMounted) return
-      const data = res.data?.data || {}
-
-      let footerSettings = {}
-      try { footerSettings = JSON.parse(data.footer_settings) || {} } catch (e) { footerSettings = {} }
-      setConfig((prev) => ({ ...prev, ...footerSettings }))
-
-      let parsedSocials = []
-      try { parsedSocials = JSON.parse(data.social_links) || [] } catch (e) { parsedSocials = [] }
-      setSocialLinks(parsedSocials)
-    }).catch(console.error)
-    return () => { isMounted = false }
-  }, [])
-
-  const navLinks = [
-    { name: 'Home', href: '/' },
-    { name: 'About Us', href: '/about' },
-    { name: 'Shop', href: '/shop' },
-    { name: 'Music', href: '/music' },
-  ]
-
-  const getPlatformIcon = (platform) => {
-    switch (platform.toLowerCase()) {
-      case 'instagram': return FaInstagram
-      case 'twitter':
-      case 'twitter / x':
-      case 'x': return FaXTwitter
-      case 'youtube': return FaYoutube
-      case 'tiktok': return FaTiktok
-      case 'spotify': return FaSpotify
-      case 'whatsapp': return FaWhatsapp
-      default: return FaInstagram
+      if (!mounted) return
+      const raw = res.data?.data || {}
+      const parsed = {}
+      Object.keys(raw).forEach((key) => {
+        try {
+          parsed[key] = JSON.parse(raw[key])
+        } catch {
+          parsed[key] = raw[key]
+        }
+      })
+      setFetchedConfig(parsed)
+    }).catch(() => { })
+    return () => {
+      mounted = false
     }
+  }, [propConfig])
+
+  const activeConfig = propConfig && Object.keys(propConfig).length > 0 ? propConfig : (fetchedConfig || {})
+  const footer = activeConfig.footer_settings || activeConfig || {}
+  const socials = parseSocialLinks(activeConfig.social_links)
+    .map((item) => ({ ...item, href: normalizeSocialUrl(item?.url) }))
+    .filter((item) => item && item.href)
+  const year = new Date().getFullYear()
+  const creatorHandle = (footer.creator_text || '').trim() || '@ikifer'
+  const creatorUrl = normalizeSocialUrl(footer.creator_url) || 'https://instagram.com/ikifer'
+
+  const handleBackToTop = () => {
+    if (typeof window !== 'undefined' && window.__lenis?.scrollTo) {
+      window.__lenis.scrollTo(0, { duration: 1.05 })
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const displaySocials = socialLinks.filter((item) => item && item.url && item.url.trim() !== '')
-  const year = new Date().getFullYear()
-
   return (
-    <footer className="relative overflow-hidden bg-[var(--bg-contrast-band)] text-[var(--text-on-dark)] dark:bg-[var(--background)]">
-      <LatteWaveDivider bgClass="bg-[var(--bg-canvas)]" fillClass="fill-[var(--bg-contrast-band)] dark:fill-[var(--background)]" variant="a" />
-      <CremaContourOverlay />
-      <RisingSteam className="absolute right-8 top-16 h-44 w-36 text-[#E9D8C3]" />
+    <footer
+      className="relative z-10 overflow-hidden border-t border-[var(--border-section)] bg-[var(--bg-surface)] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] pt-10 text-[var(--text-primary)] md:py-10"
+      aria-label="Footer Kohi Sekai"
+    >
+      <CoffeePatternBg variant="footer-liquid" />
 
-      <div className="relative z-10 mx-auto max-w-[1400px] px-6 pt-10 lg:px-10 lg:pt-14">
-        <div className="grid gap-10 border-b border-[#F5EFE6]/15 pb-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-12">
+      <div className="relative z-10 mx-auto w-full max-w-[1380px] px-4 md:px-6 lg:px-10">
+        <div className="grid gap-8 border-b border-[var(--border-subtle)] pb-8 md:grid-cols-[1.45fr_0.8fr_0.8fr_auto] md:items-start">
           <div>
-            <Link to="/" className="inline-flex items-baseline gap-1" aria-label="Kohi Sekai, beranda">
-              <span className="font-display text-3xl font-black leading-none tracking-[-0.04em] text-[#F5EFE6]">KOHI</span>
-              <span className="font-display text-3xl font-black leading-none tracking-[-0.04em] text-[#E8A15C] italic">SEKAI</span>
+            <Link
+              to="/"
+              aria-label="Kohi Sekai, beranda"
+              className="ks-zine-display inline-flex min-h-[44px] items-center gap-1.5 text-3xl leading-none tracking-[-0.02em] transition-opacity hover:opacity-85 sm:text-4xl"
+            >
+              <span className="text-[var(--text-primary)]">KOHI</span>
+              <span className="text-[var(--accent-primary)]">SEKAI</span>
             </Link>
-            {config?.tagline && (
-              <p className="mt-2 text-[10px] font-black uppercase tracking-[0.24em] text-[#C9B8A4]">
-                {config.tagline}
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
+              {footer.brand_description || 'Seperti kopi, kami hadir untuk beri tambahan energi.'}
+            </p>
+            {footer.location ? (
+              <p className="mt-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {footer.location}
               </p>
-            )}
-            {config?.brand_description && (
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#C9B8A4]">
-                {config.brand_description}
-              </p>
-            )}
-
-            {config?.location && (
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#F5EFE6]/25 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E8A15C]" aria-hidden="true" />
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#C9B8A4]">
-                  {config.location}
-                </span>
-              </div>
-            )}
+            ) : null}
           </div>
 
-          <div>
-            <h4 className="text-[10px] font-black uppercase tracking-[0.26em] text-[#E8A15C]">Navigasi</h4>
-            <ul className="mt-4 space-y-2.5">
-              {navLinks.map((link) => (
-                <li key={link.href}>
+          <nav aria-label="Menu">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              Menu
+            </span>
+            <ul className="mt-2 space-y-0.5 text-sm font-medium text-[var(--text-secondary)] md:mt-3.5 md:space-y-1.5">
+              {PAGES.map((item) => (
+                <li key={item.href}>
                   <Link
-                    to={link.href}
-                    className="group inline-flex items-center gap-2 text-sm font-semibold text-[#C9B8A4] transition-colors hover:text-[#F5EFE6]"
+                    to={item.href}
+                    className="group inline-flex min-h-[44px] items-center gap-1.5 py-1 transition-colors hover:text-[var(--accent-text)] md:min-h-0"
                   >
-                    <span className="h-px w-0 bg-[#E8A15C] transition-all group-hover:w-3" aria-hidden="true" />
-                    {link.name}
+                    <span>{item.name}</span>
+                    <span className="font-mono text-xs opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">→</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          <div>
-            <h4 className="text-[10px] font-black uppercase tracking-[0.26em] text-[#E8A15C]">Ikuti Kami</h4>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              {displaySocials.map(({ platform, url }) => {
-                const Icon = getPlatformIcon(platform)
-                let label = platform
-                if (label.toLowerCase().includes('twitter')) label = 'X'
+          {socials.length > 0 ? (
+            <nav aria-label="Social Media">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                Social Media
+              </span>
+              <ul className="mt-2 space-y-0.5 text-sm font-medium text-[var(--text-secondary)] md:mt-3.5 md:space-y-1.5">
+                {socials.map((entry) => (
+                  <li key={`${entry.platform}-${entry.url}`}>
+                    <a
+                      href={entry.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex min-h-[44px] items-center gap-1.5 py-1 transition-colors hover:text-[var(--accent-text)] md:min-h-0"
+                    >
+                      <span>{formatSocialName(entry)}</span>
+                      <span className="font-mono text-xs opacity-60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : <div />}
 
-                return (
-                  <a
-                    key={platform}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    title={label}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#F5EFE6]/20 px-3 text-[10px] font-black uppercase tracking-[0.1em] text-[#C9B8A4] transition-colors hover:border-[#E8A15C] hover:text-[#F5EFE6]"
-                  >
-                    <Icon size={13} aria-hidden="true" />
-                    <span className="truncate">{label}</span>
-                  </a>
-                )
-              })}
-              {displaySocials.length === 0 && (
-                <p className="col-span-2 text-[11px] leading-relaxed text-[#C9B8A4]/70">
-                  Kanal sosial belum diatur di CMS.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 border-b border-[#F5EFE6]/10 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C9B8A4]/70">
-            {config?.copyright_text || `© ${year} KOHI SEKAI. ALL RIGHTS RESERVED.`}
-          </p>
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#C9B8A4]/60">
-            <a
-              href={config?.creator_url || 'https://instagram.com/ikifer'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-[#F5EFE6]"
+          <div className="flex items-center justify-between gap-4 md:flex-col md:items-end md:gap-3.5">
+            <button
+              type="button"
+              onClick={handleBackToTop}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
             >
-              {(!config?.creator_text || config.creator_text === 'Created by @ikifer') ? '@ikifer' : config.creator_text}
-            </a>
-            <span aria-hidden="true">·</span>
-            <Link to="/admin/login" className="transition-colors hover:text-[#E8A15C]">
-              Login Staff
+              <span>Back to Top</span>
+              <FaArrowUp size={10} aria-hidden="true" />
+            </button>
+
+            <Link
+              to="/admin/login"
+              className="inline-flex min-h-[44px] items-center font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)] transition-colors hover:text-[var(--accent-text)] md:min-h-0"
+            >
+              Staff Login
             </Link>
           </div>
         </div>
-      </div>
 
-      <div className="relative overflow-hidden pt-4" aria-hidden="true">
-        <p className="whitespace-nowrap text-center font-display text-[19vw] font-black leading-[0.72] tracking-[-0.06em] text-[#F5EFE6]/[0.055] sm:text-[18vw]">
-          KOHI SEKAI
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5 text-xs font-medium text-[var(--text-muted)]">
+          <span>{footer.copyright_text || `© ${year} Kohi Sekai. All rights reserved.`}</span>
+          <a
+            href={creatorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--accent-text)] md:min-h-0"
+          >
+            Site by {creatorHandle}
+          </a>
+        </div>
       </div>
     </footer>
   )

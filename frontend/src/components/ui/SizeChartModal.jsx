@@ -1,5 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion'
-import { FaTimes, FaRulerCombined, FaInfoCircle } from 'react-icons/fa'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { FaInfoCircle, FaRulerCombined, FaTimes } from 'react-icons/fa'
 
 const SIZE_CHART_DATA = [
   { size: 'S', width: '48 cm', length: '68 cm', sleeve: '20 cm' },
@@ -11,76 +11,80 @@ const SIZE_CHART_DATA = [
 ]
 
 const SizeChartModal = ({ isOpen, onClose, itemName = 'Apparel Kohi Sekai' }) => {
+  const reduceMotion = useReducedMotion()
   if (!isOpen) return null
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85">
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center bg-[#14100D]/85 p-4"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Panduan Ukuran"
+      >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
+          exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-lg bg-[#241E19] border border-[#3A2E24] rounded-3xl p-5 sm:p-6 shadow-2xl overflow-hidden"
+          className="relative w-full max-w-lg overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] sm:p-6"
         >
-          {/* Close button */}
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
             aria-label="Tutup"
           >
-            <FaTimes size={12} />
+            <FaTimes size={12} aria-hidden="true" />
           </button>
 
-          {/* Title */}
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-[#E8944A]/15 text-[#E8944A] flex items-center justify-center text-sm shrink-0">
-              <FaRulerCombined />
+          <div className="mb-4 flex items-center gap-3 pr-10">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-[var(--bg-surface-alt)] text-[var(--accent-text)]">
+              <FaRulerCombined size={15} aria-hidden="true" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-text-primary uppercase tracking-tight">
-                Panduan Ukuran (Size Chart)
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold uppercase tracking-[0.06em] text-[var(--text-primary)] sm:text-base">
+                Size Chart
               </h3>
-              <p className="text-[11px] text-text-secondary truncate max-w-xs">{itemName}</p>
+              <p className="truncate text-xs text-[var(--text-secondary)]">{itemName}</p>
             </div>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto rounded-2xl border border-[#3A2E24] bg-[#1A1512] mb-4">
-            <table className="w-full text-xs text-left border-collapse">
+          <div className="mb-4 overflow-x-auto rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+            <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#3A2E24] bg-[#241E19] text-text-secondary uppercase tracking-wider text-[10px] font-black">
-                  <th className="py-2.5 px-3 font-mono">Size</th>
-                  <th className="py-2.5 px-3">Lebar Dada</th>
-                  <th className="py-2.5 px-3">Panjang Baju</th>
-                  <th className="py-2.5 px-3">Panjang Lengan</th>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                  <th className="px-3 py-2.5 font-mono">Size</th>
+                  <th className="px-3 py-2.5">Lebar Dada</th>
+                  <th className="px-3 py-2.5">Panjang Baju</th>
+                  <th className="px-3 py-2.5">Lengan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3A2E24]/60 font-mono">
+              <tbody className="divide-y divide-[var(--border-subtle)] font-mono tabular-nums">
                 {SIZE_CHART_DATA.map((row) => (
-                  <tr key={row.size} className="hover:bg-[#241E19]/50 transition-colors">
-                    <td className="py-2 px-3 font-black text-[#E8944A]">{row.size}</td>
-                    <td className="py-2 px-3 text-text-primary">{row.width}</td>
-                    <td className="py-2 px-3 text-text-primary">{row.length}</td>
-                    <td className="py-2 px-3 text-text-secondary">{row.sleeve}</td>
+                  <tr key={row.size} className="hover:bg-[var(--bg-surface)]">
+                    <td className="px-3 py-2 font-bold text-[var(--accent-text)]">{row.size}</td>
+                    <td className="px-3 py-2 text-[var(--text-primary)]">{row.width}</td>
+                    <td className="px-3 py-2 text-[var(--text-primary)]">{row.length}</td>
+                    <td className="px-3 py-2 text-[var(--text-secondary)]">{row.sleeve}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {/* Notes */}
-          <div className="p-3 rounded-xl bg-[#1A1512] border border-[#3A2E24] flex items-start gap-2.5 mb-4">
-            <FaInfoCircle className="text-[#E8944A] shrink-0 mt-0.5 text-xs" />
-            <p className="text-[11px] text-text-secondary leading-relaxed">
-              Toleransi ukuran ±1-2 cm karena proses jahit konveksi. Bahan menggunakan katun combed / dryfit premium dengan stretch ringan.
+          <div className="mb-5 flex items-start gap-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+            <FaInfoCircle className="mt-0.5 shrink-0 text-xs text-[var(--accent-text)]" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              Toleransi ukuran +/- 1-2 cm karena proses jahit konveksi. Bahan menggunakan katun combed / dryfit dengan stretch ringan.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-[#E8944A] text-white font-black text-xs uppercase tracking-wider hover:bg-[#E8944A]/90 transition shadow-md active:scale-95"
+            className="ks-zine-btn ks-zine-btn-solid w-full"
           >
             Tutup Panduan Ukuran
           </button>
@@ -91,4 +95,3 @@ const SizeChartModal = ({ isOpen, onClose, itemName = 'Apparel Kohi Sekai' }) =>
 }
 
 export default SizeChartModal
-

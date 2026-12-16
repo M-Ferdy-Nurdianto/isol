@@ -3,7 +3,7 @@ import { groupTitlesByPeriod, sortIndividualTitles, getRankBadgeStyle } from '..
 import DigitalReceipt from '../../components/shop/DigitalReceipt'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { 
   FaUser, FaEnvelope, FaWhatsapp, FaInstagram, FaSignOutAlt, 
   FaHistory, FaTicketAlt, FaCheck, FaHourglassHalf, FaExternalLinkAlt, 
@@ -14,6 +14,8 @@ import {
 } from 'react-icons/fa'
 import { useFanAuth } from '../../context/FanAuthContext'
 
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
+import FooterWithConfig from '../../components/home-v2/FooterWithConfig'
 import { kohiToast } from '../../components/ui/KohiToast'
 import { webAlert } from '../../lib/webAlert'
 import { getAssetPath } from '../../lib/pathUtils'
@@ -29,7 +31,6 @@ const KSProfilePage = () => {
   const [showTitlesModal, setShowTitlesModal] = useState(false)
   const [loading, setLoading] = useState(false)
   
-  // Member & Official Asset Picker States (Anti Storage Bloat)
   const [members, setMembers] = useState([])
   const [showAvatarPicker, setShowAvatarPicker] = useState(false)
   const [showBannerPicker, setShowBannerPicker] = useState(false)
@@ -39,7 +40,7 @@ const KSProfilePage = () => {
 
   const [avatarLoadError, setAvatarLoadError] = useState(false)
   const [bannerLoadError, setBannerLoadError] = useState(false)
-  const [customFanBanners, setCustomFanBanners] = useState(null) // null = not configured yet (use defaults), array = configured list
+  const [customFanBanners, setCustomFanBanners] = useState(null)
 
   useEffect(() => {
     setAvatarLoadError(false)
@@ -49,7 +50,6 @@ const KSProfilePage = () => {
     setBannerLoadError(false)
   }, [fanUser?.banner_url])
 
-  // Fetch official members & admin-uploaded fan banners
   useEffect(() => {
     api.get('/members')
       .then(res => {
@@ -74,9 +74,9 @@ const KSProfilePage = () => {
   }, [])
   
   const [showProfileModal, setShowProfileModal] = useState(false)
-  const [activeTab, setActiveTab] = useState('history') // default to history
+  const [activeTab, setActiveTab] = useState('history')
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState(null)
-  const [orderTypeFilter, setOrderTypeFilter] = useState('po') // 'po', 'ots', 'merch'
+  const [orderTypeFilter, setOrderTypeFilter] = useState('po')
   const [copiedId, setCopiedId] = useState(null)
   const [downloadingOrderId, setDownloadingOrderId] = useState(null)
   const [downloadingOrder, setDownloadingOrder] = useState(null)
@@ -112,7 +112,6 @@ const KSProfilePage = () => {
       setDownloadingOrderId(orderId)
       setDownloadingOrder(order)
       
-      // Wait for offscreen render
       await new Promise(resolve => setTimeout(resolve, 280))
 
       if (receiptDownloadRef.current) {
@@ -255,7 +254,6 @@ const KSProfilePage = () => {
     }
   }
 
-  // Change Password States & Handler
   const [showChangePassword, setShowChangePassword] = useState(false)
   const [passwordForm, setPasswordForm] = useState({
     current_password: '',
@@ -331,7 +329,6 @@ const KSProfilePage = () => {
     setShowBannerPicker(true)
   }
 
-  // Official Avatar Options List
   const avatarOptions = useMemo(() => {
     const list = [
       {
@@ -379,7 +376,6 @@ const KSProfilePage = () => {
     return list
   }, [members])
 
-  // Official Banner Options List (ONLY real 16:9 banners — never member profile photos)
   const bannerOptions = useMemo(() => {
     const defaultBanners = [
       {
@@ -412,7 +408,6 @@ const KSProfilePage = () => {
         }))
       : defaultBanners
 
-    // Legacy member-specific landscape banners ONLY (strictly banner_image_url, never image_url)
     members.forEach((m) => {
       if (m.member_id === 'group' || (m.nama_panggung || '').toLowerCase().includes('kohi sekai')) {
         return
@@ -432,7 +427,6 @@ const KSProfilePage = () => {
     return list
   }, [members, customFanBanners])
 
-  // Save selected avatar to Supabase
   const handleSaveAvatar = async (forcedUrl) => {
     const urlToSave = forcedUrl !== undefined ? forcedUrl : selectedAvatarOption
     try {
@@ -461,7 +455,6 @@ const KSProfilePage = () => {
     }
   }
 
-  // Save selected banner to Supabase
   const handleSaveBanner = async (forcedUrl) => {
     const urlToSave = forcedUrl !== undefined ? forcedUrl : selectedBannerOption
     try {
@@ -495,112 +488,113 @@ const KSProfilePage = () => {
 
     const profileBodyContent = (
       <div className="space-y-5">
-        {/* Fan Identity Highlight Banner */}
-        <div className="p-3.5 sm:p-4 bg-background border border-border rounded-2xl flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-white font-black text-xl shrink-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5 sm:p-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-[var(--accent-action)] font-display text-2xl font-extrabold text-[var(--on-primary)]">
               {currentUser?.image_url && !avatarLoadError ? (
                 <img
                   src={getAssetPath(currentUser.image_url)}
                   alt="Avatar"
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 <span>{currentUser?.nama?.charAt(0) || 'K'}</span>
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-black text-text-primary truncate">
+              <p className="truncate font-display text-xl font-extrabold uppercase text-[var(--text-primary)]">
                 {currentUser?.nama || 'Fan'}
               </p>
-              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span className="text-text-secondary text-xs font-mono">
-                  ID: {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0,8) || 'Member')}
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                  ID: {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0, 8) || 'Member')}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-success/10 text-success border border-success/20 rounded-full text-[9px] font-bold uppercase tracking-wider">
-                  <FaCheck className="text-[8px]" /> Terverifikasi
+                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[var(--success)]/30 bg-[var(--success)]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                  <FaCheck size={8} aria-hidden="true" /> Terverifikasi
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Personal Info Form Fields */}
         <div className="space-y-4">
-          {/* Nama Lengkap */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
-              <FaUser className="text-primary text-xs" /> Nama Lengkap
+            <label className="ks-mono-label flex items-center gap-2 text-[var(--text-secondary)]">
+              <FaUser className="text-[var(--accent-text)]" size={11} aria-hidden="true" />
+              <span>Nama Lengkap</span>
             </label>
-            <input 
+            <input
               type="text"
               value={profileForm.nama}
-              onChange={(e) => setProfileForm({...profileForm, nama: e.target.value})}
+              onChange={(e) => setProfileForm({ ...profileForm, nama: e.target.value })}
               placeholder="Masukkan nama lengkap Anda"
-              className="w-full p-3 bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary rounded-xl font-medium text-text-primary text-sm outline-none transition-all"
+              className="min-h-[44px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base font-medium text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--accent-action)] sm:text-sm"
             />
           </div>
 
-          {/* Email (Readonly) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center justify-between">
+            <label className="ks-mono-label flex items-center justify-between text-[var(--text-secondary)]">
               <span className="flex items-center gap-2">
-                <FaEnvelope className="text-primary text-xs" /> Email Akun
+                <FaEnvelope className="text-[var(--accent-text)]" size={11} aria-hidden="true" />
+                <span>Email Akun</span>
               </span>
-              <span className="text-[10px] text-text-secondary/70 lowercase font-normal">
+              <span className="text-[10px] lowercase font-normal text-[var(--text-muted)]">
                 (tidak dapat diubah)
               </span>
             </label>
-            <div className="p-3 bg-background/50 border border-border rounded-xl font-medium text-text-secondary text-sm truncate cursor-not-allowed" title="Email akun terdaftar tidak dapat diubah">
+            <div
+              className="min-h-[44px] cursor-not-allowed truncate rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] px-3.5 py-2.5 text-sm font-medium text-[var(--text-muted)]"
+              title="Email akun terdaftar tidak dapat diubah"
+            >
               {currentUser?.email || '-'}
             </div>
           </div>
 
-          {/* Nomor WhatsApp */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
-              <FaWhatsapp className="text-primary text-xs" /> Nomor WhatsApp
+            <label className="ks-mono-label flex items-center gap-2 text-[var(--text-secondary)]">
+              <FaWhatsapp className="text-[var(--accent-text)]" size={11} aria-hidden="true" />
+              <span>Nomor WhatsApp</span>
             </label>
-            <input 
+            <input
               type="tel"
               value={profileForm.whatsapp}
-              onChange={(e) => setProfileForm({...profileForm, whatsapp: e.target.value})}
+              onChange={(e) => setProfileForm({ ...profileForm, whatsapp: e.target.value })}
               placeholder="Contoh: 081234567890"
-              className="w-full p-3 bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary rounded-xl font-medium text-text-primary text-sm outline-none transition-all"
+              className="min-h-[44px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base font-medium text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--accent-action)] sm:text-sm"
             />
           </div>
 
-          {/* Instagram */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
-              <FaInstagram className="text-primary text-xs" /> Username Instagram
+            <label className="ks-mono-label flex items-center gap-2 text-[var(--text-secondary)]">
+              <FaInstagram className="text-[var(--accent-text)]" size={11} aria-hidden="true" />
+              <span>Username Instagram</span>
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary font-bold text-sm">@</span>
-              <input 
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--text-muted)]">@</span>
+              <input
                 type="text"
                 value={profileForm.instagram}
-                onChange={(e) => setProfileForm({...profileForm, instagram: e.target.value.replace(/^@/, '')})}
+                onChange={(e) => setProfileForm({ ...profileForm, instagram: e.target.value.replace(/^@/, '') })}
                 placeholder="username_instagram"
-                className="w-full p-3 pl-8 bg-background border border-border focus:border-primary focus:ring-1 focus:ring-primary rounded-xl font-medium text-text-primary text-sm outline-none transition-all"
+                className="min-h-[44px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] py-2.5 pl-8 pr-3.5 text-base font-medium text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--accent-action)] sm:text-sm"
               />
             </div>
           </div>
         </div>
 
-        {/* Keamanan & Ganti Password */}
-        <div className="pt-4 border-t border-border space-y-3">
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-text-secondary flex items-center gap-2">
-              <FaShieldAlt className="text-primary" /> Keamanan & Password
+            <label className="ks-mono-label flex items-center gap-2 text-[var(--text-secondary)]">
+              <FaShieldAlt className="text-[var(--accent-text)]" size={11} aria-hidden="true" />
+              <span>Keamanan &amp; Password</span>
             </label>
             {!showChangePassword ? (
               <button
                 type="button"
                 onClick={() => setShowChangePassword(true)}
-                className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1.5 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] transition-opacity hover:opacity-80"
               >
-                <FaKey size={11} /> Ubah Password
+                <FaKey size={11} aria-hidden="true" /> Ubah Password
               </button>
             ) : (
               <button
@@ -609,24 +603,24 @@ const KSProfilePage = () => {
                   setShowChangePassword(false)
                   setPasswordForm({ current_password: '', new_password: '', confirm_password: '' })
                 }}
-                className="text-xs font-bold text-text-secondary hover:text-text-primary flex items-center gap-1 transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
               >
-                <FaTimes size={11} /> Tutup Form Password
+                <FaTimes size={11} aria-hidden="true" /> Tutup Form Password
               </button>
             )}
           </div>
 
           {!showChangePassword ? (
-            <div className="p-3.5 bg-background border border-border rounded-xl flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0">
-                  <FaLock size={13} />
+            <div className="flex items-center justify-between gap-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--accent-text)]">
+                  <FaLock size={12} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-text-primary block tracking-wider">
+                  <span className="block text-xs font-bold tracking-wider text-[var(--text-primary)]">
                     ••••••••••••
                   </span>
-                  <span className="text-[10px] text-text-secondary block truncate">
+                  <span className="block truncate text-[11px] text-[var(--text-muted)]">
                     Bisa diperbarui kapan saja
                   </span>
                 </div>
@@ -634,22 +628,21 @@ const KSProfilePage = () => {
               <button
                 type="button"
                 onClick={() => setShowChangePassword(true)}
-                className="px-3 py-1.5 rounded-lg bg-surface hover:bg-background border border-border text-xs font-bold text-text-primary hover:text-primary transition-all flex items-center gap-1.5 shrink-0"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
               >
-                <FaKey size={10} className="text-primary" />
+                <FaKey size={10} className="text-[var(--accent-text)]" aria-hidden="true" />
                 <span>Ganti Password</span>
               </button>
             </div>
           ) : (
-            <form onSubmit={handleChangePassword} className="p-4 bg-background border border-border rounded-xl space-y-3 animate-fade-in">
-              <p className="text-[11px] text-text-secondary leading-relaxed">
+            <form onSubmit={handleChangePassword} className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-4">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 Atur password pribadi Anda untuk login berikutnya. Password minimal 6 karakter.
               </p>
 
-              {/* Password Saat Ini (Opsional jika login dari link email) */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase text-text-secondary block">
-                  Password Saat Ini <span className="font-normal text-text-secondary/70">(Kosongkan jika login via link email)</span>
+                <label className="ks-mono-label block text-[10px] text-[var(--text-secondary)]">
+                  Password Saat Ini <span className="font-normal text-[var(--text-muted)]">(Opsional)</span>
                 </label>
                 <div className="relative">
                   <input
@@ -657,21 +650,20 @@ const KSProfilePage = () => {
                     value={passwordForm.current_password}
                     onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
                     placeholder="Masukkan password saat ini (jika ada)"
-                    className="w-full p-2.5 pr-9 bg-surface border border-border focus:border-primary rounded-lg text-xs font-medium text-text-primary outline-none"
+                    className="min-h-[42px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-2.5 pr-9 text-base font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent-action)] sm:text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrentPw(!showCurrentPw)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showCurrentPw ? <FaEyeSlash size={12} /> : <FaEye size={12} />}
                   </button>
                 </div>
               </div>
 
-              {/* Password Baru */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase text-text-secondary block">
+                <label className="ks-mono-label block text-[10px] text-[var(--text-secondary)]">
                   Password Baru *
                 </label>
                 <div className="relative">
@@ -682,21 +674,20 @@ const KSProfilePage = () => {
                     value={passwordForm.new_password}
                     onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
                     placeholder="Minimal 6 karakter"
-                    className="w-full p-2.5 pr-9 bg-surface border border-border focus:border-primary rounded-lg text-xs font-medium text-text-primary outline-none"
+                    className="min-h-[42px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-2.5 pr-9 text-base font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent-action)] sm:text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPw(!showNewPw)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showNewPw ? <FaEyeSlash size={12} /> : <FaEye size={12} />}
                   </button>
                 </div>
               </div>
 
-              {/* Konfirmasi Password Baru */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase text-text-secondary block">
+                <label className="ks-mono-label block text-[10px] text-[var(--text-secondary)]">
                   Ulangi Password Baru *
                 </label>
                 <div className="relative">
@@ -707,12 +698,12 @@ const KSProfilePage = () => {
                     value={passwordForm.confirm_password}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
                     placeholder="Ketik ulang password baru"
-                    className="w-full p-2.5 pr-9 bg-surface border border-border focus:border-primary rounded-lg text-xs font-medium text-text-primary outline-none"
+                    className="min-h-[42px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-2.5 pr-9 text-base font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent-action)] sm:text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPw(!showConfirmPw)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     {showConfirmPw ? <FaEyeSlash size={12} /> : <FaEye size={12} />}
                   </button>
@@ -723,14 +714,14 @@ const KSProfilePage = () => {
                 <button
                   type="button"
                   onClick={() => setShowChangePassword(false)}
-                  className="px-3 py-2 rounded-lg bg-surface border border-border text-xs font-bold text-text-secondary hover:text-text-primary transition-colors"
+                  className="ks-zine-btn ks-zine-btn-outline min-h-[40px] px-4 text-xs"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={changingPassword}
-                  className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-md shadow-primary/20"
+                  className="ks-zine-btn ks-zine-btn-solid min-h-[40px] px-4 text-xs"
                 >
                   {changingPassword ? <FaSpinner className="animate-spin" /> : <FaSave />}
                   <span>Simpan Password</span>
@@ -744,23 +735,21 @@ const KSProfilePage = () => {
 
     return (
       <>
-        {/* DESKTOP MODAL (hidden md:flex) - SOLID DIALOG OVERLAY */}
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setShowProfileModal(false) }}
-          className="hidden md:flex fixed inset-0 z-50 bg-black/85 items-center justify-center p-4 sm:p-6 animate-fade-in"
+          className="hidden md:flex fixed inset-0 z-50 items-center justify-center bg-[#14100D]/85 p-6"
         >
-          <div className="bg-surface border border-border rounded-3xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden text-text-primary animate-scale-up">
-            {/* Fixed Header */}
-            <div className="bg-surface border-b border-border px-6 py-4 flex items-center justify-between shrink-0">
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <FaUserEdit size={18} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                  <FaUserEdit size={16} aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-text-primary tracking-tight uppercase">
-                    Informasi Pribadi & Profil
+                  <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+                    Informasi Pribadi &amp; Profil
                   </h2>
-                  <p className="text-xs text-text-secondary">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Kelola data identitas dan kontak akun fan Anda
                   </p>
                 </div>
@@ -768,23 +757,22 @@ const KSProfilePage = () => {
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}
-                className="w-9 h-9 rounded-xl bg-background border border-border text-text-secondary hover:text-text-primary flex items-center justify-center transition hover:border-primary/40"
+                aria-label="Tutup modal informasi pribadi"
+                className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
-                <FaTimes />
+                <FaTimes size={13} />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-6">
               {profileBodyContent}
             </div>
 
-            {/* Fixed Footer */}
-            <div className="bg-surface border-t border-border px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4">
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}
-                className="px-5 py-2.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-text-primary transition"
+                className="ks-zine-btn ks-zine-btn-outline"
               >
                 Tutup
               </button>
@@ -792,7 +780,7 @@ const KSProfilePage = () => {
                 type="button"
                 disabled={savingProfile}
                 onClick={handleSaveProfile}
-                className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
+                className="ks-zine-btn ks-zine-btn-solid disabled:opacity-50"
               >
                 {savingProfile ? <FaSpinner className="animate-spin" /> : <FaSave />}
                 <span>Simpan Perubahan</span>
@@ -801,50 +789,46 @@ const KSProfilePage = () => {
           </div>
         </div>
 
-        {/* MOBILE DRAWER (md:hidden) - BOTTOM-SHEET MODAL */}
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) setShowProfileModal(false) }}
-          className="md:hidden fixed inset-0 z-50 bg-black/85 flex flex-col justify-end animate-fade-in"
+          className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-[#14100D]/85"
         >
-          <div className="bg-surface border-t border-border rounded-t-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
-            {/* Drag Handle Bar */}
-            <div className="w-12 h-1.5 bg-border rounded-full mx-auto my-3 shrink-0" />
+          <div className="flex max-h-[92vh] flex-col overflow-hidden rounded-t-[12px] border-t border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+            <div className="mx-auto my-3 h-1 w-10 shrink-0 rounded-[2px] bg-[var(--border-strong)]" />
 
-            {/* Header */}
-            <div className="px-5 pb-3 border-b border-border flex items-center justify-between shrink-0">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <FaUserEdit size={14} />
+                <div className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                  <FaUserEdit size={14} aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-text-primary uppercase tracking-tight">
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                     Informasi Pribadi
                   </h3>
-                  <p className="text-[10px] text-text-secondary">
-                    Perbarui profil & nomor kontak
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Perbarui profil &amp; nomor kontak
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}
-                className="w-8 h-8 rounded-lg bg-background border border-border text-text-secondary hover:text-text-primary flex items-center justify-center"
+                aria-label="Tutup modal informasi pribadi"
+                className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
               >
                 <FaTimes size={12} />
               </button>
             </div>
 
-            {/* Scrollable Form Body */}
-            <div className="p-5 overflow-y-auto custom-scrollbar flex-1">
+            <div className="custom-scrollbar flex-1 overflow-y-auto p-5">
               {profileBodyContent}
             </div>
 
-            {/* Sticky Bottom Action Bar */}
-            <div className="sticky bottom-0 bg-surface border-t border-border p-4 flex items-center gap-2 shrink-0">
+            <div className="sticky bottom-0 flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
               <button
                 type="button"
                 onClick={() => setShowProfileModal(false)}
-                className="flex-1 py-3 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary text-center active:scale-95 transition"
+                className="ks-zine-btn ks-zine-btn-outline flex-1"
               >
                 Batal
               </button>
@@ -852,7 +836,7 @@ const KSProfilePage = () => {
                 type="button"
                 disabled={savingProfile}
                 onClick={handleSaveProfile}
-                className="flex-1 py-3 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-md active:scale-95 disabled:opacity-50 transition"
+                className="ks-zine-btn ks-zine-btn-solid flex-1 disabled:opacity-50"
               >
                 {savingProfile ? <FaSpinner className="animate-spin" /> : <FaSave />}
                 <span>Simpan</span>
@@ -876,90 +860,98 @@ const KSProfilePage = () => {
     })
 
     return (
-      <div className="bg-surface border border-border rounded-3xl shadow-xl overflow-hidden h-full flex flex-col">
-        {/* Header Panel - Solid Color, Deep Coffee */}
-        <div className="p-4 sm:p-6 border-b border-border bg-surface flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-primary block mb-0.5">
-                Kohi Stage Fan Vault
-              </span>
-              <h2 className="text-lg sm:text-xl font-black flex items-center gap-2 text-text-primary tracking-tight">
-                <FaHistory className="text-primary text-base" />
-                Riwayat Pesanan
-              </h2>
-            </div>
+      <div className="flex h-full flex-col overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)]">
+        <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="ks-zine-display flex items-center gap-2.5 text-2xl text-[var(--text-primary)] sm:text-3xl">
+              <FaHistory className="text-[var(--accent-text)]" size={20} aria-hidden="true" />
+              <span>Riwayat Pesanan</span>
+            </h2>
           </div>
 
-          {/* Filter PO vs OTS vs Merch - Fixed Grid (Tanpa Geser, Tidak Kepotong) */}
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 bg-background border border-border rounded-2xl w-full">
+          <div className="grid w-full grid-cols-3 gap-1 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-1">
             <button
               type="button"
               onClick={() => setOrderTypeFilter('po')}
-              className={`py-2.5 px-1 sm:px-3 rounded-xl transition-colors font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 ${
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] px-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-3 ${
                 orderTypeFilter === 'po'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface/60'
+                  ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span>PO</span>
-              <span className="text-xs font-bold opacity-80 tabular-nums">({poCount})</span>
+              <span className="font-mono text-[11px] tabular-nums opacity-85">({poCount})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setOrderTypeFilter('ots')}
-              className={`py-2.5 px-1 sm:px-3 rounded-xl transition-colors font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 ${
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] px-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-3 ${
                 orderTypeFilter === 'ots'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface/60'
+                  ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span>OTS</span>
-              <span className="text-xs font-bold opacity-80 tabular-nums">({otsCount})</span>
+              <span className="font-mono text-[11px] tabular-nums opacity-85">({otsCount})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setOrderTypeFilter('merch')}
-              className={`py-2.5 px-1 sm:px-3 rounded-xl transition-colors font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 ${
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] px-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-3 ${
                 orderTypeFilter === 'merch'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface/60'
+                  ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span className="sm:hidden">Merch</span>
               <span className="hidden sm:inline">Merchandise</span>
-              <span className="text-xs font-bold opacity-80 tabular-nums">({merchOrders.length})</span>
+              <span className="font-mono text-[11px] tabular-nums opacity-85">({merchOrders.length})</span>
             </button>
           </div>
         </div>
-        
-        {/* Content list */}
-        <div className="p-5 sm:p-6 flex-1 max-h-[650px] overflow-y-auto custom-scrollbar space-y-4">
+
+        <div className="flex-1 space-y-4 p-4 sm:p-6">
           {loading ? (
-            <div className="h-48 flex flex-col items-center justify-center gap-3">
-              <div className="w-9 h-9 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-              <p className="text-xs text-text-secondary uppercase tracking-widest font-black">Memuat riwayat...</p>
+            <div className="space-y-3" role="status" aria-live="polite" aria-label="Memuat riwayat pesanan">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+                    <div className="space-y-1.5">
+                      <div className="h-3.5 w-32 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                      <div className="h-3 w-24 rounded-[2px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                    </div>
+                    <div className="h-6 w-20 rounded-[4px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="h-4 w-44 rounded-[2px] bg-[var(--bg-surface)] motion-safe:animate-pulse" />
+                    <div className="h-9 w-28 rounded-[4px] bg-[var(--bg-surface-alt)] motion-safe:animate-pulse" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : orderTypeFilter === 'merch' ? (
-            /* MERCHANDISE ORDERS LIST */
             merchOrders.length === 0 ? (
-              <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center px-4 py-8">
-                <div className="w-20 h-20 bg-background border border-border rounded-3xl flex items-center justify-center text-primary mb-4">
-                  <FaBox className="text-3xl" />
+              <div className="flex min-h-[280px] flex-col items-center justify-center px-4 py-8 text-center">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                  <FaBox className="text-2xl" aria-hidden="true" />
                 </div>
-                <h3 className="text-lg font-black text-text-primary mb-2 uppercase tracking-wide">
+                <h3 className="ks-zine-display text-2xl text-[var(--text-primary)]">
                   Belum Ada Pesanan Merchandise
                 </h3>
-                <p className="text-text-secondary text-xs max-w-sm mb-6 leading-relaxed">
+                <p className="mt-2 mb-6 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
                   Kamu belum memiliki transaksi pemesanan merchandise. Kunjungi katalog Official Merch untuk mengoleksi item Kohi Sekai!
                 </p>
-                <button 
+                <button
+                  type="button"
                   onClick={() => navigate('/shop')}
-                  className="px-6 py-2.5 bg-primary text-white text-xs font-black uppercase tracking-wider rounded-full hover:bg-primary-hover transition-all shadow-md"
+                  className="ks-zine-btn ks-zine-btn-solid uppercase tracking-[0.06em]"
                 >
-                  Lihat Official Merch
+                  Lihat Official Merch →
                 </button>
               </div>
             ) : (
@@ -986,63 +978,59 @@ const KSProfilePage = () => {
                     ? 'Menunggu Verifikasi'
                     : 'Dibatalkan'
 
-                  // Semantic Status Colors Only: Emerald (Success/Paid/Completed), Amber (Pending/Process), Red (Cancelled)
                   const statusBadgeClass = (isCompleted || isPaid)
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    ? 'border-[var(--success)]/35 bg-[var(--success)]/12 text-[var(--success)]'
                     : (isShipped || isPacking || isPending)
-                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                    : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                    ? 'border-[var(--warning)]/35 bg-[var(--warning)]/12 text-[var(--warning)]'
+                    : 'border-[var(--danger)]/35 bg-[var(--danger)]/12 text-[var(--danger)]'
 
                   return (
                     <div
                       key={ord.id || idx}
-                      className="relative group bg-surface border border-border hover:border-border/80 rounded-2xl p-5 shadow-lg transition-all duration-200 overflow-hidden space-y-3"
+                      className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 sm:p-5"
                     >
-                      {/* Subtle neutral top divider */}
-                      <div className="absolute top-0 left-0 right-0 h-[2px] bg-border" />
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-background text-text-secondary border border-border">
-                            <FaBox size={10} /> Merchandise
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            <FaBox size={9} aria-hidden="true" /> Merchandise
                           </span>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-background text-text-secondary border border-border">
-                            {isShipping ? <FaTruck size={10} /> : <FaStore size={10} />}
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            {isShipping ? <FaTruck size={9} aria-hidden="true" /> : <FaStore size={9} aria-hidden="true" />}
                             {isShipping ? 'Dikirim' : 'Ambil di Event'}
                           </span>
                           <button
+                            type="button"
                             onClick={() => handleCopyOrderNumber(ord.order_number)}
-                            className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-text-primary hover:text-primary transition-colors px-2 py-0.5 rounded-md hover:bg-background"
+                            className="inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--accent-text)]"
                             title="Klik untuk salin"
                           >
                             <span>#{ord.order_number}</span>
-                            <FaCopy size={11} className={copiedId === ord.order_number ? 'text-primary' : 'opacity-40'} />
+                            <FaCopy size={11} className={copiedId === ord.order_number ? 'text-[var(--accent-text)]' : 'opacity-45'} />
                           </button>
                         </div>
 
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${statusBadgeClass}`}>
+                        <span className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${statusBadgeClass}`}>
                           {statusLabel}
                         </span>
                       </div>
 
                       <div className="space-y-2 py-1">
                         {(ord.merch_order_items || []).map((it, i) => (
-                          <div key={i} className="flex justify-between items-start gap-3 text-xs">
-                            <span className="font-bold text-text-primary min-w-0 flex-1 leading-snug">
+                          <div key={i} className="flex items-start justify-between gap-3 text-xs">
+                            <span className="min-w-0 flex-1 font-bold leading-snug text-[var(--text-primary)]">
                               {it.quantity}x {it.item_name} {it.size ? `(${it.size})` : ''}
                             </span>
-                            <span className="font-mono text-text-secondary whitespace-nowrap shrink-0">
+                            <span className="shrink-0 whitespace-nowrap font-mono tabular-nums text-[var(--text-secondary)]">
                               Rp {((it.harga || 0) * (it.quantity || 1)).toLocaleString('id-ID')}
                             </span>
                           </div>
                         ))}
                       </div>
 
-                      {/* Shipping Address & Tracking Info */}
                       {isShipping && ord.shipping_address && (
-                        <div className="text-[11px] text-text-secondary bg-background p-3 rounded-xl border border-border space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold text-text-primary">
-                            <FaMapMarkerAlt size={11} className="text-primary shrink-0" />
+                        <div className="space-y-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs text-[var(--text-secondary)]">
+                          <div className="flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                            <FaMapMarkerAlt size={11} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
                             <span>Alamat Pengiriman:</span>
                           </div>
                           <p className="leading-relaxed">
@@ -1054,12 +1042,12 @@ const KSProfilePage = () => {
                       )}
 
                       {(ord.shipping_courier || ord.tracking_number) && (
-                        <div className="text-[11px] bg-background border border-border p-3 rounded-xl flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
                           <div className="space-y-0.5">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary block">
+                            <span className="ks-mono-label block text-[10px] text-[var(--text-muted)]">
                               Info Pengiriman / Resi
                             </span>
-                            <p className="text-xs font-bold text-text-primary">
+                            <p className="font-bold text-[var(--text-primary)]">
                               {ord.shipping_courier ? `${ord.shipping_courier}` : 'Ekspedisi'}
                               {ord.tracking_number ? ` — ${ord.tracking_number}` : ''}
                             </p>
@@ -1068,9 +1056,9 @@ const KSProfilePage = () => {
                             <button
                               type="button"
                               onClick={() => handleCopyOrderNumber(ord.tracking_number)}
-                              className="px-2.5 py-1 rounded-lg bg-surface border border-border hover:border-primary text-xs font-bold text-text-primary flex items-center gap-1.5"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)]"
                             >
-                              <FaCopy size={10} className="text-primary" />
+                              <FaCopy size={10} className="text-[var(--accent-text)]" />
                               <span>{copiedId === ord.tracking_number ? 'Disalin' : 'Salin Resi'}</span>
                             </button>
                           )}
@@ -1078,14 +1066,14 @@ const KSProfilePage = () => {
                       )}
 
                       {ord.catatan && (
-                        <p className="text-[11px] text-text-secondary bg-background p-2.5 rounded-xl border border-border break-words [overflow-wrap:anywhere]">
-                          <strong className="text-text-primary">Catatan:</strong> {ord.catatan}
+                        <p className="break-words rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                          <strong className="text-[var(--text-primary)]">Catatan:</strong> {ord.catatan}
                         </p>
                       )}
 
                       {isCompleted && ord.confirmed_by && (
-                        <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
-                          <FaCheckCircle size={11} />
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
+                          <FaCheckCircle size={11} aria-hidden="true" />
                           <span>
                             {ord.confirmed_by === 'admin'
                               ? 'Pesanan diselesaikan oleh Admin'
@@ -1094,19 +1082,24 @@ const KSProfilePage = () => {
                         </p>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
-                        <span className="text-xs font-bold text-text-secondary">
-                          Total Bayar: <strong className="text-base font-black text-primary font-mono">Rp {(ord.total_harga || 0).toLocaleString('id-ID')}</strong>
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+                        <div>
+                          <span className="ks-mono-label block text-[10px] text-[var(--text-muted)]">
+                            Total Pembayaran
+                          </span>
+                          <span className="font-display text-2xl font-extrabold tabular-nums text-[var(--accent-text)]">
+                            Rp {(ord.total_harga || 0).toLocaleString('id-ID')}
+                          </span>
+                        </div>
                         <div className="flex flex-wrap items-center gap-2.5">
                           {ord.payment_proof_url && (
                             <a
                               href={ord.payment_proof_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-xs text-primary hover:underline flex items-center gap-1 font-bold"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
                             >
-                              <FaReceipt size={11} /> Bukti Bayar
+                              <FaReceipt size={11} aria-hidden="true" /> Bukti Bayar
                             </a>
                           )}
                           {(isCompleted || isPaid || isPacking || isShipped) ? (
@@ -1114,7 +1107,7 @@ const KSProfilePage = () => {
                               type="button"
                               onClick={() => handleDirectDownload(ord)}
                               disabled={downloadingOrderId === (ord.id || ord.order_number)}
-                              className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95 disabled:opacity-60"
+                              className="ks-zine-btn ks-zine-btn-solid text-xs uppercase tracking-[0.06em] disabled:opacity-60"
                             >
                               {downloadingOrderId === (ord.id || ord.order_number) ? (
                                 <>
@@ -1123,13 +1116,13 @@ const KSProfilePage = () => {
                                 </>
                               ) : (
                                 <>
-                                  <FaDownload size={12} />
+                                  <FaDownload size={12} aria-hidden="true" />
                                   <span>Unduh Nota</span>
                                 </>
                               )}
                             </button>
                           ) : !isCancelled ? (
-                            <span className="text-xs font-bold text-amber-400/90 bg-amber-500/10 px-3.5 py-2 rounded-xl border border-amber-500/20 inline-block">
+                            <span className="inline-block rounded-[4px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
                               Menunggu Verifikasi Admin
                             </span>
                           ) : null}
@@ -1137,9 +1130,9 @@ const KSProfilePage = () => {
                             <button
                               type="button"
                               onClick={() => setConfirmingMerchOrder(ord)}
-                              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-black text-xs flex items-center gap-1.5 transition-all active:scale-95"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] bg-[var(--success)] px-4 text-xs font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-90"
                             >
-                              <FaCheck size={11} />
+                              <FaCheck size={11} aria-hidden="true" />
                               <span>Konfirmasi Barang Sampai</span>
                             </button>
                           )}
@@ -1151,23 +1144,24 @@ const KSProfilePage = () => {
               </div>
             )
           ) : filteredOrders.length === 0 ? (
-            <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center px-4 py-8">
-              <div className="w-20 h-20 bg-background border border-border rounded-3xl flex items-center justify-center text-primary mb-4">
-                <FaShoppingBag className="text-3xl" />
+            <div className="flex min-h-[280px] flex-col items-center justify-center px-4 py-8 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                <FaShoppingBag className="text-2xl" aria-hidden="true" />
               </div>
-              <h3 className="text-lg font-black text-text-primary mb-2 uppercase tracking-wide">
+              <h3 className="ks-zine-display text-2xl text-[var(--text-primary)]">
                 {orderTypeFilter === 'ots' ? 'Belum Ada Pesanan OTS' : orderTypeFilter === 'po' ? 'Belum Ada Pesanan PO' : 'Belum Ada Riwayat Pesanan'}
               </h3>
-              <p className="text-text-secondary text-xs max-w-sm mb-6 leading-relaxed">
-                {orderTypeFilter === 'ots' 
-                  ? 'Kamu belum memiliki transaksi tiket OTS dengan akun ini.' 
+              <p className="mt-2 mb-6 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
+                {orderTypeFilter === 'ots'
+                  ? 'Kamu belum memiliki transaksi tiket OTS dengan akun ini.'
                   : 'Mari dukung oshi kamu dengan memesan tiket Cheki atau merchandise eksklusif!'}
               </p>
-              <button 
+              <button
+                type="button"
                 onClick={() => navigate('/shop')}
-                className="px-6 py-2.5 bg-primary text-white text-xs font-black uppercase tracking-wider rounded-full hover:bg-primary/90 transition-all shadow-md"
+                className="ks-zine-btn ks-zine-btn-solid uppercase tracking-[0.06em]"
               >
-                Kunjungi Kalender Shop
+                Kunjungi Kalender Shop →
               </button>
             </div>
           ) : (
@@ -1175,127 +1169,120 @@ const KSProfilePage = () => {
               {filteredOrders.map((order, idx) => {
                 const isOts = order.is_ots || order.order_number?.startsWith('KS-OTS')
                 const isCompleted = order.status === 'completed'
-  const isPaid = order.status === 'paid' || order.status === 'checked' || order.status === 'approved'
-  const isPending = order.status === 'pending'
-  const isCancelled = order.status === 'cancelled' || order.status === 'rejected'
-  const canDownload = isPaid || isCompleted
+                const isPaid = order.status === 'paid' || order.status === 'checked' || order.status === 'approved'
+                const isPending = order.status === 'pending'
+                const canDownload = isPaid || isCompleted
 
-                const displayOrderNumber = order.order_number || (order.id ? `#${order.id.substring(0,8).toUpperCase()}` : `#ORD-${idx+1}`)
+                const displayOrderNumber = order.order_number || (order.id ? `#${order.id.substring(0, 8).toUpperCase()}` : `#ORD-${idx + 1}`)
                 const totalItemCount = order.order_items?.reduce((sum, it) => sum + (it.quantity || 1), 0) || 1
                 const isCurrentlyDownloading = downloadingOrderId === (order.id || order.order_number)
 
                 return (
                   <div
                     key={order.id || idx}
-                    className="relative group bg-surface border border-border hover:border-primary/50 rounded-2xl p-5 shadow-lg transition-all duration-200 overflow-hidden"
+                    className="rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 sm:p-5"
                   >
-                    {/* Subtle neutral top divider */}
-                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-border" />
-
-                    {/* Top Row: PO/OTS badge, order number, and status */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border">
-                      <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         {isOts ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-background text-text-secondary border border-border">
-                            <FaQrcode size={10} /> OTS
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            <FaQrcode size={9} aria-hidden="true" /> OTS
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-background text-text-secondary border border-border">
-                            <FaTicketAlt size={10} /> PO
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            <FaTicketAlt size={9} aria-hidden="true" /> PO
                           </span>
                         )}
                         {isOts && (order.created_by === 'admin' || !order.created_by) ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-background text-text-secondary border border-border">
+                          <span className="inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                             Admin Input
                           </span>
                         ) : null}
                         {isOts && order.created_by === 'customer' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-background text-text-secondary border border-border">
+                          <span className="inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                             Order Sendiri
                           </span>
                         ) : null}
 
                         <button
+                          type="button"
                           onClick={() => handleCopyOrderNumber(displayOrderNumber.replace('#', ''))}
-                          className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-text-primary hover:text-primary transition-colors px-2 py-0.5 rounded-md hover:bg-background"
+                          className="inline-flex items-center gap-1.5 rounded-[2px] px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--accent-text)]"
                           title="Klik untuk salin nomor pesanan"
                         >
                           <span>{displayOrderNumber}</span>
-                          <FaCopy size={11} className={copiedId === displayOrderNumber.replace('#', '') ? 'text-primary' : 'opacity-40'} />
+                          <FaCopy size={11} className={copiedId === displayOrderNumber.replace('#', '') ? 'text-[var(--accent-text)]' : 'opacity-45'} />
                         </button>
                       </div>
 
-                      {/* Status Pill - Semantic colors only: Green (Paid/Selesai), Yellow (Pending), Red (Dibatalkan) */}
                       <div>
                         {isCompleted ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            <FaCheck size={11} /> Selesai
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                            <FaCheck size={10} aria-hidden="true" /> Selesai
                           </span>
                         ) : isPaid ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            <FaCheckCircle size={11} /> Paid
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                            <FaCheckCircle size={10} aria-hidden="true" /> Paid
                           </span>
                         ) : isPending ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            <FaHourglassHalf size={11} /> Pending
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">
+                            <FaHourglassHalf size={10} aria-hidden="true" /> Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
-                            <FaTimes size={11} /> Dibatalkan
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--danger)]/35 bg-[var(--danger)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--danger)]">
+                            <FaTimes size={10} aria-hidden="true" /> Dibatalkan
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Middle Section: Event & Items Details */}
-                    <div className="py-3.5 space-y-3">
+                    <div className="space-y-3 py-3.5">
                       <div>
-                        <div className="flex items-center gap-2 text-xs font-medium text-text-secondary mb-1">
-                          <FaCalendarAlt size={11} className="text-primary" />
+                        <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+                          <FaCalendarAlt size={11} className="text-[var(--accent-text)]" aria-hidden="true" />
                           <span>
-                            {order.events 
+                            {order.events
                               ? `${order.events.tanggal || ''} ${order.events.bulan || ''} ${order.events.tahun || ''}`.trim() || new Date(order.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
                               : new Date(order.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                           </span>
-                          <span>•</span>
-                          <span className="text-text-secondary">{order.events?.lokasi || 'Kohi Stage'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{order.events?.lokasi || 'Kohi Stage'}</span>
                         </div>
 
-                        <h3 className="text-lg font-black uppercase tracking-tight text-text-primary">
+                        <h3 className="ks-zine-display text-2xl text-[var(--text-primary)]">
                           {order.events ? order.events.nama : (order.merchandise ? order.merchandise.nama : 'Event Kohi Sekai')}
                         </h3>
                       </div>
 
-                      {/* Items Details Box */}
-                      <div className="bg-background rounded-xl p-3 border border-border space-y-2">
-                        <div className="flex justify-between items-center text-[11px] font-black uppercase tracking-widest text-text-secondary">
-                          <span>Rincian Tiket & Sesi</span>
-                          <span className="font-mono text-primary font-bold">{totalItemCount} Tiket</span>
+                      <div className="space-y-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+                        <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                          <span>Rincian Tiket &amp; Sesi</span>
+                          <span className="tabular-nums text-[var(--accent-text)]">{totalItemCount} Tiket</span>
                         </div>
 
                         {order.order_items && order.order_items.length > 0 ? (
-                          <div className="space-y-1.5 divide-y divide-border">
+                          <div className="divide-y divide-[var(--border-subtle)]">
                             {order.order_items.map((it, iIdx) => (
-                              <div key={iIdx} className="flex justify-between items-start gap-3 text-xs pt-1.5 first:pt-0">
-                                <span className="font-bold text-text-primary flex items-start gap-2 min-w-0 flex-1 leading-snug">
-                                  <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-mono text-[10px] font-black shrink-0 mt-0.5">
+                              <div key={iIdx} className="flex items-start justify-between gap-3 py-1.5 text-xs first:pt-0 last:pb-0">
+                                <span className="flex min-w-0 flex-1 items-start gap-2 font-bold leading-snug text-[var(--text-primary)]">
+                                  <span className="mt-0.5 shrink-0 rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--accent-text)]">
                                     {it.quantity}x
                                   </span>
                                   <span className="min-w-0 break-words">{it.item_name}</span>
                                 </span>
-                                <span className="font-mono text-zinc-400 font-medium whitespace-nowrap shrink-0">
+                                <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[var(--text-secondary)]">
                                   Rp {((it.price || 0) * (it.quantity || 1)).toLocaleString('id-ID')}
                                 </span>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="flex justify-between items-start gap-3 text-xs">
-                            <span className="font-bold text-text-primary flex items-center gap-1.5 min-w-0 flex-1">
-                              <FaUser className="text-primary text-[10px] shrink-0" />
+                          <div className="flex items-start justify-between gap-3 text-xs">
+                            <span className="flex min-w-0 flex-1 items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                              <FaUser className="shrink-0 text-[var(--accent-text)]" size={10} aria-hidden="true" />
                               <span className="truncate">{order.members?.nama_panggung ? `2-Shot with ${order.members.nama_panggung}` : 'Tiket Cheki'}</span>
                             </span>
-                            <span className="font-mono text-zinc-400 font-medium whitespace-nowrap shrink-0">
+                            <span className="shrink-0 whitespace-nowrap font-mono font-semibold tabular-nums text-[var(--text-secondary)]">
                               Rp {(order.total_harga || 0).toLocaleString('id-ID')}
                             </span>
                           </div>
@@ -1303,31 +1290,23 @@ const KSProfilePage = () => {
                       </div>
                     </div>
 
-                    {/* Perforation / Dashed Ticket Divider */}
-                    <div className="relative my-1">
-                      <div className="border-b border-dashed border-border" />
-                      <div className="absolute -left-7 -top-2 w-4 h-4 rounded-full bg-surface border border-border" />
-                      <div className="absolute -right-7 -top-2 w-4 h-4 rounded-full bg-surface border border-border" />
-                    </div>
-
-                    {/* Bottom Row: Total Price & Actions */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
+                    <div className="flex flex-col justify-between gap-3 border-t border-dashed border-[var(--border-card)] pt-3.5 sm:flex-row sm:items-center">
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-text-secondary block">
+                        <span className="ks-mono-label block text-[10px] text-[var(--text-muted)]">
                           Total Pembayaran
                         </span>
-                        <span className="text-xl font-mono font-black text-primary">
+                        <span className="font-display text-2xl font-extrabold tabular-nums text-[var(--accent-text)]">
                           Rp {(order.total_harga || 0).toLocaleString('id-ID')}
                         </span>
                       </div>
 
-                      {/* Action Button - Langsung Unduh Saja */}
                       <div>
                         {canDownload ? (
                           <button
+                            type="button"
                             onClick={() => handleDirectDownload(order)}
                             disabled={isCurrentlyDownloading}
-                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-wider shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-60"
+                            className="ks-zine-btn ks-zine-btn-solid w-full text-xs uppercase tracking-[0.06em] disabled:opacity-60 sm:w-auto"
                           >
                             {isCurrentlyDownloading ? (
                               <>
@@ -1336,13 +1315,13 @@ const KSProfilePage = () => {
                               </>
                             ) : (
                               <>
-                                <FaDownload size={13} />
+                                <FaDownload size={12} aria-hidden="true" />
                                 <span>Unduh Nota</span>
                               </>
                             )}
                           </button>
                         ) : (
-                          <span className="text-xs font-bold text-amber-400/90 bg-amber-500/10 px-3.5 py-2 rounded-xl border border-amber-500/20 inline-block">
+                          <span className="inline-block rounded-[4px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
                             Menunggu Verifikasi Admin
                           </span>
                         )}
@@ -1359,172 +1338,141 @@ const KSProfilePage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background bg-pattern-cross text-text-primary font-outfit overflow-hidden flex flex-col transition-colors duration-500 pb-20 md:pb-0">
-      
+    <div className="ks-zine relative flex min-h-screen flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-24 md:pb-0">
+      <CoffeePatternBg variant="roast-grid" watermarkText="FAN SPACE" />
 
-      <main className="flex-grow pt-8 sm:pt-28 pb-8 relative z-10 container mx-auto px-4 max-w-6xl">
-        {/* HERO / HEADER CARD */}
-        <div className="bg-surface border border-border rounded-3xl shadow-sm overflow-hidden mb-6 sm:mb-8">
-          
-          {/* Cover Photo - Deep Coffee Frame */}
-          <div className="h-36 sm:h-64 md:h-72 relative group overflow-hidden bg-[#100C0A] border-b-2 border-border">
+      <main className="relative z-10 mx-auto w-full max-w-[1380px] flex-1 px-4 pb-12 pt-6 md:px-6 lg:px-10 lg:py-10">
+        <section
+          aria-label="Profil Penggemar"
+          className="mb-8 overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)]"
+        >
+          <div className="group relative h-36 overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-contrast-band)] sm:h-52 md:h-60">
             {currentUser?.banner_url && !bannerLoadError ? (
-              <img 
-                src={getAssetPath(currentUser.banner_url)} 
-                alt="Cover" 
-                className="w-full h-full object-cover"
+              <img
+                src={getAssetPath(currentUser.banner_url)}
+                alt="Cover Banner Profil"
+                className="h-full w-full object-cover"
                 onError={() => setBannerLoadError(true)}
               />
             ) : (
-              /* Dedicated Default Banner: Distinct Roasted Espresso with Kohi Brand Watermark */
-              <div className="w-full h-full bg-[#120E0C] relative flex items-center justify-between px-5 sm:px-10 overflow-hidden select-none">
-                {/* Top Accent Line */}
-                <div className="absolute top-0 inset-x-0 h-[2px] bg-primary/80" />
-                {/* Bottom Accent Line */}
-                <div className="absolute bottom-0 inset-x-0 h-px bg-border/60" />
+              <div className="relative flex h-full w-full select-none items-center justify-between overflow-hidden bg-[var(--bg-contrast-band)] px-5 pb-6 text-[var(--text-on-dark)] sm:px-10 sm:pb-0">
+                <CoffeePatternBg variant="kinetic-band" />
 
-                {/* Dot Grid Pattern */}
-                <div 
-                  className="absolute inset-0 opacity-20 pointer-events-none" 
-                  style={{ 
-                    backgroundImage: 'radial-gradient(circle at 2px 2px, var(--primary) 1.5px, transparent 0)', 
-                    backgroundSize: '20px 20px' 
-                  }} 
-                />
-
-                {/* Left Side: Coffee Brand Emblem */}
-                <div className="relative z-10 flex items-center gap-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-surface border border-primary/30 flex items-center justify-center text-primary font-black text-base sm:text-lg shadow-inner shrink-0">
+                <div className="relative z-10 flex items-center gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-[#F4EFE6]/20 bg-[#27201B] font-display text-xl font-extrabold text-[#E8944A] sm:h-12 sm:w-12">
                     KS
                   </div>
                   <div>
-                    <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.25em] font-mono text-primary font-bold block">
+                    <span className="ks-mono-label block text-[10px] text-[#E8944A]">
                       Official Fan Space
                     </span>
-                    <span className="text-sm sm:text-base font-black tracking-wider text-text-primary">
-                      KOHI SEKAI
-                    </span>
-                    <span className="text-[8px] text-text-secondary font-mono tracking-wider block mt-0.5 sm:hidden">
-                      コーヒーの世界
+                    <span className="ks-zine-display mt-0.5 block text-2xl tracking-[-0.02em] text-[#F4EFE6] sm:text-3xl">
+                      KOHI <span className="text-[#E8944A]">SEKAI</span>
                     </span>
                   </div>
                 </div>
 
-                {/* Right Side: Japanese Typography Watermark (desktop & tablet) */}
-                <div className="relative z-10 text-right opacity-35 hidden sm:block">
-                  <span className="text-2xl lg:text-3xl font-black tracking-tighter text-text-primary font-mono block">
-                    コーヒーの世界
+                <div className="relative z-10 hidden text-right sm:block">
+                  <span className="ks-mono-label block text-[10px] text-[var(--text-on-dark-muted)]">
+                    KOHI SEKAI FAN ID
                   </span>
-                  <span className="text-[9px] uppercase tracking-widest text-primary font-mono font-bold">
-                    Kohi Sekai Yogyakarta
+                  <span className="ks-mono-label mt-1 block text-xs text-[#F4EFE6]">
+                    OFFICIAL ROASTERY ARCHIVE
                   </span>
-                </div>
-
-                {/* Mobile Right: subtle decorative text stack */}
-                <div className="relative z-10 text-right opacity-25 sm:hidden flex flex-col items-end gap-0.5">
-                  <span className="text-lg font-black tracking-tight text-text-primary font-mono">世界</span>
-                  <span className="text-[7px] uppercase tracking-widest text-primary font-mono font-bold">YGK</span>
                 </div>
               </div>
             )}
 
-            {/* Cover Overlay Button — mobile: tap-only via opacity-0 + active:opacity-100, desktop: hover */}
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300 opacity-0 active:opacity-100 md:opacity-0 md:group-hover:opacity-100">
-              <button 
+            <div className="absolute inset-0 flex items-center justify-center bg-[#14100D]/45 opacity-0 transition-opacity duration-200 active:opacity-100 md:group-hover:opacity-100">
+              <button
                 type="button"
                 onClick={handleOpenBannerPicker}
-                className="flex items-center gap-2 px-4 py-2 bg-black/85 hover:bg-black text-white border border-primary/50 hover:border-primary rounded-full font-bold text-xs md:text-sm transition-all shadow-xl active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[#E8944A] bg-[#14100D]/90 px-4 text-xs font-bold uppercase tracking-[0.08em] text-[#F4EFE6] transition-colors hover:bg-[#E8944A] hover:text-[#14100D]"
               >
-                <FaImage className="text-primary" />
+                <FaImage size={12} aria-hidden="true" />
                 <span>Pilih Banner Cover</span>
               </button>
             </div>
           </div>
 
-          {/* Profile Details Container */}
-          <div className="px-5 sm:px-8 pb-6 relative">
-            {/* Avatar & Profile Identity */}
-            <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-6 -mt-12 md:-mt-16 relative z-10">
-              
-              <div className="relative group shrink-0 w-fit">
-                <div className="w-20 h-20 md:w-32 md:h-32 rounded-2xl border-4 border-surface bg-primary flex items-center justify-center text-white shadow-md overflow-hidden relative">
+          <div className="relative px-5 pb-6 sm:px-8">
+            <div className="relative z-10 -mt-11 flex flex-col gap-4 md:-mt-14 md:flex-row md:items-start md:gap-6">
+              <div className="group relative w-fit shrink-0">
+                <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-[4px] border-4 border-[var(--bg-surface)] bg-[var(--accent-action)] text-[var(--on-primary)] md:h-28 md:w-28">
                   {currentUser?.image_url && !avatarLoadError ? (
-                    <img 
-                      src={getAssetPath(currentUser.image_url)} 
-                      alt="Profile" 
-                      className="w-full h-full object-cover" 
+                    <img
+                      src={getAssetPath(currentUser.image_url)}
+                      alt={currentUser?.nama || 'Profil'}
+                      className="h-full w-full object-cover"
                       onError={() => setAvatarLoadError(true)}
                     />
                   ) : (
-                    <div className="w-full h-full bg-primary flex items-center justify-center">
-                      <span className="text-3xl md:text-5xl font-black uppercase tracking-wider">{currentUser?.nama?.charAt(0) || 'K'}</span>
-                    </div>
+                    <span className="font-display text-4xl font-extrabold uppercase md:text-5xl">
+                      {currentUser?.nama?.charAt(0) || 'K'}
+                    </span>
                   )}
-                  
-                  {/* Pick Avatar Overlay (Desktop hover only) */}
-                  <div 
+
+                  <button
+                    type="button"
                     onClick={handleOpenAvatarPicker}
-                    className="hidden md:flex absolute inset-0 bg-black/40 transition-opacity duration-300 items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100"
+                    aria-label="Pilih foto profil resmi"
+                    className="hidden md:flex absolute inset-0 items-center justify-center bg-[#14100D]/55 text-[#F4EFE6] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                     title="Pilih foto profil resmi idol"
                   >
-                    <FaCamera className="text-2xl text-white" />
-                  </div>
+                    <FaCamera size={18} aria-hidden="true" />
+                  </button>
                 </div>
-                {/* Small camera icon explicitly shown on mobile */}
-                <button 
+
+                <button
                   type="button"
                   onClick={handleOpenAvatarPicker}
-                  className="md:hidden absolute -bottom-1.5 -right-1.5 w-7 h-7 bg-surface border-2 border-border text-primary rounded-full flex items-center justify-center shadow-sm z-20"
+                  aria-label="Pilih foto profil resmi"
+                  className="md:hidden absolute -bottom-1.5 -right-1.5 z-20 flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]"
                   title="Pilih foto profil resmi idol"
                 >
-                  <FaCamera className="text-[11px]" />
+                  <FaCamera size={11} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Name, ID, Verification, Titles, and Actions */}
-              <div className="flex-1 w-full min-w-0 md:pt-16 pb-1 flex flex-col gap-2.5">
-                {/* Baris 1: Nama + Tombol Aksi Desktop (sejajar vertikal dengan baris nama) */}
-                <div className="flex items-center justify-between gap-4 min-w-0">
-                  <h1 className="text-2xl md:text-3xl font-black text-text-primary tracking-tight truncate min-w-0 flex-1">
+              <div className="flex w-full min-w-0 flex-1 flex-col gap-3 pb-1 md:pt-14">
+                <div className="flex min-w-0 items-center justify-between gap-4">
+                  <h1 className="ks-zine-display min-w-0 flex-1 truncate text-3xl text-[var(--text-primary)] md:text-4xl">
                     {currentUser?.nama || 'Fan'}
                   </h1>
 
-                  {/* Desktop Action Buttons: sejajar vertikal dengan nama, tinggi sama, gap 10px */}
-                  <div className="hidden md:flex items-center gap-[10px] shrink-0">
+                  <div className="hidden shrink-0 items-center gap-2.5 md:flex">
                     <button
                       type="button"
                       onClick={handleOpenProfileModal}
-                      className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-surface hover:bg-background border border-border hover:border-primary/50 text-text-primary hover:text-primary text-xs font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-4 text-xs font-bold uppercase tracking-[0.06em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
                     >
-                      <FaUserEdit className="text-primary text-sm shrink-0" />
+                      <FaUserEdit className="shrink-0 text-[var(--accent-text)]" size={13} aria-hidden="true" />
                       <span>Informasi Pribadi</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#D65656]/10 hover:bg-[#D65656] border border-[#D65656]/35 hover:border-[#D65656] text-[#D65656] hover:text-white text-xs font-bold transition-all shadow-sm active:scale-95 whitespace-nowrap cursor-pointer"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 text-xs font-bold uppercase tracking-[0.06em] text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-white"
                       title="Keluar dari akun"
                     >
-                      <FaSignOutAlt className="text-xs shrink-0" />
+                      <FaSignOutAlt className="shrink-0" size={12} aria-hidden="true" />
                       <span>Keluar</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Baris 2: ID & Badge Fan Terverifikasi */}
-                <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                  <p className="text-text-secondary text-sm font-mono font-medium">
-                    ID: {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0,8) || 'Member')}
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <p className="font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
+                    FAN ID · {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0, 8) || 'Member')}
                   </p>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-success/10 text-success border border-success/20 rounded-full text-[10px] font-bold uppercase tracking-widest">
-                    <FaCheck className="text-[9px] shrink-0" /> Fan Terverifikasi
+                  <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                    <FaCheck size={8} className="shrink-0" aria-hidden="true" /> Fan Terverifikasi
                   </span>
                 </div>
 
-                {/* Baris 3: Kumpulan Badge Gelar (wrap rapi, ukuran seragam, warna per peringkat) */}
                 {individualTitles.length > 0 && (
-                  <div className="flex items-center gap-1.5 md:gap-2 flex-wrap min-w-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {individualTitles.map((item, idx) => {
                       const rankStyle = getRankBadgeStyle(item.rank)
                       return (
@@ -1532,10 +1480,10 @@ const KSProfilePage = () => {
                           key={idx}
                           type="button"
                           onClick={() => setShowTitlesModal(true)}
-                          className={`inline-flex items-center gap-1.5 h-7 px-2.5 md:px-3 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-wider border shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer max-w-full ${rankStyle.badge}`}
+                          className={`inline-flex min-h-[32px] max-w-full cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 font-mono text-[11px] font-bold uppercase tracking-wider transition-opacity ${rankStyle.badge}`}
                           title="Klik untuk melihat rincian gelar"
                         >
-                          <FaCrown className={`${rankStyle.icon} text-[11px] shrink-0`} />
+                          <FaCrown className={`${rankStyle.icon} shrink-0`} size={11} aria-hidden="true" />
                           <span className="truncate">{item.displayLabel}</span>
                         </button>
                       )
@@ -1543,168 +1491,150 @@ const KSProfilePage = () => {
                   </div>
                 )}
 
-                {/* Mobile Action Buttons: 1 baris penuh 2 kolom sama lebar, tinggi min 44px */}
-                <div className="md:hidden grid grid-cols-2 gap-2.5 w-full pt-0.5">
+                <div className="grid w-full grid-cols-2 gap-2.5 pt-1 md:hidden">
                   <button
                     type="button"
                     onClick={handleOpenProfileModal}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] w-full px-3 rounded-xl bg-surface hover:bg-background border border-primary/40 text-primary text-xs font-bold shadow-sm active:scale-95 transition-all"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)]"
                   >
-                    <FaUserEdit size={13} className="shrink-0" />
+                    <FaUserEdit size={13} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
                     <span className="truncate">Informasi Pribadi</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] w-full px-3 rounded-xl bg-[#D65656]/10 hover:bg-[#D65656] border border-[#D65656]/35 hover:border-[#D65656] text-[#D65656] hover:text-white text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 text-xs font-bold text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-white"
                     title="Keluar dari akun"
                   >
-                    <FaSignOutAlt size={12} className="shrink-0" />
+                    <FaSignOutAlt size={12} className="shrink-0" aria-hidden="true" />
                     <span className="truncate">Keluar</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* CONTENT LAYOUT - Riwayat Pesanan Sebagai Poin Utama */}
-        {/* Desktop Layout - Riwayat Pesanan Full Width */}
-        <div className="hidden md:block w-full">
+        <section aria-label="Riwayat Pesanan">
           {renderOrderHistory()}
+        </section>
+
+        <div style={{ position: 'fixed', left: '-9999px', top: '-9999px', pointerEvents: 'none', zIndex: -999 }}>
+          {downloadingOrder && (
+            <div ref={receiptDownloadRef}>
+              <DigitalReceipt
+                hideActions={true}
+                data={(() => {
+                  const isMerchOrder = Boolean(downloadingOrder.merch_order_items || downloadingOrder.order_number?.startsWith('KS-MCH') || downloadingOrder.order_number?.startsWith('MERCH'))
+                  return {
+                    isMerch: isMerchOrder,
+                    orderNumber: downloadingOrder.order_number || `#${downloadingOrder.id?.substring(0, 8)}`,
+                    eventName: isMerchOrder
+                      ? (downloadingOrder.delivery_method === 'shipping' ? 'Merchandise (Pengiriman)' : 'Merchandise (Ambil di Event)')
+                      : (downloadingOrder.events?.nama || 'Event Kohi Sekai'),
+                    eventDate: isMerchOrder
+                      ? new Date(downloadingOrder.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                      : (downloadingOrder.events ? `${downloadingOrder.events.tanggal || ''} ${downloadingOrder.events.bulan || ''} ${downloadingOrder.events.tahun || ''}`.trim() : '-'),
+                    isSpecial: !isMerchOrder && !!downloadingOrder.events?.is_special,
+                    themeColor: downloadingOrder.events?.theme_color || 'var(--primary)',
+                    items: isMerchOrder
+                      ? (downloadingOrder.merch_order_items || []).map(it => ({
+                          name: it.size ? `${it.item_name} (${it.size})` : it.item_name,
+                          quantity: it.quantity || 1,
+                          price: it.harga || 0
+                        }))
+                      : (downloadingOrder.order_items && downloadingOrder.order_items.length > 0
+                          ? downloadingOrder.order_items.map(it => ({
+                              name: it.item_name,
+                              quantity: it.quantity,
+                              price: it.price
+                            }))
+                          : [{
+                              name: downloadingOrder.events?.nama || 'Tiket Cheki',
+                              quantity: 1,
+                              price: downloadingOrder.total_harga || 0
+                            }]),
+                    nama: downloadingOrder.nama_lengkap || downloadingOrder.nama_pembeli || currentUser?.nama || 'Fan',
+                    kontak: downloadingOrder.whatsapp || downloadingOrder.email || currentUser?.whatsapp || currentUser?.email || '-',
+                    instagram: downloadingOrder.instagram || currentUser?.instagram || null,
+                    catatan: downloadingOrder.catatan || null,
+                    total: downloadingOrder.total_harga || 0,
+                    createdAt: new Date(downloadingOrder.created_at).toLocaleString('id-ID', {
+                      day: 'numeric', month: 'numeric', year: 'numeric',
+                      hour: '2-digit', minute: '2-digit'
+                    })
+                  }
+                })()}
+                isPreview={false}
+              />
+            </div>
+          )}
         </div>
-
-        {/* Mobile Layout - Riwayat Pesanan Full Width */}
-        <div className="md:hidden space-y-6">
-          {renderOrderHistory()}
-        </div>
-
-      
-      
-
-      
-      {/* Hidden Offscreen Container for Direct Download */}
-      <div style={{ position: 'fixed', left: '-9999px', top: '-9999px', pointerEvents: 'none', zIndex: -999 }}>
-        {downloadingOrder && (
-          <div ref={receiptDownloadRef}>
-            <DigitalReceipt
-              hideActions={true}
-              data={(() => {
-                const isMerchOrder = Boolean(downloadingOrder.merch_order_items || downloadingOrder.order_number?.startsWith('KS-MCH') || downloadingOrder.order_number?.startsWith('MERCH'))
-                return {
-                  isMerch: isMerchOrder,
-                  orderNumber: downloadingOrder.order_number || `#${downloadingOrder.id?.substring(0,8)}`,
-                  eventName: isMerchOrder
-                    ? (downloadingOrder.delivery_method === 'shipping' ? 'Merchandise (Pengiriman)' : 'Merchandise (Ambil di Event)')
-                    : (downloadingOrder.events?.nama || 'Event Kohi Sekai'),
-                  eventDate: isMerchOrder
-                    ? new Date(downloadingOrder.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-                    : (downloadingOrder.events ? `${downloadingOrder.events.tanggal || ''} ${downloadingOrder.events.bulan || ''} ${downloadingOrder.events.tahun || ''}`.trim() : '-'),
-                  isSpecial: !isMerchOrder && !!downloadingOrder.events?.is_special,
-                  themeColor: downloadingOrder.events?.theme_color || 'var(--primary)',
-                  items: isMerchOrder
-                    ? (downloadingOrder.merch_order_items || []).map(it => ({
-                        name: it.size ? `${it.item_name} (${it.size})` : it.item_name,
-                        quantity: it.quantity || 1,
-                        price: it.harga || 0
-                      }))
-                    : (downloadingOrder.order_items && downloadingOrder.order_items.length > 0 
-                        ? downloadingOrder.order_items.map(it => ({
-                            name: it.item_name,
-                            quantity: it.quantity,
-                            price: it.price
-                          }))
-                        : [{
-                            name: downloadingOrder.events?.nama || 'Tiket Cheki',
-                            quantity: 1,
-                            price: downloadingOrder.total_harga || 0
-                          }]),
-                  nama: downloadingOrder.nama_lengkap || downloadingOrder.nama_pembeli || currentUser?.nama || 'Fan',
-                  kontak: downloadingOrder.whatsapp || downloadingOrder.email || currentUser?.whatsapp || currentUser?.email || '-',
-                  instagram: downloadingOrder.instagram || currentUser?.instagram || null,
-                  catatan: downloadingOrder.catatan || null,
-                  total: downloadingOrder.total_harga || 0,
-                  createdAt: new Date(downloadingOrder.created_at).toLocaleString('id-ID', {
-                    day: 'numeric', month: 'numeric', year: 'numeric',
-                    hour: '2-digit', minute: '2-digit'
-                  })
-                }
-              })()}
-              isPreview={false}
-            />
-          </div>
-        )}
-      </div>
-
       </main>
 
-      {/* INFORMASI PRIBADI MODAL (DESKTOP DIALOG & MOBILE BOTTOM-SHEET) */}
+      <FooterWithConfig />
+
       {renderProfileModal()}
 
-      {/* =========================================================================
-          MODAL 1: OFFICIAL AVATAR PICKER (DESKTOP FULLSCREEN & MOBILE BOTTOM-SHEET)
-          Anti Storage Bloat: User picks curated idol member assets without uploading
-          ========================================================================= */}
       {showAvatarPicker && (
         <>
-          {/* DESKTOP (hidden md:flex) - FULLSCREEN OVERLAY IN-PLACE */}
-          <div className="hidden md:flex fixed inset-0 z-50 bg-[var(--background)] flex-col overflow-hidden animate-fade-in">
-            {/* Fixed Header Desktop */}
-            <div className="bg-[var(--surface)] border-b border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
+          <div className="hidden md:flex fixed inset-0 z-50 flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <FaUser size={18} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                  <FaUser size={16} aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-text-primary tracking-tight uppercase">
-                    PILIH FOTO PROFIL RESMI (OSHI KOHI SEKAI)
+                  <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+                    Pilih Foto Profil Resmi
                   </h2>
-                  <p className="text-xs text-text-secondary">
-                    Gunakan foto resmi idol favoritmu untuk foto profil tanpa membebani penyimpanan
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Gunakan foto resmi idol favoritmu untuk foto profil akun Fan ID
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAvatarPicker(false)}
-                className="w-9 h-9 rounded-xl bg-background border border-border text-text-secondary hover:text-text-primary flex items-center justify-center transition"
+                aria-label="Tutup pemilih avatar"
+                className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
-                <FaTimes />
+                <FaTimes size={13} />
               </button>
             </div>
 
-            {/* Scrollable Body Desktop */}
-            <div className="max-w-6xl mx-auto w-full p-8 overflow-y-auto custom-scrollbar flex-1">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="custom-scrollbar mx-auto w-full max-w-6xl flex-1 overflow-y-auto p-8">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {avatarOptions.map((opt) => {
                   const isSelected = (selectedAvatarOption === '' && opt.url === '') || (selectedAvatarOption && opt.url === selectedAvatarOption)
                   return (
-                    <div
+                    <button
                       key={opt.id}
+                      type="button"
                       onClick={() => setSelectedAvatarOption(opt.url)}
-                      className={`relative rounded-2xl p-4 border-2 transition-all flex flex-col items-center text-center cursor-pointer group ${
+                      className={`group relative flex cursor-pointer flex-col items-center rounded-[4px] border p-4 text-center transition-colors ${
                         isSelected
-                          ? 'border-primary bg-primary/10 shadow-lg shadow-primary/5'
-                          : 'border-border bg-surface hover:border-primary/50'
+                          ? 'border-[var(--accent-action)] bg-[var(--bg-surface-alt)]'
+                          : 'border-[var(--border-card)] bg-[var(--bg-surface)] hover:border-[var(--accent-action)]'
                       }`}
                     >
                       {isSelected && (
-                        <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md text-[10px]">
+                        <div className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-[2px] bg-[var(--accent-action)] text-[10px] text-[var(--on-primary)]">
                           <FaCheck />
                         </div>
                       )}
 
-                      <div className="w-20 h-20 rounded-2xl overflow-hidden bg-background border border-border mb-3 flex items-center justify-center shrink-0">
+                      <div className="mb-3 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
                         {opt.isInitial ? (
-                          <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-3xl">
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--accent-action)] font-display text-3xl font-extrabold text-[var(--on-primary)]">
                             {fanUser?.nama?.charAt(0) || 'K'}
                           </div>
                         ) : (
                           <img
                             src={getAssetPath(opt.url)}
                             alt={opt.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            className="h-full w-full object-cover"
                             onError={(e) => {
                               e.target.onerror = null
                               e.target.src = getAssetPath('/images/members/placeholder.webp')
@@ -1713,28 +1643,27 @@ const KSProfilePage = () => {
                         )}
                       </div>
 
-                      <p className="text-xs font-black text-text-primary tracking-tight truncate w-full">
+                      <p className="w-full truncate text-xs font-bold text-[var(--text-primary)]">
                         {opt.title}
                       </p>
-                      <span className="text-[10px] text-text-secondary truncate w-full mt-0.5">
+                      <span className="mt-0.5 w-full truncate text-[11px] text-[var(--text-muted)]">
                         {opt.subtitle}
                       </span>
-                    </div>
+                    </button>
                   )
                 })}
               </div>
             </div>
 
-            {/* Fixed Footer Desktop */}
-            <div className="bg-[var(--surface)] border-t border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
-              <div className="text-xs text-text-secondary">
-                Pilihan Avatar: <strong className="text-text-primary font-bold">{avatarOptions.find(o => (selectedAvatarOption === '' && o.url === '') || (selectedAvatarOption && o.url === selectedAvatarOption))?.title || 'Kustom'}</strong>
+            <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-4">
+              <div className="text-xs text-[var(--text-secondary)]">
+                Pilihan Avatar: <strong className="font-bold text-[var(--text-primary)]">{avatarOptions.find(o => (selectedAvatarOption === '' && o.url === '') || (selectedAvatarOption && o.url === selectedAvatarOption))?.title || 'Kustom'}</strong>
               </div>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowAvatarPicker(false)}
-                  className="px-5 py-2.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-text-primary transition"
+                  className="ks-zine-btn ks-zine-btn-outline"
                 >
                   Batal
                 </button>
@@ -1742,7 +1671,7 @@ const KSProfilePage = () => {
                   type="button"
                   disabled={savingAsset}
                   onClick={() => handleSaveAvatar()}
-                  className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
+                  className="ks-zine-btn ks-zine-btn-solid disabled:opacity-50"
                 >
                   {savingAsset ? <FaSpinner className="animate-spin" /> : <FaCheck />}
                   <span>Terapkan Foto Profil</span>
@@ -1751,59 +1680,60 @@ const KSProfilePage = () => {
             </div>
           </div>
 
-          {/* MOBILE (md:hidden) - BOTTOM-SHEET DRAWER */}
-          <div className="md:hidden fixed inset-0 z-50 bg-black/85 flex flex-col justify-end animate-fade-in">
+          <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-[#14100D]/85">
             <div className="absolute inset-0" onClick={() => setShowAvatarPicker(false)} />
-            <div className="relative w-full rounded-t-3xl max-h-[88vh] flex flex-col bg-surface border-t border-border shadow-2xl z-10 animate-slide-up overflow-hidden">
-              <div className="w-12 h-1.5 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0" />
+            <div className="relative z-10 flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[12px] border-t border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+              <div className="mx-auto mb-1 mt-3 h-1 w-10 shrink-0 rounded-[2px] bg-[var(--border-strong)]" />
 
-              <div className="px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3">
                 <div>
-                  <h3 className="text-sm font-black text-text-primary uppercase tracking-tight">
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                     Foto Profil Resmi
                   </h3>
-                  <p className="text-[10px] text-text-secondary">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     Pilih avatar oshi favoritmu
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAvatarPicker(false)}
-                  className="w-7 h-7 rounded-lg bg-background border border-border text-text-secondary flex items-center justify-center text-xs"
+                  aria-label="Tutup pemilih avatar"
+                  className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
                 >
-                  <FaTimes />
+                  <FaTimes size={12} />
                 </button>
               </div>
 
-              <div className="p-4 overflow-y-auto custom-scrollbar flex-1 grid grid-cols-2 gap-3">
+              <div className="custom-scrollbar grid flex-1 grid-cols-2 gap-3 overflow-y-auto p-4">
                 {avatarOptions.map((opt) => {
                   const isSelected = (selectedAvatarOption === '' && opt.url === '') || (selectedAvatarOption && opt.url === selectedAvatarOption)
                   return (
-                    <div
+                    <button
                       key={`mob-${opt.id}`}
+                      type="button"
                       onClick={() => setSelectedAvatarOption(opt.url)}
-                      className={`relative rounded-2xl p-3 border-2 transition-all flex flex-col items-center text-center cursor-pointer ${
+                      className={`relative flex cursor-pointer flex-col items-center rounded-[4px] border p-3 text-center transition-colors ${
                         isSelected
-                          ? 'border-primary bg-primary/10 shadow-md'
-                          : 'border-border bg-background/50'
+                          ? 'border-[var(--accent-action)] bg-[var(--bg-surface-alt)]'
+                          : 'border-[var(--border-card)] bg-[var(--bg-canvas)]'
                       }`}
                     >
                       {isSelected && (
-                        <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center text-[9px]">
+                        <div className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-[2px] bg-[var(--accent-action)] text-[9px] text-[var(--on-primary)]">
                           <FaCheck />
                         </div>
                       )}
 
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-surface border border-border mb-2 flex items-center justify-center shrink-0">
+                      <div className="mb-2 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                         {opt.isInitial ? (
-                          <div className="w-full h-full bg-primary flex items-center justify-center text-white font-black text-2xl">
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--accent-action)] font-display text-2xl font-extrabold text-[var(--on-primary)]">
                             {fanUser?.nama?.charAt(0) || 'K'}
                           </div>
                         ) : (
                           <img
                             src={getAssetPath(opt.url)}
                             alt={opt.title}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                             onError={(e) => {
                               e.target.onerror = null
                               e.target.src = getAssetPath('/images/members/placeholder.webp')
@@ -1812,22 +1742,22 @@ const KSProfilePage = () => {
                         )}
                       </div>
 
-                      <p className="text-xs font-black text-text-primary tracking-tight truncate w-full">
+                      <p className="w-full truncate text-xs font-bold text-[var(--text-primary)]">
                         {opt.title}
                       </p>
-                      <span className="text-[9px] text-text-secondary truncate w-full">
+                      <span className="w-full truncate text-[10px] text-[var(--text-muted)]">
                         {opt.subtitle}
                       </span>
-                    </div>
+                    </button>
                   )
                 })}
               </div>
 
-              <div className="sticky bottom-0 bg-surface border-t border-border p-4 flex items-center gap-2 shrink-0">
+              <div className="sticky bottom-0 flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                 <button
                   type="button"
                   onClick={() => setShowAvatarPicker(false)}
-                  className="flex-1 py-3 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary text-center"
+                  className="ks-zine-btn ks-zine-btn-outline flex-1"
                 >
                   Batal
                 </button>
@@ -1835,7 +1765,7 @@ const KSProfilePage = () => {
                   type="button"
                   disabled={savingAsset}
                   onClick={() => handleSaveAvatar()}
-                  className="flex-1 py-3 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-md active:scale-95 disabled:opacity-50"
+                  className="ks-zine-btn ks-zine-btn-solid flex-1 disabled:opacity-50"
                 >
                   {savingAsset ? <FaSpinner className="animate-spin" /> : <FaCheck />}
                   <span>Terapkan</span>
@@ -1846,115 +1776,99 @@ const KSProfilePage = () => {
         </>
       )}
 
-      {/* =========================================================================
-          MODAL 2: OFFICIAL BANNER PICKER (DESKTOP FULLSCREEN & MOBILE BOTTOM-SHEET)
-          Landscape 16:9 Cover Provided by Admin / Official Assets
-          ========================================================================= */}
       {showBannerPicker && (
         <>
-          {/* DESKTOP (hidden md:flex) - FULLSCREEN OVERLAY IN-PLACE */}
-          <div className="hidden md:flex fixed inset-0 z-50 bg-[var(--background)] flex-col overflow-hidden animate-fade-in">
-            {/* Fixed Header Desktop */}
-            <div className="bg-[var(--surface)] border-b border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
+          <div className="hidden md:flex fixed inset-0 z-50 flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                  <FaImage size={18} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                  <FaImage size={16} aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-text-primary tracking-tight uppercase">
-                    PILIH COVER BANNER PROFIL (16:9 LANDSCAPE)
+                  <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+                    Pilih Cover Banner Profil (16:9)
                   </h2>
-                  <p className="text-xs text-text-secondary">
-                    Pilih dari katalog banner landscape resmi member & grup Kohi Sekai
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Pilih dari katalog banner landscape resmi member &amp; grup Kohi Sekai
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBannerPicker(false)}
-                className="w-9 h-9 rounded-xl bg-background border border-border text-text-secondary hover:text-text-primary flex items-center justify-center transition"
+                aria-label="Tutup pemilih banner"
+                className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
-                <FaTimes />
+                <FaTimes size={13} />
               </button>
             </div>
 
-            {/* Scrollable Body Desktop */}
-            <div className="max-w-6xl mx-auto w-full p-8 overflow-y-auto custom-scrollbar flex-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="custom-scrollbar mx-auto w-full max-w-6xl flex-1 overflow-y-auto p-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {bannerOptions.map((opt) => {
                   const isSelected = (selectedBannerOption === '' && opt.url === '') || (selectedBannerOption && opt.url === selectedBannerOption)
                   return (
-                    <div
+                    <button
                       key={opt.id}
+                      type="button"
                       onClick={() => setSelectedBannerOption(opt.url)}
-                      className={`relative aspect-[16/9] rounded-2xl overflow-hidden border-2 transition-all cursor-pointer group flex flex-col justify-between ${
+                      className={`group relative flex aspect-[16/9] cursor-pointer flex-col justify-between overflow-hidden rounded-[4px] border text-left transition-colors ${
                         isSelected
-                          ? 'border-primary shadow-xl shadow-primary/10 ring-2 ring-primary/40'
-                          : 'border-border bg-surface hover:border-primary/50'
+                          ? 'border-[var(--accent-action)] ring-2 ring-[var(--accent-action)]/40'
+                          : 'border-[var(--border-card)] bg-[var(--bg-surface)] hover:border-[var(--accent-action)]'
                       }`}
                     >
                       {opt.isDefault ? (
-                        <div className="w-full h-full bg-[#120E0C] border-b-2 border-border flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
-                          <div className="absolute top-0 inset-x-0 h-1 bg-primary/70" />
-                          <div 
-                            className="absolute inset-0 opacity-25 pointer-events-none" 
-                            style={{ 
-                              backgroundImage: 'radial-gradient(circle at 2px 2px, var(--primary) 1.5px, transparent 0)', 
-                              backgroundSize: '16px 16px' 
-                            }} 
-                          />
-                          <div className="w-10 h-10 rounded-xl bg-surface border border-border flex items-center justify-center text-primary mb-2 z-10 shadow-sm">
-                            <FaPalette size={18} />
+                        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[var(--bg-contrast-band)] p-4 text-center text-[var(--text-on-dark)]">
+                          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[4px] border border-[#F4EFE6]/20 bg-[#27201B] text-[#E8944A]">
+                            <FaPalette size={16} aria-hidden="true" />
                           </div>
-                          <p className="text-xs font-black text-text-primary z-10">Espresso Minimalist</p>
-                          <span className="text-[10px] text-text-secondary z-10 font-mono">Pola Dark Deep Coffee Resmi</span>
+                          <p className="text-xs font-bold text-[#F4EFE6]">Espresso Minimalist</p>
+                          <span className="font-mono text-[10px] text-[var(--text-on-dark-muted)]">Banner Resmi Kohi Sekai</span>
                         </div>
                       ) : (
                         <>
                           <img
                             src={getAssetPath(opt.url)}
                             alt={opt.title}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                             onError={(e) => {
                               e.target.onerror = null
                               e.target.src = getAssetPath('/images/members/group.webp')
                             }}
                           />
-                          <div className="absolute inset-x-0 bottom-0 bg-black/85 p-3 flex items-center justify-between border-t border-white/10">
-                            <div className="min-w-0 pr-2">
-                              <p className="text-xs font-black text-white tracking-tight truncate">
-                                {opt.title}
-                              </p>
-                              <span className="text-[10px] text-zinc-400 block truncate">
-                                {opt.subtitle}
-                              </span>
-                            </div>
+                          <div className="absolute inset-x-0 bottom-0 border-t border-[#F4EFE6]/15 bg-[#14100D]/88 p-3">
+                            <p className="truncate text-xs font-bold text-[#F4EFE6]">
+                              {opt.title}
+                            </p>
+                            <span className="block truncate text-[10px] text-[#C9B9A6]">
+                              {opt.subtitle}
+                            </span>
                           </div>
                         </>
                       )}
 
                       {isSelected && (
-                        <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-primary text-white flex items-center gap-1 shadow-lg text-[10px] font-bold">
+                        <div className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-[2px] bg-[var(--accent-action)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--on-primary)]">
                           <FaCheck size={9} />
                           <span>Dipilih</span>
                         </div>
                       )}
-                    </div>
+                    </button>
                   )
                 })}
               </div>
             </div>
 
-            {/* Fixed Footer Desktop */}
-            <div className="bg-[var(--surface)] border-t border-[var(--border)] px-8 py-4 flex items-center justify-between shrink-0">
-              <div className="text-xs text-text-secondary">
-                Pilihan Banner: <strong className="text-text-primary font-bold">{bannerOptions.find(o => (selectedBannerOption === '' && o.url === '') || (selectedBannerOption && o.url === selectedBannerOption))?.title || 'Kustom'}</strong>
+            <div className="flex shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-4">
+              <div className="text-xs text-[var(--text-secondary)]">
+                Pilihan Banner: <strong className="font-bold text-[var(--text-primary)]">{bannerOptions.find(o => (selectedBannerOption === '' && o.url === '') || (selectedBannerOption && o.url === selectedBannerOption))?.title || 'Kustom'}</strong>
               </div>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowBannerPicker(false)}
-                  className="px-5 py-2.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-text-primary transition"
+                  className="ks-zine-btn ks-zine-btn-outline"
                 >
                   Batal
                 </button>
@@ -1962,7 +1876,7 @@ const KSProfilePage = () => {
                   type="button"
                   disabled={savingAsset}
                   onClick={() => handleSaveBanner()}
-                  className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg transition active:scale-95 disabled:opacity-50"
+                  className="ks-zine-btn ks-zine-btn-solid disabled:opacity-50"
                 >
                   {savingAsset ? <FaSpinner className="animate-spin" /> : <FaCheck />}
                   <span>Terapkan Cover Banner</span>
@@ -1971,97 +1885,88 @@ const KSProfilePage = () => {
             </div>
           </div>
 
-          {/* MOBILE (md:hidden) - BOTTOM-SHEET DRAWER */}
-          <div className="md:hidden fixed inset-0 z-50 bg-black/85 flex flex-col justify-end animate-fade-in">
+          <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-[#14100D]/85">
             <div className="absolute inset-0" onClick={() => setShowBannerPicker(false)} />
-            <div className="relative w-full rounded-t-3xl max-h-[88vh] flex flex-col bg-surface border-t border-border shadow-2xl z-10 animate-slide-up overflow-hidden">
-              <div className="w-12 h-1.5 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0" />
+            <div className="relative z-10 flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[12px] border-t border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
+              <div className="mx-auto mb-1 mt-3 h-1 w-10 shrink-0 rounded-[2px] bg-[var(--border-strong)]" />
 
-              <div className="px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3">
                 <div>
-                  <h3 className="text-sm font-black text-text-primary uppercase tracking-tight">
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                     Cover Banner Resmi
                   </h3>
-                  <p className="text-[10px] text-text-secondary">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     Pilih banner landscape favoritmu
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowBannerPicker(false)}
-                  className="w-7 h-7 rounded-lg bg-background border border-border text-text-secondary flex items-center justify-center text-xs"
+                  aria-label="Tutup pemilih banner"
+                  className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
                 >
-                  <FaTimes />
+                  <FaTimes size={12} />
                 </button>
               </div>
 
-              <div className="p-4 overflow-y-auto custom-scrollbar flex-1 space-y-3">
+              <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto p-4">
                 {bannerOptions.map((opt) => {
                   const isSelected = (selectedBannerOption === '' && opt.url === '') || (selectedBannerOption && opt.url === selectedBannerOption)
                   return (
-                    <div
+                    <button
                       key={`mob-${opt.id}`}
+                      type="button"
                       onClick={() => setSelectedBannerOption(opt.url)}
-                      className={`relative aspect-[16/9] rounded-2xl overflow-hidden border-2 transition-all cursor-pointer ${
+                      className={`relative block aspect-[16/9] w-full cursor-pointer overflow-hidden rounded-[4px] border text-left transition-colors ${
                         isSelected
-                          ? 'border-primary shadow-lg ring-1 ring-primary/40'
-                          : 'border-border bg-background/50'
+                          ? 'border-[var(--accent-action)] ring-2 ring-[var(--accent-action)]/40'
+                          : 'border-[var(--border-card)] bg-[var(--bg-canvas)]'
                       }`}
                     >
                       {opt.isDefault ? (
-                        <div className="w-full h-full bg-[#120E0C] border-b-2 border-border flex flex-col items-center justify-center p-3 text-center relative overflow-hidden">
-                          <div className="absolute top-0 inset-x-0 h-1 bg-primary/70" />
-                          <div 
-                            className="absolute inset-0 opacity-25 pointer-events-none" 
-                            style={{ 
-                              backgroundImage: 'radial-gradient(circle at 2px 2px, var(--primary) 1.5px, transparent 0)', 
-                              backgroundSize: '16px 16px' 
-                            }} 
-                          />
-                          <FaPalette className="text-primary text-xl mb-1 z-10" />
-                          <p className="text-xs font-black text-text-primary z-10">Espresso Minimalist</p>
-                          <span className="text-[9px] text-text-secondary z-10 font-mono">Pola Dark Deep Coffee Resmi</span>
+                        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[var(--bg-contrast-band)] p-3 text-center text-[var(--text-on-dark)]">
+                          <FaPalette className="mb-1 text-xl text-[#E8944A]" />
+                          <p className="text-xs font-bold text-[#F4EFE6]">Espresso Minimalist</p>
+                          <span className="font-mono text-[9px] text-[var(--text-on-dark-muted)]">Banner Resmi Kohi Sekai</span>
                         </div>
                       ) : (
                         <>
                           <img
                             src={getAssetPath(opt.url)}
                             alt={opt.title}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                             onError={(e) => {
                               e.target.onerror = null
                               e.target.src = getAssetPath('/images/members/group.webp')
                             }}
                           />
-                          <div className="absolute inset-x-0 bottom-0 bg-black/85 p-2.5 flex items-center justify-between">
-                            <div className="min-w-0 pr-2">
-                              <p className="text-xs font-black text-white tracking-tight truncate">
-                                {opt.title}
-                              </p>
-                              <span className="text-[9px] text-zinc-400 block truncate">
-                                {opt.subtitle}
-                              </span>
-                            </div>
+                          <div className="absolute inset-x-0 bottom-0 border-t border-[#F4EFE6]/15 bg-[#14100D]/88 p-2.5">
+                            <p className="truncate text-xs font-bold text-[#F4EFE6]">
+                              {opt.title}
+                            </p>
+                            <span className="block truncate text-[10px] text-[#C9B9A6]">
+                              {opt.subtitle}
+                            </span>
                           </div>
                         </>
                       )}
 
                       {isSelected && (
-                        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-primary text-white flex items-center gap-1 text-[9px] font-bold">
+                        <div className="absolute right-2 top-2 flex items-center gap-1 rounded-[2px] bg-[var(--accent-action)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--on-primary)]">
                           <FaCheck size={8} />
                           <span>Dipilih</span>
                         </div>
                       )}
-                    </div>
+                    </button>
                   )
                 })}
               </div>
 
-              <div className="sticky bottom-0 bg-surface border-t border-border p-4 flex items-center gap-2 shrink-0">
+              <div className="sticky bottom-0 flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
                 <button
                   type="button"
                   onClick={() => setShowBannerPicker(false)}
-                  className="flex-1 py-3 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary text-center"
+                  className="ks-zine-btn ks-zine-btn-outline flex-1"
                 >
                   Batal
                 </button>
@@ -2069,7 +1974,7 @@ const KSProfilePage = () => {
                   type="button"
                   disabled={savingAsset}
                   onClick={() => handleSaveBanner()}
-                  className="flex-1 py-3 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-md active:scale-95 disabled:opacity-50"
+                  className="ks-zine-btn ks-zine-btn-solid flex-1 disabled:opacity-50"
                 >
                   {savingAsset ? <FaSpinner className="animate-spin" /> : <FaCheck />}
                   <span>Terapkan</span>
@@ -2080,80 +1985,77 @@ const KSProfilePage = () => {
         </>
       )}
 
-      {/* Title Details Modal */}
       {showTitlesModal && (
         <div
           onClick={(e) => { if (e.target === e.currentTarget) setShowTitlesModal(false) }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 animate-fade-in"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#14100D]/85 p-4"
         >
-          <div className="bg-surface border border-border rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto custom-scrollbar text-text-primary p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div className="flex items-center gap-2">
-                <FaTrophy className="text-yellow-400 text-lg" />
+          <div className="custom-scrollbar max-h-[85vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-5 text-[var(--text-primary)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex items-center gap-2.5">
+                <FaTrophy className="text-lg text-[var(--rank-1-border)]" aria-hidden="true" />
                 <div>
-                  <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                    Daftar Gelar & Title Fan
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
+                    Daftar Gelar &amp; Title Fan
                   </h3>
-                  <p className="text-[11px] text-text-secondary">
-                    Peringkat perolehan cheki berdasarkan periode & member
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Peringkat perolehan cheki berdasarkan periode &amp; member
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTitlesModal(false)}
-                className="w-8 h-8 rounded-lg bg-background hover:bg-surface border border-border text-text-secondary hover:text-text-primary flex items-center justify-center text-sm transition"
+                aria-label="Tutup daftar gelar"
+                className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
-                <FaTimes />
+                <FaTimes size={13} />
               </button>
             </div>
 
             <div className="space-y-4">
               {groupedTitles.map((group, idx) => (
-                <div key={idx} className="bg-background border border-border rounded-xl p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5 uppercase tracking-wide">
-                      <FaCrown className="text-yellow-400 text-xs" />
+                <div key={idx} className="space-y-2.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-3.5">
+                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+                    <span className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--accent-text)]">
+                      <FaCrown className="text-[var(--rank-1-border)]" size={11} aria-hidden="true" />
                       Periode {group.periodName}
                     </span>
-                    <span className="text-[10px] font-mono text-text-secondary bg-surface border border-border px-2 py-0.5 rounded-full">
+                    <span className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                       {group.members.length} Gelar
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
-                    {group.members.map((m, mIdx) => (
-                      <div
-                        key={mIdx}
-                        className="flex items-center justify-between bg-surface border border-border px-3 py-2 rounded-lg text-xs"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
-                            m.rank === 1
-                              ? 'bg-yellow-400/20 text-yellow-300 border border-yellow-400/40'
-                              : m.rank === 2
-                              ? 'bg-zinc-300/20 text-zinc-200 border border-zinc-300/40'
-                              : 'bg-[#CD7F32]/20 text-[#E5A067] border border-[#CD7F32]/40'
-                          }`}>
-                            #{m.rank}
-                          </span>
-                          <span className="font-semibold text-text-primary">
-                            {m.memberName}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-[11px]">
-                          {m.chekiCount > 0 && (
-                            <span className="text-zinc-400 font-mono">
-                              {m.chekiCount} Cheki
+                    {group.members.map((m, mIdx) => {
+                      const rankStyle = getRankBadgeStyle(m.rank)
+                      return (
+                        <div
+                          key={mIdx}
+                          className="flex items-center justify-between gap-2 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-flex h-6 min-w-[28px] items-center justify-center rounded-[2px] border px-1.5 font-mono text-[10px] font-bold tabular-nums ${rankStyle.badge}`}>
+                              #{m.rank}
                             </span>
-                          )}
-                          <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${getRankBadgeStyle(m.rank).badge}`}>
-                            {m.title || `Top ${m.rank} ${group.periodName}`}
-                          </span>
+                            <span className="font-bold text-[var(--text-primary)]">
+                              {m.memberName}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2 text-[11px]">
+                            {m.chekiCount > 0 && (
+                              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                                {m.chekiCount} Cheki
+                              </span>
+                            )}
+                            <span className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${rankStyle.badge}`}>
+                              {m.title || `Top ${m.rank} ${group.periodName}`}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               ))}
@@ -2162,26 +2064,25 @@ const KSProfilePage = () => {
         </div>
       )}
 
-      {/* Modal Konfirmasi Barang Sampai (Merch) */}
       {confirmingMerchOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85">
-          <div className="w-full max-w-md bg-surface border border-border rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14100D]/85 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-[6px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6 text-[var(--text-primary)]">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <FaCheckCircle size={20} />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-[var(--success)]/35 bg-[var(--success)]/12 text-[var(--success)]">
+                <FaCheckCircle size={20} aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-base font-black text-text-primary uppercase tracking-tight">
+                <h3 className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                   Konfirmasi Barang Sampai
                 </h3>
-                <p className="text-xs text-text-secondary font-mono">
+                <p className="font-mono text-xs text-[var(--text-secondary)]">
                   #{confirmingMerchOrder.order_number}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Pastikan pesanan merchandise kamu sudah diterima dalam kondisi baik. Setelah dikonfirmasi, status pesanan akan diubah menjadi <strong className="text-emerald-400">Selesai</strong> dan tidak dapat diubah kembali.
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              Pastikan pesanan merchandise kamu sudah diterima dalam kondisi baik. Setelah dikonfirmasi, status pesanan akan diubah menjadi <strong className="text-[var(--success)]">Selesai</strong> dan tidak dapat diubah kembali.
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -2189,7 +2090,7 @@ const KSProfilePage = () => {
                 type="button"
                 disabled={confirmingMerchLoading}
                 onClick={() => setConfirmingMerchOrder(null)}
-                className="px-4 py-2 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-text-primary transition-all disabled:opacity-50"
+                className="ks-zine-btn ks-zine-btn-outline disabled:opacity-50"
               >
                 Batal
               </button>
@@ -2197,7 +2098,7 @@ const KSProfilePage = () => {
                 type="button"
                 disabled={confirmingMerchLoading}
                 onClick={handleConfirmMerchReceived}
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black text-xs font-black flex items-center gap-1.5 transition-all disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] bg-[var(--success)] px-5 text-xs font-bold uppercase tracking-[0.06em] text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {confirmingMerchLoading ? (
                   <>
@@ -2206,7 +2107,7 @@ const KSProfilePage = () => {
                   </>
                 ) : (
                   <>
-                    <FaCheck size={12} />
+                    <FaCheck size={12} aria-hidden="true" />
                     <span>Ya, Sudah Diterima</span>
                   </>
                 )}

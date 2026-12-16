@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import api from '../../lib/api'
+import { filterAndSortPastEvents } from '../pastEventsUtils'
 
-// Shared in-memory cache for instantaneous, zero-animation page switching
 let cachedHomeData = null
 
 const MONTHS = {
@@ -22,6 +22,7 @@ const MONTHS = {
 export function useHomeData() {
   const [data, setData] = useState(() => cachedHomeData || {
     events: [],
+    pastEvents: [],
     members: [],
     faqs: [],
     news: [],
@@ -37,10 +38,9 @@ export function useHomeData() {
     const fetchAll = async () => {
       try {
         const [eventsRes, faqsRes, configRes, membersRes, newsRes, musicRes, merchRes, leaderboardRes] = await Promise.allSettled([
-          // Fresh fetch so deleted events disappear from home immediately.
           api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/faqs'),
-          api.get('/config'),
+          api.get('/config', { skipCache: true, params: { _t: Date.now() } }),
           api.get('/members'),
           api.get('/news?includeDrafts=false'),
           api.get('/music'),
@@ -49,10 +49,12 @@ export function useHomeData() {
         ])
 
         let events = []
+        let pastEvents = []
         if (eventsRes.status === 'fulfilled' && eventsRes.value.data?.success) {
+          const allEvents = eventsRes.value.data.data || []
           const now = new Date()
           now.setHours(0, 0, 0, 0)
-          events = (eventsRes.value.data.data || [])
+          events = allEvents
             .filter(e => {
               if (e.is_past) return false
               const d = new Date(e.tahun, MONTHS[e.bulan] ?? 0, e.tanggal)
@@ -60,6 +62,7 @@ export function useHomeData() {
             })
             .sort((a, b) => new Date(a.tahun, MONTHS[a.bulan] ?? 0, a.tanggal) - new Date(b.tahun, MONTHS[b.bulan] ?? 0, b.tanggal))
             .slice(0, 6)
+          pastEvents = filterAndSortPastEvents(allEvents)
         }
 
         let faqs = []
@@ -118,8 +121,13 @@ export function useHomeData() {
           })
         }
 
+        if (Array.isArray(configObj.news_items)) {
+          news = configObj.news_items
+        }
+
         const freshData = {
           events,
+          pastEvents,
           members,
           faqs,
           news,

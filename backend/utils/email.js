@@ -1,10 +1,6 @@
 import 'dotenv/config'
 import nodemailer from 'nodemailer'
 
-/**
- * Transporter Nodemailer untuk pengiriman via SMTP (Lokal / Development)
- * Mendukung Gmail SMTP (port 465 SSL) atau Inbucket lokal Supabase (port 54325).
- */
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || '127.0.0.1',
   port: Number(process.env.SMTP_PORT) || 54325,
@@ -17,9 +13,6 @@ const transporter = nodemailer.createTransport({
     : undefined,
 })
 
-/**
- * Kirim email via Resend REST API (HTTPS - Sangat andal untuk Online / Vercel Serverless)
- */
 const sendWithResend = async ({ to, subject, html, from }) => {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
@@ -50,9 +43,6 @@ const sendWithResend = async ({ to, subject, html, from }) => {
   return { success: true, messageId: data.id, provider: 'resend', from }
 }
 
-/**
- * Kirim email via Nodemailer (SMTP - Cocok untuk Lokal / Development)
- */
 const sendWithNodemailer = async ({ to, subject, html, from }) => {
   const info = await transporter.sendMail({
     from,
@@ -63,15 +53,6 @@ const sendWithNodemailer = async ({ to, subject, html, from }) => {
   return { success: true, messageId: info.messageId, provider: 'nodemailer' }
 }
 
-/**
- * Pengiriman email universal:
- * - Online / Production: Otomatis menggunakan Resend jika RESEND_API_KEY tersedia
- * - Lokal / Development: Menggunakan Nodemailer SMTP (Gmail / Inbucket)
- * 
- * Mendukung 2 format pemanggilan:
- * 1. sendEmail(to, subject, html)
- * 2. sendEmail({ to, subject, html })
- */
 export const sendEmail = async (toOrPayload, maybeSubject, maybeHtml) => {
   let to, subject, html
 
@@ -93,9 +74,6 @@ export const sendEmail = async (toOrPayload, maybeSubject, maybeHtml) => {
     )
   )
 
-  // Default sender address:
-  // Wajib menggunakan domain verified 'kohiprototype.ferdy.web.id'.
-  // Jika RESEND_FROM/EMAIL_FROM adalah resend.dev, gmail, atau yahoo, abaikan dan gunakan domain resmi.
   let fromAddress = process.env.RESEND_FROM
   if (!fromAddress || fromAddress.includes('resend.dev')) {
     fromAddress = process.env.EMAIL_FROM

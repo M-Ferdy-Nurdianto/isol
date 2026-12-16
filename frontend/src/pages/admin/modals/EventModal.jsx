@@ -142,13 +142,8 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
 
   return (
     <>
-      {/* ======================================================== */}
-      {/* 1. DESKTOP FULLSCREEN OVERLAY MODAL (hidden md:flex)     */}
-      {/* Tanpa Pindah Halaman, Full Viewport, Fixed Header/Footer */}
-      {/* ======================================================== */}
       <div className="fixed inset-0 z-[100] hidden md:flex flex-col bg-[var(--background)] animate-fade-in overflow-hidden">
         <form onSubmit={handleSubmit} className="flex flex-col h-full w-full overflow-hidden">
-          {/* Header Modal Bar */}
           <div className="px-8 py-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between shrink-0 shadow-sm">
             <div className="flex items-center gap-4">
               <button
@@ -172,7 +167,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
               </div>
             </div>
 
-            {/* Toggle Tipe Event */}
             <div className="flex items-center gap-3">
               <div className="flex bg-[var(--background)] p-1 rounded-xl border border-[var(--border)]">
                 <button
@@ -210,13 +204,10 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
             </div>
           </div>
 
-          {/* Body Content Area (Scrollable Canvas dengan Container max-w-5xl) */}
           <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
             <div className="max-w-5xl mx-auto w-full">
               <div className="grid grid-cols-12 gap-8">
-                {/* Kolom Kiri: Detail Jadwal & Lokasi Event (6 Kolom) */}
                 <div className="col-span-6 space-y-4">
-                  {/* Informasi Utama Card */}
                   <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-sm">
                     <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block border-b border-[var(--border)] pb-2.5">
                       Informasi Utama
@@ -267,7 +258,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                     </div>
                   </div>
 
-                  {/* Lokasi & Waktu Card (Jika Regular) */}
                   {eventType === 'regular' && (
                     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-sm">
                       <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block border-b border-[var(--border)] pb-2.5">
@@ -319,7 +309,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                     </div>
                   )}
 
-                  {/* Konfigurasi Event Spesial (Jika Special) */}
                   {eventType === 'special' && (
                     <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-5 space-y-4 shadow-sm">
                       <span className="text-xs font-bold text-purple-400 uppercase tracking-wider block border-b border-purple-500/30 pb-2.5">
@@ -431,7 +420,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                   )}
                 </div>
 
-                {/* Kolom Kanan: Lineup Member yang Hadir (6 Kolom) */}
                 <div className="col-span-6 space-y-4">
                   <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-sm flex flex-col h-full">
                     <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
@@ -492,7 +480,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
             </div>
           </div>
 
-          {/* Fullscreen Fixed Footer */}
           <div className="px-8 py-4 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-between shrink-0 shadow-lg">
             <div className="max-w-5xl mx-auto w-full flex items-center justify-between flex-wrap gap-4">
               <span className="text-xs text-[var(--text-secondary)]">
@@ -524,20 +511,14 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
         </form>
       </div>
 
-      {/* ======================================================== */}
-      {/* 2. MOBILE BOTTOM-SHEET MODAL (md:hidden)                  */}
-      {/* Slide up dari bawah, drag bar, tombol submit sticky bawah */}
-      {/* ======================================================== */}
       <div className="fixed inset-0 z-[100] md:hidden flex flex-col justify-end bg-black/85">
         <div className="absolute inset-0" onClick={onClose} />
         <form
           onSubmit={handleSubmit}
           className="relative w-full max-h-[92vh] bg-[var(--surface)] border-t border-[var(--border)] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden z-10 animate-slide-up"
         >
-          {/* Drag Handle Bar */}
           <div className="w-12 h-1.5 bg-[var(--border)] rounded-full mx-auto my-3 shrink-0" />
 
-          {/* Mobile Sheet Header */}
           <div className="px-5 pb-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
             <div>
               <h3 className="text-base font-black text-[var(--text-primary)] uppercase tracking-tight flex items-center gap-2">
@@ -554,9 +535,7 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
             </button>
           </div>
 
-          {/* Mobile Scrollable Form Body */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-            {/* Toggle Tipe Event */}
             <div className="grid grid-cols-2 gap-2 bg-[var(--background)] p-1 rounded-xl border border-[var(--border)]">
               <button
                 type="button"
@@ -582,7 +561,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
               </button>
             </div>
 
-            {/* Nama & Tanggal */}
             <div className="space-y-3 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
               <div>
                 <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1">
@@ -629,7 +607,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
               </div>
             </div>
 
-            {/* Lokasi & Jam (Jika Regular) */}
             {eventType === 'regular' && (
               <div className="space-y-3 p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                 <div>
@@ -675,7 +652,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
               </div>
             )}
 
-            {/* Jika Spesial */}
             {eventType === 'special' && (
               <div className="space-y-3 p-3.5 rounded-xl bg-purple-950/20 border border-purple-500/30">
                 <div>
@@ -763,7 +739,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
               </div>
             )}
 
-            {/* Lineup Member */}
             <div className="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-[var(--text-secondary)] border-b border-[var(--border)] pb-1.5">
                 <span>Lineup Member ({formData.lineup?.length || 0})</span>
@@ -797,7 +772,6 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
             </div>
           </div>
 
-          {/* Sticky Bottom Action Bar */}
           <div className="p-4 bg-[var(--background)] border-t border-[var(--border)] flex gap-2.5 shrink-0">
             <button
               type="button"

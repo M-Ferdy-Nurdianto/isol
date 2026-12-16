@@ -10,7 +10,6 @@ const TurnstileWidget = ({ onVerify, resetKey = 0 }) => {
   const [loading, setLoading] = useState(true)
   const [tokenVerified, setTokenVerified] = useState(false)
 
-  // Keep latest onVerify callback without triggering useEffect re-runs
   useEffect(() => {
     onVerifyRef.current = onVerify
   }, [onVerify])
@@ -31,7 +30,6 @@ const TurnstileWidget = ({ onVerify, resetKey = 0 }) => {
             try {
               window.turnstile.remove(oldId)
             } catch (err) {
-              // Ignore removal error
             }
           }
 
@@ -97,7 +95,6 @@ const TurnstileWidget = ({ onVerify, resetKey = 0 }) => {
         try {
           window.turnstile.remove(idToRemove)
         } catch (e) {
-          // Ignore
         }
       }
     }
@@ -105,10 +102,10 @@ const TurnstileWidget = ({ onVerify, resetKey = 0 }) => {
 
   return (
     <div className="w-full">
-      <div className="p-2.5 rounded-xl bg-background border border-border flex items-center justify-center min-h-[72px]">
+      <div className="p-2.5 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] flex items-center justify-center min-h-[72px]">
         {loading && (
-          <span className="inline-flex items-center gap-2 text-text-secondary text-xs">
-            <FaSpinner className="animate-spin text-primary" size={13} />
+          <span className="inline-flex items-center gap-2 text-[var(--text-secondary)] text-xs font-mono">
+            <FaSpinner className="animate-spin text-[var(--accent-text)]" size={13} />
             <span>Memuat Turnstile...</span>
           </span>
         )}

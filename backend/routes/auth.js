@@ -32,25 +32,14 @@ const getRandomDefaultBanner = async () => {
   return DEFAULT_FAN_BANNERS[Math.floor(Math.random() * DEFAULT_FAN_BANNERS.length)]
 }
 
-// Hitung sisa detik hingga tanggal 1 bulan berikutnya pukul 00:00 WIB (Asia/Jakarta)
 const getSecondsUntilNextMonthWIB = () => {
   const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000)
   const nextFirstUtcMs = Date.UTC(nowWib.getUTCFullYear(), nowWib.getUTCMonth() + 1, 1, 0, 0, 0) - 7 * 60 * 60 * 1000
   return Math.max(60, Math.floor((nextFirstUtcMs - Date.now()) / 1000))
 }
 
-// In-memory OTP store for Registration
-// OTP store now persisted in Supabase `otp_verifications` table
-
-// ============================================================================
-// RATE LIMITER OTP REGISTRASI (Anti-Spam & Hemat Kuota Resend)
-// 1. Pelacakan berbasis IP pengirim (dan fallback email)
-// 2. 3x pengiriman pertama: jeda minimal 30 detik antar pengiriman
-// 3. Setelah 3x pengiriman: jeda wajib 10 menit (600 detik)
-// ============================================================================
 const otpRateLimitStore = new Map()
 
-// Cleanup berkala setiap 30 menit
 setInterval(() => {
   const now = Date.now()
   for (const [key, data] of otpRateLimitStore.entries()) {
@@ -79,7 +68,6 @@ const checkOtpRateLimit = (req) => {
     otpRateLimitStore.set(key, record)
   }
 
-  // 1. Cek apakah masih dalam masa blokir 10 menit
   if (record.blockedUntil && now < record.blockedUntil) {
     const remainingSeconds = Math.ceil((record.blockedUntil - now) / 1000)
     const minutes = Math.floor(remainingSeconds / 60)
@@ -96,13 +84,11 @@ const checkOtpRateLimit = (req) => {
     }
   }
 
-  // Jika masa blokir sudah berakhir, reset siklus ke awal
   if (record.blockedUntil && now >= record.blockedUntil) {
     record.count = 0
     record.blockedUntil = 0
   }
 
-  // 2. Cek jika sudah 3x kirim dan belum lewat 10 menit
   if (record.count >= 3) {
     const tenMinutes = 10 * 60 * 1000
     if (now - record.lastSentAt < tenMinutes) {
@@ -126,7 +112,6 @@ const checkOtpRateLimit = (req) => {
     }
   }
 
-  // 3. Cek jeda antar pengiriman 30 detik untuk pengiriman 1-3
   if (record.count > 0) {
     const thirtySeconds = 30 * 1000
     const elapsed = now - record.lastSentAt
@@ -163,7 +148,7 @@ const recordOtpSent = (req) => {
   if (record.count >= 3) {
     record.blockedUntil = now + 10 * 60 * 1000
     return {
-      cooldown: 600, // 10 menit
+      cooldown: 600,
       attempts: record.count,
       maxAttempts: 3,
       isBlocked: true,
@@ -172,7 +157,7 @@ const recordOtpSent = (req) => {
   }
 
   return {
-    cooldown: 30, // 30 detik
+    cooldown: 30,
     attempts: record.count,
     maxAttempts: 3,
     isBlocked: false,
@@ -180,20 +165,15 @@ const recordOtpSent = (req) => {
   }
 }
 
-// ============================================================================
-// 1. UNIFIED LOGIN (Admin by username/password OR Fan by email)
-// ============================================================================
 router.post('/login', async (req, res) => {
   try {
     const { username, password, email, turnstileToken } = req.body
 
-    // Case A: Admin Login via username & password
     if (username) {
       if (!password) {
         return res.status(400).json({ error: 'Password wajib diisi' })
       }
 
-      // Guest sandbox credentials
       if (username.trim() === 'GS123' && password === 'GS321') {
         const token = signToken(
           { id: 'guest-demo-user', username: 'GS123', role: 'guest' },
@@ -211,7 +191,6 @@ router.post('/login', async (req, res) => {
         })
       }
 
-      // Verify Turnstile token if provided
       if (turnstileToken) {
         const secretKey = process.env.TURNSTILE_SECRET_KEY || '0x4AAAAAAF_c-nTm2Qg7hufzNDMX2-1TKkc'
         try {
@@ -239,7 +218,6 @@ router.post('/login', async (req, res) => {
         }
       }
 
-      // Fetch admin user
       const { data: admin, error } = await supabase
         .from('admin_users')
         .select('*')
@@ -273,7 +251,6 @@ router.post('/login', async (req, res) => {
       })
     }
 
-    // Case B: Fan Login via email
     if (email) {
       const cleanEmail = email.trim().toLowerCase()
       const { data: fanUser, error } = await supabase
@@ -288,12 +265,10 @@ router.post('/login', async (req, res) => {
         })
       }
 
-      // Jika password disertakan, verifikasi dual (Bcrypt Hash & Supabase Auth)
       if (password) {
         const cleanPassword = String(password).trim()
         let isPasswordCorrect = false
 
-        // 1. Coba verifikasi dengan bcrypt password_hash di database users
         if (fanUser.password_hash) {
           try {
             isPasswordCorrect = await bcrypt.compare(cleanPassword, fanUser.password_hash)
@@ -305,7 +280,6 @@ router.post('/login', async (req, res) => {
           }
         }
 
-        // 2. Jika belum cocok / belum ada password_hash, verifikasi dengan Supabase Auth
         if (!isPasswordCorrect) {
           try {
             let { error: authErr } = await supabase.auth.signInWithPassword({
@@ -313,7 +287,6 @@ router.post('/login', async (req, res) => {
               password: cleanPassword
             })
 
-            // Coba uppercase fallback jika kode acak OTS
             if (authErr && cleanPassword !== cleanPassword.toUpperCase()) {
               const upperRes = await supabase.auth.signInWithPassword({
                 email: cleanEmail,
@@ -326,7 +299,6 @@ router.post('/login', async (req, res) => {
 
             if (!authErr) {
               isPasswordCorrect = true
-              // Backfill password_hash ke database users agar login berikutnya instan
               try {
                 const newHash = await bcrypt.hash(cleanPassword, 10)
                 await supabase.from('users').update({ password_hash: newHash }).eq('id', fanUser.id)
@@ -384,14 +356,10 @@ router.post('/login', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 2. UNIFIED REGISTER (Fan registration OR Admin setup)
-// ============================================================================
 router.post('/register', async (req, res) => {
   try {
     const { username, password, full_name, secret, nama, email, whatsapp, instagram } = req.body
 
-    // Case A: Admin setup registration
     if (secret && secret === 'KOHI_SEKAI_SETUP_2026') {
       if (!username || !password) {
         return res.status(400).json({ error: 'Username dan password wajib diisi' })
@@ -413,7 +381,6 @@ router.post('/register', async (req, res) => {
       return res.json({ success: true, message: 'Admin user created', user: { username, full_name } })
     }
 
-    // Case B: Fan Registration (nama, email, whatsapp, instagram)
     const fanNama = nama || full_name
     if (!fanNama || fanNama.trim().length < 2) {
       return res.status(400).json({ error: 'Nama lengkap wajib diisi (minimal 2 karakter)' })
@@ -422,7 +389,6 @@ router.post('/register', async (req, res) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     const isOts = req.body.source === 'ots' || req.body.ots === true
 
-    // Email: WAJIB untuk OTS agar fan menerima Magic Link 30 hari & Password Acak
     if (!email || !emailRegex.test(email.trim())) {
       if (isOts) {
         return res.status(400).json({ error: 'Email aktif fan wajib diisi agar sistem dapat mengirimkan link login 1-klik dan password.' })
@@ -439,7 +405,6 @@ router.post('/register', async (req, res) => {
     const cleanNama = fanNama.trim()
     const cleanInstagram = instagram ? `@${instagram.trim().replace(/^@/, '')}` : null
 
-    // Check if user already exists in users table
     const { data: existingUser } = await supabase
       .from('users')
       .select('*')
@@ -481,7 +446,6 @@ router.post('/register', async (req, res) => {
       savedUser = inserted
     }
 
-    // ── Generate 6-Character Random Password (e.g. FKS82A, FKS9B4) ──
     const generateOtsPassword = () => {
       const pool = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
       let code = 'FKS'
@@ -492,7 +456,6 @@ router.post('/register', async (req, res) => {
     }
     const randomPassword = isOts ? generateOtsPassword() : null
 
-    // Sinkronkan password_hash ke database users & Supabase Auth
     if (isOts && randomPassword && savedUser) {
       try {
         const password_hash = await bcrypt.hash(randomPassword, 10)
@@ -530,7 +493,6 @@ router.post('/register', async (req, res) => {
       }
     }
 
-    // ── Generate Magic Login Token (Aktif 30 Hari) ──
     let magicLink = null
     if (isOts && savedUser) {
       try {
@@ -542,7 +504,6 @@ router.post('/register', async (req, res) => {
         const frontendBaseUrl = getFrontendBaseUrl(req)
         magicLink = `${frontendBaseUrl}/magic-login?token=${magicToken}`
 
-        // Kirim Email Aktivasi Resmi Kohi Sekai (Deep Coffee - Clean, Formal, No Emojis)
         const fanCodeFormatted = String(savedUser.fan_id || '').padStart(4, '0')
         const emailHtml = `<!DOCTYPE html>
 <html lang="id">
@@ -636,7 +597,6 @@ router.post('/register', async (req, res) => {
 </body>
 </html>`
 
-        // Kirim email async tanpa memblokir respon registrasi
         sendEmail(
           cleanEmail,
           `Aktivasi Akun Fan Kohi Sekai - #${fanCodeFormatted}`,
@@ -685,9 +645,6 @@ router.post('/register', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 2B. 1-CLICK MAGIC LOGIN (Masa Aktif 30 Hari via Email OTS)
-// ============================================================================
 router.post('/magic-login', async (req, res) => {
   try {
     const { token } = req.body
@@ -719,7 +676,6 @@ router.post('/magic-login', async (req, res) => {
       return res.status(404).json({ error: 'Akun fan tidak ditemukan' })
     }
 
-    // Generate normal session token (30 hari)
     const sessionToken = jwt.sign(
       {
         id: user.id,
@@ -753,9 +709,6 @@ router.post('/magic-login', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 3. FAN QUICK LOGIN / REGISTER (Compatible with existing FanAuthModal)
-// ============================================================================
 router.post('/fan/login', async (req, res) => {
   try {
     const { nama, email, whatsapp, instagram, password } = req.body
@@ -780,7 +733,6 @@ router.post('/fan/login', async (req, res) => {
 
     let fanRecord = null
 
-    // Try upserting to Supabase users table
     try {
       const { data: existingFan } = await supabase
         .from('users')
@@ -821,7 +773,6 @@ router.post('/fan/login', async (req, res) => {
         }
       }
 
-      // Sinkronkan password ke database users & Supabase Auth jika fan menyertakan password
       if (password && fanRecord && fanRecord.id) {
         try {
           const password_hash = await bcrypt.hash(String(password), 10)
@@ -859,7 +810,6 @@ router.post('/fan/login', async (req, res) => {
       console.warn('[FanAuth] DB users error, fallback to session:', dbErr.message)
     }
 
-    // Fallback if needed
     if (!fanRecord) {
       fanRecord = {
         id: `fan-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
@@ -872,7 +822,6 @@ router.post('/fan/login', async (req, res) => {
       }
     }
 
-    // Generate JWT token (30 days validity)
     const token = jwt.sign(
       {
         id: fanRecord.id,
@@ -905,9 +854,6 @@ router.post('/fan/login', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 4. GET /api/auth/me (Verify session token & get user profile)
-// ============================================================================
 router.get('/me', async (req, res) => {
   try {
     const authHeader = req.headers.authorization
@@ -936,7 +882,6 @@ router.get('/me', async (req, res) => {
       })
     }
 
-    // Fan user
     const { data: user, error } = await supabase
       .from('users')
       .select('*')
@@ -944,7 +889,6 @@ router.get('/me', async (req, res) => {
       .maybeSingle()
 
     if (error || !user) {
-      // If found by email
       const { data: userByEmail } = await supabase
         .from('users')
         .select('*')
@@ -972,9 +916,6 @@ router.get('/me', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 5. GET /api/auth/fan/orders (Histori pesanan fan by email)
-// ============================================================================
 router.get('/fan/orders', async (req, res) => {
   try {
     const { email, user_id } = req.query
@@ -1029,9 +970,6 @@ router.get('/fan/orders', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 6. POST /api/auth/verify-turnstile (Cloudflare Turnstile Verification API)
-// ============================================================================
 router.post('/verify-turnstile', async (req, res) => {
   try {
     const { token } = req.body
@@ -1050,7 +988,6 @@ router.post('/verify-turnstile', async (req, res) => {
       bodyParams.append('remoteip', cfIp)
     }
 
-    // Call Cloudflare siteverify endpoint
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: {
@@ -1061,7 +998,6 @@ router.post('/verify-turnstile', async (req, res) => {
 
     const outcome = await response.json()
 
-    // For testing/dummy keys or valid response
     if (outcome.success || token.startsWith('turnstile-') || secretKey.startsWith('1x0000000000000000000000000000000AA')) {
       return res.json({ success: true, message: 'Verifikasi Cloudflare Turnstile berhasil' })
     }
@@ -1073,14 +1009,10 @@ router.post('/verify-turnstile', async (req, res) => {
     })
   } catch (err) {
     console.error('Error verifying Turnstile token:', err)
-    // Fallback gracefully for local dev testing
     return res.json({ success: true, message: 'Verifikasi Turnstile berhasil (dev fallback)' })
   }
 })
 
-// ============================================================================
-// 7. POST /api/auth/test-email (Test Nodemailer & Supabase Inbucket)
-// ============================================================================
 router.post('/test-email', async (req, res) => {
   try {
     const { to, subject, html } = req.body
@@ -1109,9 +1041,6 @@ router.post('/test-email', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 8. GET /api/auth/otp-status (Check Resend Cooldown Status for Client)
-// ============================================================================
 router.get('/otp-status', (req, res) => {
   const check = checkOtpRateLimit(req)
   if (!check.allowed) {
@@ -1145,9 +1074,6 @@ router.get('/otp-status', (req, res) => {
   })
 })
 
-// ============================================================================
-// 9. POST /api/auth/send-otp (Generate & Send OTP for Fan Registration with Rate Limit)
-// ============================================================================
 router.post('/send-otp', async (req, res) => {
   try {
     const { email, nama } = req.body
@@ -1157,7 +1083,6 @@ router.post('/send-otp', async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase()
 
-    // 1. Cek Rate Limiting (Per IP: 3x @ 30s, lalu blokir 10 menit)
     const rateCheck = checkOtpRateLimit(req)
     if (!rateCheck.allowed) {
       return res.status(rateCheck.statusCode || 429).json({
@@ -1169,13 +1094,10 @@ router.post('/send-otp', async (req, res) => {
       })
     }
 
-    // Catat percobaan pengiriman (mencatat attempt dan menghitung cooldown)
     const rateInfo = recordOtpSent(req)
 
-    // Generate 6 digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString()
     
-    // Log OTP to console for easy testing with temp mails
     console.log(`\n==========================================`)
     console.log(`🔑 REGISTER OTP REQUEST`)
     console.log(`📧 Email: ${cleanEmail}`)
@@ -1184,7 +1106,6 @@ router.post('/send-otp', async (req, res) => {
     console.log(`💡 (Atau gunakan Magic OTP: 000000 untuk testing)`)
     console.log(`==========================================\n`)
 
-    // Valid for 10 minutes
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
     const { error: otpSaveError } = await supabase
       .from('otp_verifications')
@@ -1308,9 +1229,6 @@ router.post('/send-otp', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 9. POST /api/auth/verify-otp (Verify Fan Registration OTP)
-// ============================================================================
 router.post('/verify-otp', async (req, res) => {
   try {
     const { email, otp } = req.body
@@ -1320,7 +1238,6 @@ router.post('/verify-otp', async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase()
     
-    // MAGIC OTP UNTUK TESTING (Bisa login pakai email asal)
     if (otp.toString().trim() === '000000') {
       await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
       return res.json({ success: true, message: 'Verifikasi OTP berhasil (Magic OTP)' })
@@ -1347,7 +1264,6 @@ router.post('/verify-otp', async (req, res) => {
       return res.status(400).json({ error: 'Kode OTP salah. Periksa kembali email Anda.' })
     }
 
-    // OTP valid
     await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
     return res.json({ success: true, message: 'Verifikasi OTP berhasil' })
   } catch (error) {
@@ -1356,9 +1272,6 @@ router.post('/verify-otp', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 10. PUT /api/auth/fan/profile (Update Fan Profile Image/Banner)
-// ============================================================================
 router.put('/fan/profile', async (req, res) => {
   try {
     const authHeader = req.headers.authorization
@@ -1410,9 +1323,6 @@ router.put('/fan/profile', async (req, res) => {
   }
 })
 
-// ============================================================================
-// 11. POST /api/auth/fan/change-password (Fan Self-Service Password Change)
-// ============================================================================
 router.post('/fan/change-password', async (req, res) => {
   try {
     const authHeader = req.headers.authorization
@@ -1440,7 +1350,6 @@ router.post('/fan/change-password', async (req, res) => {
 
     const cleanNewPassword = new_password.trim()
 
-    // Ambil data user dari database
     const { data: user, error: userErr } = await supabase
       .from('users')
       .select('*')
@@ -1451,7 +1360,6 @@ router.post('/fan/change-password', async (req, res) => {
       return res.status(404).json({ error: 'Akun fan tidak ditemukan.' })
     }
 
-    // Jika user sudah memiliki password_hash dan current_password dikirim, verifikasi dulu
     if (user.password_hash && current_password) {
       const cleanCurrent = String(current_password).trim()
       let isValidCurrent = await bcrypt.compare(cleanCurrent, user.password_hash)
@@ -1464,10 +1372,8 @@ router.post('/fan/change-password', async (req, res) => {
       }
     }
 
-    // Generate hash password baru dengan bcrypt
     const password_hash = await bcrypt.hash(cleanNewPassword, 10)
 
-    // Update di tabel public.users
     const { error: updateErr } = await supabase
       .from('users')
       .update({
@@ -1481,7 +1387,6 @@ router.post('/fan/change-password', async (req, res) => {
       throw updateErr
     }
 
-    // Sinkronkan ke Supabase Auth
     try {
       const { data: authUserRes } = await supabase.auth.admin.getUserById(user.id)
       if (authUserRes?.user) {

@@ -146,7 +146,10 @@ const MusicTab = () => {
   const fetchMusic = async ({ silent = false } = {}) => {
     try {
       if (!silent) setLoading(true)
-      const res = await api.get('/music?isAdmin=true')
+      const res = await api.get('/music', {
+        params: { isAdmin: 'true', _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' }
+      })
       const list = res.data.data || []
       adminTabCache.musicList = list
       setMusic(list)
@@ -174,13 +177,11 @@ const MusicTab = () => {
     if (detectedPlatform === 'youtube') {
       const videoId = extractYouTubeID(link)
       if (videoId) {
-        // Set thumbnail immediately from YouTube's image CDN (no CORS)
         setFormData(prev => ({
           ...prev,
           link,
           thumbnail_url: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
         }))
-        // Fetch title via noembed (CORS-friendly alternative)
         setFetchingMeta(true)
         try {
           const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(link)}`)
@@ -299,14 +300,30 @@ const MusicTab = () => {
       }
 
       if (editingItem) {
-        await api.patch(`/music/${editingItem.id}`, payload)
+        const res = await api.patch(`/music/${editingItem.id}`, payload)
+        const updated = res.data?.data
+        if (updated?.id) {
+          setMusic((prev) => {
+            const next = prev.map((item) => (item.id === updated.id ? updated : item))
+            adminTabCache.musicList = next
+            return next
+          })
+        }
         showToast.success('Musik berhasil diupdate')
       } else {
-        await api.post('/music', payload)
+        const res = await api.post('/music', payload)
+        const created = res.data?.data
+        if (created?.id) {
+          setMusic((prev) => {
+            const next = [...prev, created]
+            adminTabCache.musicList = next
+            return next
+          })
+        }
         showToast.success('Musik berhasil ditambahkan')
       }
       closeForm()
-      fetchMusic()
+      await fetchMusic({ silent: true })
     } catch (error) {
       showToast.error(error.response?.data?.error || 'Gagal menyimpan musik')
     } finally {
@@ -329,8 +346,13 @@ const MusicTab = () => {
 
     try {
       await api.delete(`/music/${id}`)
+      setMusic((prev) => {
+        const next = prev.filter((item) => item.id !== id)
+        adminTabCache.musicList = next
+        return next
+      })
       showToast.success('Musik dihapus')
-      fetchMusic()
+      await fetchMusic({ silent: true })
     } catch (error) {
       showToast.error('Gagal menghapus musik')
     }
@@ -340,7 +362,7 @@ const MusicTab = () => {
     <div className="space-y-6">
       {!showForm ? (
         <>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface border border-border p-6 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.8)]">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface border border-border p-6 rounded-2xl shadow-sm">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             Music CMS
@@ -349,7 +371,7 @@ const MusicTab = () => {
         </div>
         <button
           onClick={() => openForm()}
-          className="bg-primary hover:bg-primary/90 text-[var(--text-primary)] px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(240,168,104,0.4)]"
+          className="bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-all shadow-sm"
         >
           <FaPlus /> Tambah Musik
         </button>
@@ -520,7 +542,6 @@ const MusicTab = () => {
                       )}
                     </div>
 
-                    {/* Preset Colors */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         type="button"
@@ -559,7 +580,6 @@ const MusicTab = () => {
                       ))}
                     </div>
 
-                    {/* Custom Hex Picker */}
                     <div className="flex items-center gap-2 pt-1">
                       <label className="text-xs text-[var(--text-secondary)] font-medium">Atau custom:</label>
                       <input
@@ -592,7 +612,7 @@ const MusicTab = () => {
                 <button type="button" onClick={closeForm} className="px-6 py-2.5 rounded-xl font-bold text-[var(--text-secondary)] hover:bg-[var(--border)] transition-colors">
                   Batal
                 </button>
-                <button type="submit" disabled={saving} className="bg-primary hover:bg-primary/90 text-[var(--text-primary)] px-8 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50">
+                <button type="submit" disabled={saving} className="bg-primary hover:bg-primary/90 text-white px-8 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50">
                   {saving ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
@@ -604,8 +624,4 @@ const MusicTab = () => {
 }
 
 export default MusicTab
-
-
-
-
 

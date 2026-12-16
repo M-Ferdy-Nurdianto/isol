@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { FaKey, FaEnvelope, FaCheckCircle, FaSpinner, FaArrowLeft, FaShieldAlt } from 'react-icons/fa'
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
 import { kohiToast } from '../../components/ui/KohiToast'
 import { useFanAuth } from '../../context/FanAuthContext'
 import api from '../../lib/api'
@@ -11,12 +12,10 @@ const ResetPasswordPage = () => {
   const location = useLocation()
   const { loginByEmail } = useFanAuth()
 
-  // Parse URL params
   const searchParams = new URLSearchParams(location.search)
   const urlToken = searchParams.get('token')
   const urlType = searchParams.get('type')
 
-  // Detect recovery mode
   const isSupabaseRecovery = location.hash.includes('type=recovery') || urlType === 'recovery'
   const isEmailTokenReset = urlType === 'email_token' && !!urlToken
 
@@ -46,7 +45,6 @@ const ResetPasswordPage = () => {
     }
   }, [isEmailTokenReset, isSupabaseRecovery])
 
-  // Handle OTP Reset Submit
   const handleOtpSubmit = async (e) => {
     e.preventDefault()
     setError(null)
@@ -74,7 +72,6 @@ const ResetPasswordPage = () => {
     } finally { setLoading(false) }
   }
 
-  // Handle Supabase Email Recovery Submit
   const handleEmailSubmit = async (e) => {
     e.preventDefault()
     setError(null)
@@ -103,7 +100,6 @@ const ResetPasswordPage = () => {
     } finally { setLoading(false) }
   }
 
-  // Handle Email Token Reset Submit (Gmail SMTP flow)
   const handleTokenSubmit = async (e) => {
     e.preventDefault()
     setError(null)
@@ -132,135 +128,245 @@ const ResetPasswordPage = () => {
     } finally { setLoading(false) }
   }
 
-  const inputCls = 'w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:border-[var(--primary)] focus:outline-none transition'
-  const labelCls = 'block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-1.5'
-  const btnCls = 'w-full py-3 px-4 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-[var(--background)] font-black text-xs uppercase tracking-wider transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50'
+  const inputCls = 'w-full h-11 px-3.5 bg-[var(--bg-canvas)] border border-[var(--border-card)] rounded-[4px] text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-action)] focus:outline-none transition-colors'
+  const labelCls = 'ks-mono-label block text-[var(--text-secondary)] mb-2'
+  const btnCls = 'w-full h-12 px-4 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50'
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col justify-center items-center p-4">
-      <div className="max-w-md w-full bg-[var(--surface)] border border-[var(--border)] rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 space-y-6">
-        {/* Brand header */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--primary)]/15 border border-[var(--primary)]/40 flex items-center justify-center text-[var(--primary)] mx-auto text-xl shadow-lg">
-            <FaShieldAlt />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--text-primary)] uppercase">
-            Atur Ulang <span className="text-[var(--primary)]">Password</span>
+    <div className="ks-zine min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-x-clip">
+      <CoffeePatternBg variant="roast-grid" />
+
+      <div className="relative z-10 max-w-lg w-full bg-[var(--bg-surface)] border border-[var(--border-card)] rounded-[4px] overflow-hidden">
+        <div className="bg-[var(--bg-surface-alt)] border-b border-[var(--border-subtle)] p-6 sm:p-8">
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-text)] hover:underline underline-offset-4 mb-5 min-h-[36px]"
+          >
+            <FaArrowLeft className="text-[10px]" />
+            <span>KEMBALI KE LOGIN</span>
+          </button>
+
+          <span className="ks-mono-label text-[var(--accent-text)] block mb-1.5">
+            FAN ID RECOVERY
+          </span>
+          <h1 className="ks-zine-display text-3xl sm:text-4xl text-[var(--text-primary)]">
+            RESET PASSWORD
           </h1>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
             {isEmailTokenReset
-              ? 'Buat password baru untuk akun Kohi Sekai Anda.'
-              : 'Pilih metode reset via kode OTP admin atau tautan email.'}
+              ? 'Buat password baru untuk akun Kohi Sekai kamu.'
+              : 'Pilih metode pemulihan lewat kode OTP admin atau tautan email.'}
           </p>
         </div>
 
-        {/* Tab switch — hanya tampil jika bukan alur email token langsung */}
-        {!isEmailTokenReset && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--background)] border border-[var(--border)] rounded-2xl">
-            <button
-              type="button"
-              onClick={() => { setActiveTab('otp'); setError(null) }}
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${activeTab === 'otp' ? 'bg-[var(--primary)] text-[var(--background)] shadow-md' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
-            >
-              <FaKey className="text-[10px]" />
-              <span>Kode OTP Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveTab('email'); setError(null) }}
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${activeTab === 'email' ? 'bg-[var(--primary)] text-[var(--background)] shadow-md' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
-            >
-              <FaEnvelope className="text-[10px]" />
-              <span>Link Email</span>
-            </button>
-          </div>
-        )}
+        <div className="p-6 sm:p-8 space-y-5">
+          {!isEmailTokenReset && (
+            <div className="grid grid-cols-2 p-1 bg-[var(--bg-canvas)] border border-[var(--border-card)] rounded-[4px]">
+              <button
+                type="button"
+                onClick={() => { setActiveTab('otp'); setError(null) }}
+                className={`min-h-[44px] px-3 rounded-[2px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 ${
+                  activeTab === 'otp'
+                    ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <FaKey className="text-[10px]" />
+                <span>KODE OTP ADMIN</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('email'); setError(null) }}
+                className={`min-h-[44px] px-3 rounded-[2px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 ${
+                  activeTab === 'email'
+                    ? 'bg-[var(--accent-action)] text-[var(--on-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <FaEnvelope className="text-[10px]" />
+                <span>LINK EMAIL</span>
+              </button>
+            </div>
+          )}
 
-        {/* Error notification */}
-        {error && (
-          <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs rounded-xl text-center font-medium">
-            {error}
-          </div>
-        )}
+          {error && (
+            <div className="p-3.5 bg-[var(--bg-canvas)] border border-[var(--danger)] text-[var(--danger)] text-xs rounded-[4px] font-medium">
+              {error}
+            </div>
+          )}
 
-        {/* TAB 1: RESET VIA OTP ADMIN */}
-        {activeTab === 'otp' && (
-          <form onSubmit={handleOtpSubmit} className="space-y-4">
-            <div>
-              <label className={labelCls}>Email atau ID Fan <span className="text-red-400">*</span></label>
-              <input type="text" required value={otpForm.identifier} onChange={(e) => setOtpForm({ ...otpForm, identifier: e.target.value })} placeholder="Contoh: kiki@gmail.com atau 0002" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>Kode OTP Dari Admin <span className="text-red-400">*</span></label>
-              <input type="text" required maxLength={8} value={otpForm.code} onChange={(e) => setOtpForm({ ...otpForm, code: e.target.value.replace(/\s/g, '') })} placeholder="6 digit kode OTP (misal: 482910)" className={`${inputCls} font-mono tracking-widest text-center text-sm`} />
-              <span className="text-[10px] text-[var(--text-secondary)] mt-1 block">Kode OTP berlaku 15 menit dan diberikan oleh admin.</span>
-            </div>
-            <div>
-              <label className={labelCls}>Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={otpForm.newPassword} onChange={(e) => setOtpForm({ ...otpForm, newPassword: e.target.value })} placeholder="Minimal 6 karakter" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>Konfirmasi Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={otpForm.confirmPassword} onChange={(e) => setOtpForm({ ...otpForm, confirmPassword: e.target.value })} placeholder="Ulangi password baru" className={inputCls} />
-            </div>
-            <button type="submit" disabled={loading || success} className={btnCls}>
-              {loading ? (<><FaSpinner className="animate-spin text-sm" /><span>Memverifikasi...</span></>) : (<><FaCheckCircle className="text-sm" /><span>Ubah Password Sekarang</span></>)}
-            </button>
-          </form>
-        )}
+          {activeTab === 'otp' && (
+            <form onSubmit={handleOtpSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="reset-identifier" className={labelCls}>
+                  EMAIL ATAU ID FAN <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-identifier"
+                  type="text"
+                  required
+                  value={otpForm.identifier}
+                  onChange={(e) => setOtpForm({ ...otpForm, identifier: e.target.value })}
+                  placeholder="Contoh: kiki@gmail.com atau 0002"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="reset-otp-code" className={labelCls}>
+                  KODE OTP ADMIN <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-otp-code"
+                  type="text"
+                  required
+                  maxLength={8}
+                  value={otpForm.code}
+                  onChange={(e) => setOtpForm({ ...otpForm, code: e.target.value.replace(/\s/g, '') })}
+                  placeholder="000000"
+                  className={`${inputCls} font-mono font-bold tracking-[0.4em] text-center tabular-nums uppercase`}
+                />
+                <span className="text-xs text-[var(--text-muted)] mt-1.5 block">
+                  Kode OTP berlaku 15 menit dan diberikan oleh admin.
+                </span>
+              </div>
+              <div>
+                <label htmlFor="reset-otp-pass" className={labelCls}>
+                  PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-otp-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={otpForm.newPassword}
+                  onChange={(e) => setOtpForm({ ...otpForm, newPassword: e.target.value })}
+                  placeholder="Minimal 6 karakter"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="reset-otp-confirm" className={labelCls}>
+                  KONFIRMASI PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-otp-confirm"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={otpForm.confirmPassword}
+                  onChange={(e) => setOtpForm({ ...otpForm, confirmPassword: e.target.value })}
+                  placeholder="Ulangi password baru"
+                  className={inputCls}
+                />
+              </div>
+              <button type="submit" disabled={loading || success} className={btnCls}>
+                {loading ? (
+                  <><FaSpinner className="animate-spin text-sm" /><span>MEMVERIFIKASI...</span></>
+                ) : (
+                  <><FaCheckCircle className="text-sm" /><span>RESET PASSWORD</span></>
+                )}
+              </button>
+            </form>
+          )}
 
-        {/* TAB 2: RESET VIA SUPABASE EMAIL RECOVERY */}
-        {activeTab === 'email' && (
-          <form onSubmit={handleEmailSubmit} className="space-y-4">
-            <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 text-xs text-[var(--text-secondary)] space-y-1">
-              <span className="font-bold text-[var(--text-primary)] block">Tautan Pemulihan Email</span>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                {isSupabaseRecovery ? 'Sesi pemulihan terdeteksi dari email. Masukkan password baru Anda di bawah.' : 'Klik link email dari admin untuk mengaktifkan sesi pemulihan, lalu isi form di bawah.'}
-              </p>
-            </div>
-            <div>
-              <label className={labelCls}>Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={emailForm.newPassword} onChange={(e) => setEmailForm({ ...emailForm, newPassword: e.target.value })} placeholder="Minimal 6 karakter" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>Konfirmasi Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={emailForm.confirmPassword} onChange={(e) => setEmailForm({ ...emailForm, confirmPassword: e.target.value })} placeholder="Ulangi password baru" className={inputCls} />
-            </div>
-            <button type="submit" disabled={loading || success} className={btnCls}>
-              {loading ? (<><FaSpinner className="animate-spin text-sm" /><span>Menyimpan Password...</span></>) : (<><FaCheckCircle className="text-sm" /><span>Simpan Password Baru</span></>)}
-            </button>
-          </form>
-        )}
+          {activeTab === 'email' && (
+            <form onSubmit={handleEmailSubmit} className="space-y-4">
+              <div className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[4px] p-4 text-xs text-[var(--text-secondary)] space-y-1">
+                <span className="ks-mono-label text-[var(--accent-text)] block">TAUTAN PEMULIHAN EMAIL</span>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  {isSupabaseRecovery
+                    ? 'Sesi pemulihan terdeteksi dari email. Masukkan password baru kamu di bawah.'
+                    : 'Klik link pemulihan dari email untuk mengaktifkan sesi, lalu isi form di bawah.'}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="reset-email-pass" className={labelCls}>
+                  PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-email-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={emailForm.newPassword}
+                  onChange={(e) => setEmailForm({ ...emailForm, newPassword: e.target.value })}
+                  placeholder="Minimal 6 karakter"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="reset-email-confirm" className={labelCls}>
+                  KONFIRMASI PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-email-confirm"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={emailForm.confirmPassword}
+                  onChange={(e) => setEmailForm({ ...emailForm, confirmPassword: e.target.value })}
+                  placeholder="Ulangi password baru"
+                  className={inputCls}
+                />
+              </div>
+              <button type="submit" disabled={loading || success} className={btnCls}>
+                {loading ? (
+                  <><FaSpinner className="animate-spin text-sm" /><span>MENYIMPAN...</span></>
+                ) : (
+                  <><FaCheckCircle className="text-sm" /><span>SIMPAN PASSWORD BARU</span></>
+                )}
+              </button>
+            </form>
+          )}
 
-        {/* TAB 3: RESET VIA EMAIL TOKEN (Gmail SMTP flow) */}
-        {activeTab === 'email_token' && (
-          <form onSubmit={handleTokenSubmit} className="space-y-4">
-            <div className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 text-xs text-[var(--text-secondary)] space-y-1">
-              <span className="font-bold text-[var(--text-primary)] block">Link Reset Terverifikasi</span>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                Link reset password dari email Anda telah terdeteksi. Buat password baru untuk akun Anda di bawah. Link ini berlaku 30 menit.
-              </p>
-            </div>
-            <div>
-              <label className={labelCls}>Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={tokenForm.newPassword} onChange={(e) => setTokenForm({ ...tokenForm, newPassword: e.target.value })} placeholder="Minimal 6 karakter" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>Konfirmasi Password Baru <span className="text-red-400">*</span></label>
-              <input type="password" required minLength={6} value={tokenForm.confirmPassword} onChange={(e) => setTokenForm({ ...tokenForm, confirmPassword: e.target.value })} placeholder="Ulangi password baru" className={inputCls} />
-            </div>
-            <button type="submit" disabled={loading || success} className={btnCls}>
-              {loading ? (<><FaSpinner className="animate-spin text-sm" /><span>Memperbarui Password...</span></>) : (<><FaCheckCircle className="text-sm" /><span>Simpan Password Baru</span></>)}
-            </button>
-          </form>
-        )}
-
-        {/* Back navigation */}
-        <div className="pt-2 text-center">
-          <button type="button" onClick={() => navigate('/login')} className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition">
-            <FaArrowLeft className="text-[10px]" />
-            <span>Kembali ke Halaman Login</span>
-          </button>
+          {activeTab === 'email_token' && (
+            <form onSubmit={handleTokenSubmit} className="space-y-4">
+              <div className="bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[4px] p-4 text-xs text-[var(--text-secondary)] space-y-1">
+                <span className="ks-mono-label text-[var(--accent-text)] block">LINK RESET TERVERIFIKASI</span>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Link reset password dari email kamu sudah terdeteksi. Buat password baru di bawah. Berlaku 30 menit.
+                </p>
+              </div>
+              <div>
+                <label htmlFor="reset-token-pass" className={labelCls}>
+                  PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-token-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={tokenForm.newPassword}
+                  onChange={(e) => setTokenForm({ ...tokenForm, newPassword: e.target.value })}
+                  placeholder="Minimal 6 karakter"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="reset-token-confirm" className={labelCls}>
+                  KONFIRMASI PASSWORD BARU <span className="text-[var(--danger)]">*</span>
+                </label>
+                <input
+                  id="reset-token-confirm"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={tokenForm.confirmPassword}
+                  onChange={(e) => setTokenForm({ ...tokenForm, confirmPassword: e.target.value })}
+                  placeholder="Ulangi password baru"
+                  className={inputCls}
+                />
+              </div>
+              <button type="submit" disabled={loading || success} className={btnCls}>
+                {loading ? (
+                  <><FaSpinner className="animate-spin text-sm" /><span>MEMPERBARUI...</span></>
+                ) : (
+                  <><FaCheckCircle className="text-sm" /><span>SIMPAN PASSWORD BARU</span></>
+                )}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>

@@ -33,7 +33,6 @@ const FANS_DATA = [
 async function seedLeaderboard() {
   console.log('=== SEEDING 15 FAN ACCOUNTS & LEADERBOARD ORDERS ===')
 
-  // 1. Fetch Events
   const { data: events, error: evErr } = await supabase.from('events').select('*')
   if (evErr || !events?.length) {
     console.error('Failed to get events:', evErr)
@@ -42,7 +41,6 @@ async function seedLeaderboard() {
   const mainEvent = events[0]
   console.log(`Target Event: ${mainEvent.nama} (${mainEvent.id})`)
 
-  // 2. Fetch Members (exclude group)
   const { data: members, error: memErr } = await supabase
     .from('members')
     .select('*')
@@ -58,7 +56,6 @@ async function seedLeaderboard() {
     memberBySlug[m.member_id] = m
   })
 
-  // 3. Ensure all fan accounts exist in `users` table & `supabase.auth`
   const { data: existingUsers } = await supabase.from('users').select('*')
   const userMap = new Map()
   existingUsers?.forEach(u => userMap.set(u.email.toLowerCase(), u))
@@ -74,7 +71,6 @@ async function seedLeaderboard() {
     let userRecord = userMap.get(fan.email.toLowerCase())
     if (!userRecord) {
       console.log(`Creating user record: ${fan.nama} (${fan.email})`)
-      // Try to create auth account first
       let authId = null
       try {
         const { data: authRes } = await supabase.auth.admin.createUser({
@@ -118,7 +114,6 @@ async function seedLeaderboard() {
 
   console.log(`Total synchronized fan accounts: ${syncedUsers.length}`)
 
-  // 4. Create orders and order_items for each fan
   const orderStatuses = ['approved', 'completed', 'paid', 'checked']
   let totalOrdersCreated = 0
   let totalChekiCreated = 0
@@ -130,12 +125,10 @@ async function seedLeaderboard() {
 
     let remainingCheki = targetTotal
 
-    // Distribute remainingCheki into multiple orders (2-5 orders per fan)
     while (remainingCheki > 0) {
-      const orderQty = Math.min(remainingCheki, Math.floor(Math.random() * 3) + 1) // 1 to 3 cheki per order
+      const orderQty = Math.min(remainingCheki, Math.floor(Math.random() * 3) + 1)
       remainingCheki -= orderQty
 
-      // 80% chance primary member, 20% other member
       const chosenMember = (Math.random() < 0.8 || otherMembers.length === 0)
         ? primaryMember
         : otherMembers[Math.floor(Math.random() * otherMembers.length)]
@@ -147,8 +140,7 @@ async function seedLeaderboard() {
       const status = orderStatuses[Math.floor(Math.random() * orderStatuses.length)]
       const isOts = Math.random() < 0.35
 
-      // Timestamps: random within the last 1 to 5 days
-      const daysAgo = Math.random() * 4.5 + 0.2 // 0.2 to 4.7 days ago
+      const daysAgo = Math.random() * 4.5 + 0.2
       const createdAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString()
 
       const orderNumber = `KS${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 900 + 100)}`

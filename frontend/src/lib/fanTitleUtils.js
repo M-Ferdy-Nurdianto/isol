@@ -1,7 +1,3 @@
-/**
- * Utility functions for processing and grouping fan leaderboard titles
- */
-
 export const PERIOD_PRIORITY = {
   'tahunan': 1,
   'all time': 2,
@@ -10,26 +6,6 @@ export const PERIOD_PRIORITY = {
   'mingguan': 4
 }
 
-/**
- * Groups an array of fan title objects by period.
- * 
- * Each raw title object has:
- * { rank, memberName, period, chekiCount, title, badge }
- * 
- * Returns an array of period-grouped objects sorted by priority:
- * Bulanan before Mingguan, etc.
- * 
- * Example return item:
- * {
- *   periodKey: 'bulanan',
- *   periodName: 'Bulanan',
- *   minRank: 1,
- *   badge: 'gold',
- *   memberNames: ['Vinci', 'Dea Awalia', 'Fatin'],
- *   displayLabel: 'Top 1 Bulanan · Vinci, Dea Awalia, Fatin',
- *   members: [ ... ]
- * }
- */
 export function groupTitlesByPeriod(titles) {
   if (!titles || !Array.isArray(titles) || titles.length === 0) return []
 
@@ -64,9 +40,7 @@ export function groupTitlesByPeriod(titles) {
     })
   })
 
-  // Convert to array and format labels
   const result = Array.from(groupsMap.values()).map(group => {
-    // Sort members within group: highest rank first (1, 2, 3), then by cheki count descending
     group.members.sort((a, b) => {
       if (a.rank !== b.rank) return a.rank - b.rank
       return (b.chekiCount || 0) - (a.chekiCount || 0)
@@ -78,7 +52,6 @@ export function groupTitlesByPeriod(titles) {
     return group
   })
 
-  // Sort groups by priority: Bulanan before Mingguan
   result.sort((a, b) => {
     const orderA = PERIOD_PRIORITY[a.periodKey] || 99
     const orderB = PERIOD_PRIORITY[b.periodKey] || 99
@@ -88,32 +61,25 @@ export function groupTitlesByPeriod(titles) {
   return result
 }
 
-/**
- * Returns solid badge and icon classes for leaderboard rank 1 (gold/yellow), 2 (silver), 3 (bronze).
- */
 export function getRankBadgeStyle(rank) {
   if (rank === 1) {
     return {
-      badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40 hover:bg-yellow-500/25',
-      icon: 'text-yellow-400'
+      badge: 'bg-[var(--rank-1-bg)] text-[var(--rank-1-sub)] border-[var(--rank-1-border)] hover:opacity-90',
+      icon: 'text-[var(--rank-1-border)]'
     }
   }
   if (rank === 2) {
     return {
-      badge: 'bg-zinc-300/15 text-zinc-200 border-zinc-300/40 hover:bg-zinc-300/25',
-      icon: 'text-zinc-300'
+      badge: 'bg-[var(--rank-2-bg)] text-[var(--rank-2-sub)] border-[var(--rank-2-border)] hover:opacity-90',
+      icon: 'text-[var(--rank-2-border)]'
     }
   }
   return {
-    badge: 'bg-[#CD7F32]/15 text-[#E5A067] border-[#CD7F32]/40 hover:bg-[#CD7F32]/25',
-    icon: 'text-[#CD7F32]'
+    badge: 'bg-[var(--rank-3-bg)] text-[var(--rank-3-sub)] border-[var(--rank-3-border)] hover:opacity-90',
+    icon: 'text-[var(--rank-3-border)]'
   }
 }
 
-/**
- * Normalizes and sorts individual fan titles without merging them into one chip.
- * Sorted by rank (1 -> 2 -> 3), then period priority, then chekiCount descending.
- */
 export function sortIndividualTitles(titles) {
   if (!titles || !Array.isArray(titles) || titles.length === 0) return []
 

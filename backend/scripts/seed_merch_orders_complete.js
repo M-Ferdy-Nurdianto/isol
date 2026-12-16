@@ -15,21 +15,18 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey)
 async function seedCompleteMerchOrders() {
   console.log('=== SEEDING COMPREHENSIVE MERCHANDISE ORDERS ===')
 
-  // 1. Fetch Fans
   const { data: fans, error: fanErr } = await supabase.from('users').select('*').eq('role', 'fan')
   if (fanErr || !fans?.length) {
     console.error('Failed to get fans:', fanErr)
     return
   }
 
-  // 2. Fetch Merchandise
   const { data: merchList, error: merchErr } = await supabase.from('merchandise').select('*').order('urutan')
   if (merchErr || !merchList?.length) {
     console.error('Failed to get merchandise:', merchErr)
     return
   }
 
-  // Map products by short key
   const jersey = merchList.find(m => m.nama.includes('Jersey')) || merchList[0]
   const tshirt = merchList.find(m => m.nama.includes('T-Shirt')) || merchList[1]
   const lanyard = merchList.find(m => m.nama.includes('Lanyard')) || merchList[2]
@@ -39,18 +36,14 @@ async function seedCompleteMerchOrders() {
   const photocard = merchList.find(m => m.nama.includes('Photocard')) || merchList[6]
   const standee = merchList.find(m => m.nama.includes('Standee')) || merchList[7]
 
-  // Map fans by name
   const getFan = (name) => fans.find(f => f.nama.toLowerCase().includes(name.toLowerCase())) || fans[0]
 
-  // 3. Clear existing merch_orders to have a clean, non-dummy dataset
   const { error: delErr } = await supabase.from('merch_orders').delete().neq('id', '00000000-0000-0000-0000-000000000000')
   if (delErr) {
     console.warn('Warning clearing old merch orders:', delErr.message)
   }
 
-  // 4. Define 18 Realistic Orders with Diverse Statuses
   const ordersSeed = [
-    // ── STATUS: PENDING (4 orders) ──
     {
       fan: getFan('nei'),
       status: 'pending',
@@ -120,7 +113,6 @@ async function seedCompleteMerchOrders() {
       ]
     },
 
-    // ── STATUS: PAID / CHECKED (4 orders) ──
     {
       fan: getFan('Aditya Pratama'),
       status: 'paid',
@@ -189,7 +181,6 @@ async function seedCompleteMerchOrders() {
       ]
     },
 
-    // ── STATUS: PACKING (3 orders) ──
     {
       fan: getFan('Farhan Alamsyah'),
       status: 'packing',
@@ -242,7 +233,6 @@ async function seedCompleteMerchOrders() {
       ]
     },
 
-    // ── STATUS: SHIPPED (4 orders with real courier & tracking) ──
     {
       fan: getFan('Ilham Wahyudi'),
       status: 'shipped',
@@ -315,7 +305,6 @@ async function seedCompleteMerchOrders() {
       ]
     },
 
-    // ── STATUS: COMPLETED (3 orders) ──
     {
       fan: getFan('Kiki'),
       status: 'completed',

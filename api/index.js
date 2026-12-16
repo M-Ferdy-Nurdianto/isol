@@ -3,7 +3,6 @@ import cors from 'cors'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import slowDown from 'express-slow-down'
-// Note: dotenv removed - Vercel provides environment variables directly via process.env
 import orderRoutes from '../backend/routes/orders.js'
 import memberRoutes from '../backend/routes/members.js'
 import eventRoutes from '../backend/routes/events.js'
@@ -26,7 +25,6 @@ const app = express()
 app.set('trust proxy', 1)
 app.disable('x-powered-by')
 
-// Allowed origins for CORS
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
@@ -36,7 +34,6 @@ const allowedOrigins = [
   process.env.FRONTEND_URL
 ].filter(Boolean)
 
-// Middleware - CORS configuration
 app.use(helmet({ crossOriginResourcePolicy: false }))
 
 const toNumber = (value, fallback) => {
@@ -116,20 +113,16 @@ const useLimiter = (limiter) => (rateLimitEnabled ? limiter : noopLimiter)
 
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (mobile apps, curl, Postman, etc.)
     if (!origin) return callback(null, true)
     
-    // Check if origin is in allowed list
     if (allowedOrigins.includes(origin)) {
       return callback(null, origin)
     }
     
-    // Allow all vercel.app subdomains and custom domains
     if (origin && (origin.endsWith('.vercel.app') || origin.endsWith('ferdy.web.id') || origin.includes('kohiprototype'))) {
       return callback(null, origin)
     }
     
-    // Reject other origins
     return callback(null, false)
   },
   credentials: true,
@@ -142,12 +135,10 @@ if (rateLimitEnabled) {
   app.use(generalLimiter)
 }
 
-// Handle preflight requests explicitly
 app.options('*', cors())
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ extended: true, limit: '50mb' }))
 
-// Routes - keeping /api prefix as Express receives full path from Vercel
 app.use('/api/auth', useLimiter(authLimiter), authRoutes)
 app.use('/api/orders', useLimiter(ordersLimiterTwoMin), useLimiter(ordersLimiterTenMin), orderRoutes)
 app.use('/api/members', memberRoutes)
@@ -164,7 +155,6 @@ app.use('/api/music', musicRoutes)
 app.use('/api/leaderboard', leaderboardRoutes)
 app.use('/api/news', newsRoutes)
 
-// Health check & Keep Alive
 app.get('/api/health', async (req, res) => {
   let dbStatus = 'disconnected'
   try {
@@ -182,10 +172,8 @@ app.get('/api/health', async (req, res) => {
   })
 })
 
-// Specific Keep Alive route for Vercel Cron
 app.get('/api/cron/keep-alive', async (req, res) => {
   try {
-    // Perform a simple query to keep Supabase active
     const { data, error } = await supabase.from('events').select('id').limit(1)
     if (error) throw error
     
@@ -196,7 +184,6 @@ app.get('/api/cron/keep-alive', async (req, res) => {
   }
 })
 
-// Debug route to see what paths are received
 app.use('*', (req, res) => {
   res.status(404).json({
     error: 'Not found',
@@ -206,7 +193,6 @@ app.use('*', (req, res) => {
   })
 })
 
-// Error handling
 app.use((err, req, res, next) => {
   console.error(err.stack)
   res.status(500).json({
@@ -215,5 +201,4 @@ app.use((err, req, res, next) => {
   })
 })
 
-// Vercel serverless function handler
 export default app

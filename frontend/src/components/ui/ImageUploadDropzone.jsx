@@ -11,14 +11,6 @@ import {
 } from 'react-icons/fa'
 import { compressImageToWebP } from '../../lib/imageCompression'
 
-/**
- * Universal Image Upload with:
- * 1. Full Drag & Drop support
- * 2. Automatic client-side WebP compression
- * 3. 1:1 compact thumbnail display
- * 4. Click thumbnail to open high-res Lightbox modal
- * 5. Direct Drag & Drop over existing image to replace/overwrite immediately
- */
 const ImageUploadDropzone = ({
   onImageChange,
   previewUrl,
@@ -36,7 +28,6 @@ const ImageUploadDropzone = ({
   const [isCompressing, setIsCompressing] = useState(false)
   const fileInputRef = useRef(null)
 
-  // Close lightbox on ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isZoomOpen) {
@@ -53,14 +44,12 @@ const ImageUploadDropzone = ({
     if (!rawFile || !rawFile.type.startsWith('image/')) return
     setIsCompressing(true)
     try {
-      // Compress to WebP
       const webpFile = await compressImageToWebP(rawFile, {
         maxDimension: 1600,
         quality: 0.85
       })
       const blobUrl = URL.createObjectURL(webpFile)
       if (onImageChange) {
-        // Pass original raw file as 3rd arg so callers can decode QR / inspect before compression artifacts
         onImageChange(webpFile, blobUrl, rawFile)
       }
     } catch (err) {
@@ -111,14 +100,13 @@ const ImageUploadDropzone = ({
   }
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className={`space-y-2 ${className}`}>
       {label && (
-        <label className="block text-xs font-bold text-text-secondary">
+        <label className="block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
           {label}
         </label>
       )}
 
-      {/* Hidden File Input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -128,72 +116,69 @@ const ImageUploadDropzone = ({
         className="hidden"
       />
 
-      {/* Main Container */}
       {previewUrl ? (
-        /* Case 1: Photo is present / uploaded -> 1:1 compact thumbnail with direct drag & drop replace */
-        <div className="flex flex-wrap items-center gap-3.5">
-          {/* 1:1 Square Thumbnail + Dropzone */}
-          <div
+        <div className="flex flex-wrap items-center gap-3.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-3">
+          <button
+            type="button"
             onDragOver={handleDragOver}
             onDragEnter={handleDragEnter}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={() => setIsZoomOpen(true)}
-            className={`relative ${compact ? 'w-20 h-20' : 'w-24 h-24 sm:w-28 sm:h-28'} aspect-square rounded-2xl overflow-hidden border-2 bg-surface cursor-pointer group shadow-md transition-all shrink-0 ${
+            className={`group relative shrink-0 overflow-hidden rounded-[2px] border bg-[var(--bg-surface-alt)] transition-colors ${
+              compact ? 'h-20 w-20' : 'h-24 w-24 sm:h-28 sm:w-28'
+            } ${aspectRatio} ${
               isDragging
-                ? 'border-primary ring-2 ring-primary bg-primary/20 scale-105'
-                : 'border-border hover:border-primary/60'
+                ? 'border-[var(--accent-action)] ring-2 ring-[var(--accent-action)]'
+                : 'border-[var(--border-card)] hover:border-[var(--accent-action)]'
             }`}
             title="Klik untuk melihat ukuran besar"
+            aria-label="Perbesar pratinjau foto"
           >
             <img
               src={previewUrl}
               alt="Uploaded Preview"
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
 
-            {/* Hover overlay for zoom */}
-            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity duration-200">
-              <FaSearchPlus size={18} className="mb-1" />
-              <span className="text-[9px] font-bold tracking-tight">Perbesar</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#14100D]/75 text-[#FAF7F2] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <FaSearchPlus size={16} className="mb-1" aria-hidden="true" />
+              <span className="font-mono text-[9px] font-bold uppercase tracking-wider">Perbesar</span>
             </div>
 
-            {/* Dragging Active Overlay (Direct Drop to Overwrite) */}
             {isDragging && (
-              <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center text-primary z-20 pointer-events-none p-1 text-center">
-                <FaUpload size={20} className="mb-1 animate-bounce" />
-                <span className="text-[10px] font-black leading-tight">Lepas untuk menimpa foto</span>
+              <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#14100D]/90 p-1 text-center text-[var(--accent-primary)]">
+                <FaUpload size={18} className="mb-1" aria-hidden="true" />
+                <span className="text-[10px] font-bold leading-tight">Lepas untuk timpa</span>
               </div>
             )}
 
-            {/* Compressing spinner */}
             {isCompressing && (
-              <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-primary z-30 pointer-events-none">
-                <FaSpinner size={20} className="animate-spin mb-1" />
+              <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#14100D]/85 text-[var(--accent-primary)]">
+                <FaSpinner size={18} className="mb-1 animate-spin" aria-hidden="true" />
                 <span className="text-[9px] font-bold">Mengompres...</span>
               </div>
             )}
-          </div>
+          </button>
 
-          {/* Action details beside 1:1 thumbnail */}
-          <div className="space-y-1.5 flex-1 min-w-[160px]">
-            <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold">
-              <FaCheckCircle size={12} />
-              <span>Foto terpasang (1:1 WebP)</span>
+          <div className="min-w-[160px] flex-1 space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--success)]">
+              <FaCheckCircle size={12} aria-hidden="true" />
+              <span>Bukti terpasang (WebP)</span>
             </div>
 
-            <p className="text-[11px] text-text-secondary leading-snug">
-              Klik kotak foto untuk melihat ukuran besar, atau drag & drop foto baru langsung ke kotak untuk menimpa.
+            <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
+              Klik gambar untuk memperbesar atau seret file baru ke kotak untuk mengganti.
             </p>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={disabled || isCompressing}
-                className="px-3 py-1.5 rounded-xl bg-background border border-border text-xs font-bold text-text-secondary hover:text-text-primary hover:border-primary/50 transition-colors flex items-center gap-1.5 shadow-sm"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)] disabled:opacity-50"
               >
-                <FaUpload size={10} />
+                <FaUpload size={10} aria-hidden="true" />
                 <span>Ganti Foto</span>
               </button>
 
@@ -202,9 +187,9 @@ const ImageUploadDropzone = ({
                   type="button"
                   onClick={onRemove}
                   disabled={disabled || isCompressing}
-                  className="px-3 py-1.5 rounded-xl bg-background border border-red-500/20 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors flex items-center gap-1.5"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] border border-[var(--danger)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-[#FAF7F2] disabled:opacity-50"
                 >
-                  <FaTrashAlt size={10} />
+                  <FaTrashAlt size={10} aria-hidden="true" />
                   <span>Hapus</span>
                 </button>
               )}
@@ -212,31 +197,32 @@ const ImageUploadDropzone = ({
           </div>
         </div>
       ) : (
-        /* Case 2: Empty State -> Clean Drag & Drop Upload Zone */
-        <div
+        <button
+          type="button"
           onDragOver={handleDragOver}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
+          disabled={disabled || isCompressing}
           onClick={() => !disabled && !isCompressing && fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-4 sm:p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group ${
+          className={`group flex w-full flex-col items-center justify-center gap-2.5 rounded-[4px] border border-dashed p-5 text-center transition-colors ${
             isDragging
-              ? 'border-primary bg-primary/15 ring-2 ring-primary/40'
-              : 'border-border bg-background hover:border-primary/60 hover:bg-surface/60'
-          } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              ? 'border-[var(--accent-action)] bg-[var(--bg-surface-alt)]'
+              : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-action)] hover:bg-[var(--bg-surface-alt)]'
+          } ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
-          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+          <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--accent-text)] transition-colors group-hover:border-[var(--accent-action)]">
             {isCompressing ? (
-              <FaSpinner size={18} className="animate-spin" />
+              <FaSpinner size={16} className="animate-spin" aria-hidden="true" />
             ) : isDragging ? (
-              <FaUpload size={18} className="animate-bounce" />
+              <FaUpload size={16} aria-hidden="true" />
             ) : (
-              <FaCloudUploadAlt size={20} />
+              <FaCloudUploadAlt size={18} aria-hidden="true" />
             )}
           </div>
 
           <div>
-            <p className="text-xs font-bold text-text-primary">
+            <p className="text-xs font-bold text-[var(--text-primary)]">
               {isCompressing
                 ? 'Mengompres gambar ke WebP...'
                 : isDragging
@@ -244,52 +230,49 @@ const ImageUploadDropzone = ({
                 : (emptyText || 'Drag & drop foto ke sini, atau klik untuk pilih')}
             </p>
             {hint && (
-              <p className="text-[10px] text-text-secondary mt-0.5 font-medium">
+              <p className="mt-1 text-[11px] font-medium text-[var(--text-secondary)]">
                 {hint}
               </p>
             )}
           </div>
-        </div>
+        </button>
       )}
 
-      {/* Lightbox Modal (Click to Enlarge / Tampil Besar) */}
       {isZoomOpen && previewUrl && (
         <div
           onClick={() => setIsZoomOpen(false)}
-          className="fixed inset-0 z-[9999] bg-black/90 flex flex-col items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#14100D]/90 p-4"
         >
-          {/* Header bar of lightbox */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl flex items-center justify-between mb-3 text-white px-2"
+            className="mb-3 flex w-full max-w-4xl items-center justify-between px-1 text-[#F4EFE6]"
           >
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-secondary">
-              <FaImage className="text-primary" />
+            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#C9B9A6]">
+              <FaImage className="text-[var(--accent-primary)]" aria-hidden="true" />
               <span>Pratinjau Foto Penuh</span>
             </div>
             <button
               type="button"
               onClick={() => setIsZoomOpen(false)}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-              aria-label="Tutup"
+              className="flex h-11 w-11 items-center justify-center rounded-[4px] border border-[#F4EFE6]/25 bg-[#241E19] text-[#F4EFE6] transition-colors hover:border-[var(--accent-primary)]"
+              aria-label="Tutup pratinjau"
             >
-              <FaTimes size={16} />
+              <FaTimes size={15} aria-hidden="true" />
             </button>
           </div>
 
-          {/* Large Image Box */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-4xl max-h-[82vh] rounded-2xl overflow-hidden border border-white/15 bg-black/50 shadow-2xl flex items-center justify-center p-2"
+            className="flex max-h-[82vh] max-w-4xl items-center justify-center overflow-hidden rounded-[4px] border border-[#F4EFE6]/20 bg-[#1A1512] p-2"
           >
             <img
               src={previewUrl}
               alt="Tampilan Besar"
-              className="max-h-[78vh] max-w-full object-contain rounded-xl select-none"
+              className="max-h-[78vh] max-w-full select-none rounded-[2px] object-contain"
             />
           </div>
 
-          <p className="text-xs text-white/50 mt-3 select-none">
+          <p className="mt-3 select-none font-mono text-xs text-[#C9B9A6]">
             Klik area luar atau tekan ESC untuk menutup
           </p>
         </div>

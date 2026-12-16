@@ -1,8 +1,3 @@
-/**
- * Image compression utility to convert any uploaded image to WebP format
- * with dimension optimization and quality control on client side.
- */
-
 export const compressImageToWebP = async (file, options = {}) => {
   const {
     maxDimension = 1600,
@@ -57,7 +52,6 @@ export const compressImageToWebP = async (file, options = {}) => {
             return
           }
 
-          // Smooth rendering
           ctx.imageSmoothingEnabled = true
           ctx.imageSmoothingQuality = 'high'
 

@@ -27,7 +27,6 @@ const DragDropZone = ({ onFileDrop, children, className = '' }) => {
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0]
       if (file.type.startsWith('image/')) {
-        // Create a fake event object to match standard input onChange structure
         onFileDrop({ target: { files: [file] } })
       }
     }
@@ -41,7 +40,6 @@ const DragDropZone = ({ onFileDrop, children, className = '' }) => {
       onDrop={handleDrop}
       className={`${className} ${isDragging ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''}`}
     >
-      {/* We can pass isDragging down to children if it's a function, or just render children */}
       {typeof children === 'function' ? children({ isDragging }) : children}
     </div>
   )

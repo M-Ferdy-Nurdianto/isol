@@ -72,7 +72,6 @@ Leader dari Kohi Sekai, Dea, mengungkapkan antusiasme besarnya terhadap proyek e
     }
   ]
 
-  // 1. Try to create public.news table if possible using raw RPC or postgres REST if available
   try {
     const { error: rpcErr } = await supabase.rpc('execute_sql', {
       sql: `
@@ -103,7 +102,6 @@ Leader dari Kohi Sekai, Dea, mengungkapkan antusiasme besarnya terhadap proyek e
     console.log('RPC execution catch:', e.message)
   }
 
-  // 2. Insert/Update into `news` table in case it exists or is created
   for (const article of articles) {
     try {
       const { data: existing } = await supabase
@@ -124,7 +122,6 @@ Leader dari Kohi Sekai, Dea, mengungkapkan antusiasme besarnya terhadap proyek e
     }
   }
 
-  // 3. Always update `config.news_items` so that it immediately renders in Home CMS & Website
   const configNewsItems = articles.map(a => ({
     id: a.id,
     title: a.title,

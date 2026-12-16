@@ -6,11 +6,6 @@ import ExcelJS from 'exceljs'
 
 const router = express.Router()
 
-// ───────────────────────────────────────────
-// MERCH ORDERS
-// ───────────────────────────────────────────
-
-// GET all merch orders (admin only)
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const { status, search, dateFrom, dateTo } = req.query
@@ -55,7 +50,6 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 })
 
-// GET /api/merch-orders/fan-orders (Public / Fan Order History by Email, User ID, or WhatsApp)
 router.get('/fan-orders', async (req, res) => {
   try {
     const email = req.query.email ? String(req.query.email).trim() : null
@@ -104,7 +98,6 @@ router.get('/fan-orders', async (req, res) => {
   }
 })
 
-// GET single merch order (admin only)
 router.get('/:id', authMiddleware, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -131,10 +124,8 @@ router.get('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// POST create merch order (customer checkout)
 router.post('/', async (req, res) => {
   try {
-    // Check maintenance mode (Admin with valid token can bypass for testing)
     let isAdmin = false
     const token = req.headers.authorization?.split(' ')[1]
     if (token) {
@@ -227,7 +218,6 @@ router.post('/', async (req, res) => {
 
     if (orderError) throw orderError
 
-    // Insert order items
     const orderItems = items.map(item => ({
       merch_order_id: order.id,
       merchandise_id: item.merchandise_id || item.id || null,
@@ -243,7 +233,6 @@ router.post('/', async (req, res) => {
 
     if (itemsError) throw itemsError
 
-    // Update stock if available
     for (const item of items) {
       const merchId = item.merchandise_id || item.id
       if (merchId) {
@@ -271,7 +260,6 @@ router.post('/', async (req, res) => {
   }
 })
 
-// PATCH update merch order status, delivery method & shipping tracking (admin only)
 router.patch('/:id/status', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const {
@@ -321,7 +309,6 @@ router.patch('/:id/status', authMiddleware, requireAdmin, async (req, res) => {
           updatePayload.shipping_postal_code = shipping_postal_code ? String(shipping_postal_code).trim() : null
         }
       } else {
-        // If changed to pickup_event and no courier explicitly passed, clear tracking
         if (shipping_courier === undefined) {
           updatePayload.shipping_courier = null
         }
@@ -369,7 +356,6 @@ router.patch('/:id/status', authMiddleware, requireAdmin, async (req, res) => {
   }
 })
 
-// PATCH fan confirms merch order received (safe user self-confirmation)
 router.patch('/:id/confirm-received', authMiddleware, async (req, res) => {
   try {
     const { data: existingOrder, error: fetchError } = await supabase
@@ -438,7 +424,6 @@ router.patch('/:id/confirm-received', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE merch order (admin only)
 router.delete('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { error } = await supabase
@@ -453,7 +438,6 @@ router.delete('/:id', authMiddleware, requireAdmin, async (req, res) => {
   }
 })
 
-// GET export merch orders to Excel
 router.get('/export/excel', authMiddleware, async (req, res) => {
   try {
     const { status, search, dateFrom, dateTo } = req.query
@@ -501,14 +485,13 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
       { header: 'Tanggal Order', key: 'created_at', width: 20 }
     ]
 
-    // Style Header
     const headerRow = worksheet.getRow(1)
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
     headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8944A' } }
     headerRow.alignment = { vertical: 'middle', horizontal: 'center' }
 
-    const itemSummary = {} // { product_name: { total: 0, sizes: { 'M': 1, ... } } }
-    const sizeSummary = {} // { 'M': 5, 'L': 3 }
+    const itemSummary = {}
+    const sizeSummary = {}
     let grandTotalRevenue = 0
     let totalItemsSold = 0
 
@@ -529,7 +512,6 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
         const qty = item.quantity
         const price = item.harga
 
-        // Track per product
         if (!itemSummary[name]) {
           itemSummary[name] = { total: 0, revenue: 0, sizes: {} }
         }
@@ -538,7 +520,6 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
         if (!itemSummary[name].sizes[size]) itemSummary[name].sizes[size] = 0
         itemSummary[name].sizes[size] += qty
 
-        // Track global size totals
         if (size !== 'No Size') {
           if (!sizeSummary[size]) sizeSummary[size] = 0
           sizeSummary[size] += qty
@@ -566,11 +547,9 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
       })
     })
 
-    // Add spacing
     worksheet.addRow([])
     worksheet.addRow([])
 
-    // 1. GLOBAL SIZE RECAP (The "size M: L: XL:" part)
     if (Object.keys(sizeSummary).length > 0) {
       const sizeHeader = worksheet.addRow(['REKAP TOTAL PER UKURAN (SIZE)'])
       sizeHeader.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }
@@ -590,25 +569,21 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
       worksheet.addRow([])
     }
 
-    // 2. PRODUCT SUMMARY
     const summaryHeader = worksheet.addRow(['RINGKASAN PENJUALAN PER PRODUK'])
     summaryHeader.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }
     summaryHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF333333' } }
     worksheet.mergeCells(`A${summaryHeader.number}:J${summaryHeader.number}`)
     summaryHeader.alignment = { horizontal: 'center' }
 
-    // Summary Headers
     const subHeader = worksheet.addRow(['Nama Produk', '', '', '', '', '', '', '', 'Jumlah Terjual', 'Total Pendapatan'])
     subHeader.font = { bold: true, color: { argb: 'FFFFFFFF' } }
     subHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF555555' } }
     worksheet.mergeCells(`A${subHeader.number}:H${subHeader.number}`)
     subHeader.alignment = { horizontal: 'center' }
 
-    // Summary Rows
     Object.keys(itemSummary).forEach(name => {
       const product = itemSummary[name]
 
-      // Main Product Row
       const productRow = worksheet.addRow([
         name, '', '', '', '', '', '', '',
         product.total,
@@ -621,12 +596,11 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
         cell.font = { bold: true }
       })
 
-      // Size Breakdown Rows (The "size M: L: XL:" sub-items)
       Object.entries(product.sizes).sort().forEach(([size, qty]) => {
         const sizeRow = worksheet.addRow([
           `   • Ukuran ${size}`, '', '', '', '', '', '', '',
           qty,
-          '' // Price not needed for sub-item usually
+          ''
         ])
         worksheet.mergeCells(`A${sizeRow.number}:H${sizeRow.number}`)
         sizeRow.getCell(9).alignment = { horizontal: 'center' }
@@ -638,11 +612,10 @@ router.get('/export/excel', authMiddleware, async (req, res) => {
       })
     })
 
-    // Grand Total Row
     worksheet.addRow([])
     const footerRow = worksheet.addRow(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', totalItemsSold, grandTotalRevenue])
     footerRow.font = { bold: true }
-    footerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } } // Yellow highlight
+    footerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } }
     worksheet.mergeCells(`A${footerRow.number}:H${footerRow.number}`)
     footerRow.getCell(10).numFmt = '"Rp "#,##0'
     footerRow.eachCell(cell => {

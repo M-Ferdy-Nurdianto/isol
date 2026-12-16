@@ -5,7 +5,6 @@ import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
-// GET: Fetch all published news (or all for admin)
 router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 300 }), async (req, res) => {
   try {
     const { includeDrafts } = req.query
@@ -31,7 +30,6 @@ router.get('/', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 
   }
 })
 
-// GET: Fetch single news by slug
 router.get('/:slug', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalidate: 300 }), async (req, res) => {
   try {
     const { slug } = req.params
@@ -51,7 +49,6 @@ router.get('/:slug', cachePublic({ sMaxAge: 3600, maxAge: 120, staleWhileRevalid
   }
 })
 
-// POST: Create news (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { title, slug, summary, content, image_url, location, date, is_published, order_index } = req.body
@@ -71,7 +68,6 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PATCH: Update news
 router.patch('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params
@@ -93,7 +89,6 @@ router.patch('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE: Delete news
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params

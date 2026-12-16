@@ -27,7 +27,6 @@ router.get('/', async (req, res) => {
     const { period, member_id, cheki_type = 'all' } = req.query
     const targetChekiType = cheki_type === 'regular' || cheki_type === 'wide' ? cheki_type : 'all'
 
-    // Resolve member UUID if member_id is a slug/string or UUID
     let targetMemberUuid = null
     let targetMemberName = null
 
@@ -67,12 +66,10 @@ router.get('/', async (req, res) => {
       )
     `).in('status', ['approved', 'checked', 'completed', 'paid'])
 
-    // Filter by member directly if specific member requested
     if (targetMemberUuid) {
       query = query.eq('order_items.member_id', targetMemberUuid)
     }
 
-    // Filter by period
     if (period && period !== 'all') {
       const now = new Date()
       if (period === 'minggu') {
@@ -93,11 +90,7 @@ router.get('/', async (req, res) => {
     }
 
     if (!member_id || member_id === 'all') {
-      // === ALL MEMBERS MODE ===
-      // Hitung total cheki per fan dari semua member (kecuali grup),
-      // lalu ambil top 10 fan unik berdasarkan total cheki terbanyak.
-      // Juga catat member mana yang paling banyak mereka beli (favorit).
-      const fanStats = {} // { fanKey: { name, chekiCount, points, memberCounts } }
+      const fanStats = {}
 
       orders?.forEach(order => {
         const fanName = (order.nama_lengkap || 'Fan').trim()
@@ -130,7 +123,6 @@ router.get('/', async (req, res) => {
           else fanStats[fanKey].regularCount += qty
           fanStats[fanKey].points += pts
 
-          // Track per-member count to determine favorite member
           if (!fanStats[fanKey].memberCounts[mId]) {
             fanStats[fanKey].memberCounts[mId] = { name: mName, count: 0 }
           }
@@ -138,12 +130,10 @@ router.get('/', async (req, res) => {
         })
       })
 
-      // Build leaderboard: top 10 unique fans, with their favorite member
       const leaderboard = Object.values(fanStats)
         .sort((a, b) => b.chekiCount - a.chekiCount)
         .slice(0, 10)
         .map(fan => {
-          // Find favorite member (most cheki bought)
           const favMember = Object.values(fan.memberCounts)
             .sort((a, b) => b.count - a.count)[0]
           return {
@@ -158,7 +148,6 @@ router.get('/', async (req, res) => {
 
       res.json({ success: true, data: leaderboard })
     } else {
-      // === SPECIFIC MEMBER MODE ===
       const fanStats = {}
 
       orders?.forEach(order => {
@@ -207,8 +196,6 @@ router.get('/', async (req, res) => {
   }
 })
 
-
-// GET /api/leaderboard/fan-titles?name=...&email=...
 router.get('/fan-titles', async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
@@ -308,7 +295,6 @@ router.get('/fan-titles', async (req, res) => {
       })
     })
 
-    // If user has no weekly or monthly ranks, check all-time ranks as fallback
     if (userTitles.length === 0) {
       const allTimeMemberFans = {}
       orders?.forEach(order => {

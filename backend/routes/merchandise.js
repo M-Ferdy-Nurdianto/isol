@@ -5,11 +5,6 @@ import { cachePublic } from '../middleware/cache.js'
 
 const router = express.Router()
 
-// ───────────────────────────────────────────
-// MERCHANDISE ITEMS (produk)
-// ───────────────────────────────────────────
-
-// GET all merchandise (public)
 router.get('/', cachePublic({ sMaxAge: 300, maxAge: 60, staleWhileRevalidate: 120 }), async (req, res) => {
   try {
     const { available } = req.query
@@ -33,7 +28,6 @@ router.get('/', cachePublic({ sMaxAge: 300, maxAge: 60, staleWhileRevalidate: 12
   }
 })
 
-// GET single merchandise (public)
 router.get('/:id', cachePublic({ sMaxAge: 300, maxAge: 60, staleWhileRevalidate: 120 }), async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -49,7 +43,6 @@ router.get('/:id', cachePublic({ sMaxAge: 300, maxAge: 60, staleWhileRevalidate:
   }
 })
 
-// POST create merchandise (admin only)
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { nama, deskripsi, harga, stok, gambar_url, available, urutan, sizes, size_prices, size_chart_urls, kategori } = req.body
@@ -92,7 +85,6 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 })
 
-// PUT update merchandise (admin only)
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const { nama, deskripsi, harga, stok, gambar_url, available, urutan, sizes, size_prices, size_chart_urls, kategori } = req.body
@@ -132,7 +124,6 @@ router.put('/:id', authMiddleware, async (req, res) => {
   }
 })
 
-// DELETE merchandise (admin only)
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
     const { error } = await supabase

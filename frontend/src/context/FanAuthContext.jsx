@@ -59,7 +59,6 @@ export const FanAuthProvider = ({ children }) => {
   const [orderHistoryModalOpen, setOrderHistoryModalOpen] = useState(false)
   const [pendingCallback, setPendingCallback] = useState(null)
 
-  // Persist user state changes
   useEffect(() => {
     try {
       if (fanUser) {
@@ -75,7 +74,6 @@ export const FanAuthProvider = ({ children }) => {
     }
   }, [fanUser])
 
-  // On mount & tab focus: clear session if month rolled over to the 1st, or sync profile
   useEffect(() => {
     const checkMonthlyReset = () => {
       const savedMonth = localStorage.getItem(SESSION_MONTH_KEY)
@@ -124,7 +122,6 @@ export const FanAuthProvider = ({ children }) => {
     const { nama, email, whatsapp, instagram, password } = userData
 
     try {
-      // Call backend API
       const res = await api.post('/auth/fan/login', {
         nama: nama.trim(),
         email: email.trim().toLowerCase(),
@@ -146,7 +143,6 @@ export const FanAuthProvider = ({ children }) => {
       console.warn('[FanAuth] API login failed, using local session fallback:', err?.response?.data || err.message)
     }
 
-    // Fallback local session if backend/DB error
     const localUser = {
       id: fanUser?.id || `fan-${Date.now()}`,
       nama: nama.trim(),

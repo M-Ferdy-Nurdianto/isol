@@ -1,14 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import {
   FaArrowLeft,
   FaShoppingBag,
   FaStore,
   FaTruck,
   FaMapMarkerAlt,
-  FaCopy,
-  FaQrcode,
   FaCheck,
   FaInfoCircle,
   FaBox,
@@ -17,48 +15,50 @@ import {
   FaTrash,
   FaMinus,
   FaPlus,
-  FaSearchPlus,
-  FaDownload,
-  FaTimes
 } from 'react-icons/fa'
 import KSFooter from '../../components/KSFooter'
 import Price from '../../components/ui/Price'
-import { QrisDynamicCode } from '../../components/ui/QrisDynamicCode'
-import { downloadQrisPng } from '../../utils/qris'
+import CoffeePatternBg from '../../components/ui/CoffeePatternBg'
+import { CheckoutPaymentSection } from '../../components/shop/CheckoutPaymentSection'
 import { useMerchCart } from '../../context/MerchCartContext'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { kohiToast } from '../../components/ui/KohiToast'
-import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
 import { getAssetPath } from '../../lib/pathUtils'
 import { useHideBottomNav } from '../../context/UIContext'
 import api from '../../lib/api'
+
+const inputBaseClass =
+  'w-full min-h-[44px] rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-action)] focus:outline-none sm:text-sm'
+
+const nestedInputClass =
+  'w-full min-h-[44px] rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-base font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-action)] focus:outline-none sm:text-sm'
 
 const KSMerchCheckoutPage = () => {
   const navigate = useNavigate()
   const location = useLocation()
   useHideBottomNav(true)
   const shippingFormRef = useRef(null)
-  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const prefersReducedMotion =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const { fanUser, isLoggedIn, openAuthModal } = useFanAuth()
-  const { cart, clearCart, updateQuantity, removeFromCart, totalItems: cartTotalItems, totalPrice: cartTotalPrice } = useMerchCart()
+  const { cart, clearCart, updateQuantity, removeFromCart } = useMerchCart()
 
-  // Support direct buy item passed via location.state (from "Beli Sekarang" modal)
   const [directItem, setDirectItem] = useState(location.state?.directBuyItem || null)
 
   const checkoutItems = useMemo(() => {
-    if (directItem) {
-      return [directItem]
-    }
+    if (directItem) return [directItem]
     return cart
   }, [directItem, cart])
 
-  const totalItemCount = useMemo(() => {
-    return checkoutItems.reduce((sum, i) => sum + (Number(i.quantity) || 1), 0)
-  }, [checkoutItems])
+  const totalItemCount = useMemo(
+    () => checkoutItems.reduce((sum, i) => sum + (Number(i.quantity) || 1), 0),
+    [checkoutItems]
+  )
 
-  const subtotalPrice = useMemo(() => {
-    return checkoutItems.reduce((sum, i) => sum + ((Number(i.harga) || 0) * (Number(i.quantity) || 1)), 0)
-  }, [checkoutItems])
+  const subtotalPrice = useMemo(
+    () => checkoutItems.reduce((sum, i) => sum + (Number(i.harga) || 0) * (Number(i.quantity) || 1), 0),
+    [checkoutItems]
+  )
 
   const handleItemQtyChange = (item, delta) => {
     if (directItem) {
@@ -81,22 +81,20 @@ const KSMerchCheckoutPage = () => {
     }
   }
 
-  // Form State
   const [buyer, setBuyer] = useState({
     nama: fanUser?.nama || '',
     whatsapp: fanUser?.whatsapp || fanUser?.nomor_telepon || '',
     instagram: fanUser?.instagram || '',
     catatan: '',
-    delivery_method: 'pickup_event', // 'pickup_event' | 'shipping'
+    delivery_method: 'pickup_event',
     shipping_address: '',
     shipping_city: '',
-    shipping_postal_code: ''
+    shipping_postal_code: '',
   })
 
-  const [paymentMethod, setPaymentMethod] = useState('tf') // 'tf' | 'qris'
+  const [paymentMethod, setPaymentMethod] = useState('tf')
   const [siteConfig, setSiteConfig] = useState(null)
   const [showQrisModal, setShowQrisModal] = useState(false)
-  const [downloadingQris, setDownloadingQris] = useState(false)
   const [proofFile, setProofFile] = useState(null)
   const [proofPreview, setProofPreview] = useState('')
   const [copiedRekening, setCopiedRekening] = useState(false)
@@ -104,24 +102,29 @@ const KSMerchCheckoutPage = () => {
   const [successOrder, setSuccessOrder] = useState(null)
 
   useEffect(() => {
-    api.get('/config', { params: { _t: Date.now() }, skipCache: true })
+    api
+      .get('/config', { params: { _t: Date.now() }, skipCache: true })
       .then((res) => {
         if (res.data?.success) setSiteConfig(res.data.data || {})
       })
       .catch(() => {})
   }, [])
 
-  const enableTf = siteConfig ? (siteConfig.payment_enable_tf !== 'false' && siteConfig.payment_enable_tf !== false) : true
-  const enableQris = siteConfig ? (siteConfig.payment_enable_qris === 'true' || siteConfig.payment_enable_qris === true) : true
+  const enableTf = siteConfig
+    ? siteConfig.payment_enable_tf !== 'false' && siteConfig.payment_enable_tf !== false
+    : true
+  const enableQris = siteConfig
+    ? siteConfig.payment_enable_qris === 'true' || siteConfig.payment_enable_qris === true
+    : true
   const qrisImageUrl = siteConfig?.payment_qris_image_url || ''
   const qrisPayload = siteConfig?.payment_qris_payload || ''
   const qrisMerchantName = siteConfig?.payment_qris_merchant_name || 'Kohi Sekai Official'
-  // 'static' = buyer types the nominal manually, 'dynamic' = nominal locked in the QR.
-  const qrisMode = (siteConfig?.payment_qris_mode === 'static' || siteConfig?.payment_qris_mode === 'dynamic')
-    ? siteConfig.payment_qris_mode
-    : (qrisPayload ? 'dynamic' : 'static')
-  const hasQris = Boolean(qrisPayload || qrisImageUrl)
-  const showDynamicQris = qrisMode === 'dynamic' && Boolean(qrisPayload)
+  const qrisMode =
+    siteConfig?.payment_qris_mode === 'static' || siteConfig?.payment_qris_mode === 'dynamic'
+      ? siteConfig.payment_qris_mode
+      : qrisPayload
+        ? 'dynamic'
+        : 'static'
 
   useEffect(() => {
     if (!enableTf && enableQris) {
@@ -131,31 +134,11 @@ const KSMerchCheckoutPage = () => {
     }
   }, [enableTf, enableQris])
 
-  // Config with fallback (Bank info & QRIS)
   const bankConfig = {
     bank: siteConfig?.payment_bank || 'BCA',
     rekening: siteConfig?.payment_rekening || '0902683273',
     atas_nama: siteConfig?.payment_atas_nama || 'Kohi Sekai Official',
-    qris_merchant: qrisMerchantName
-  }
-
-  const handleDownloadQris = async () => {
-    if (!hasQris) return
-    const resolvedUrl = qrisImageUrl ? getAssetPath(qrisImageUrl) : ''
-    try {
-      setDownloadingQris(true)
-      await downloadQrisPng(qrisPayload, {
-        mode: showDynamicQris ? 'dynamic' : 'static',
-        amount: subtotalPrice,
-        merchantName: qrisMerchantName,
-        fallbackImageUrl: resolvedUrl,
-        filename: `QRIS-Kohi-Sekai-${subtotalPrice}.png`,
-      })
-    } catch {
-      if (resolvedUrl) window.open(resolvedUrl, '_blank', 'noopener,noreferrer')
-    } finally {
-      setDownloadingQris(false)
-    }
+    qris_merchant: qrisMerchantName,
   }
 
   const handleCopyRekening = () => {
@@ -193,17 +176,23 @@ const KSMerchCheckoutPage = () => {
     let paymentProofUrl = ''
 
     try {
-      // 1. Upload payment proof if provided
       if (proofFile) {
         const uploadData = new FormData()
         uploadData.append('file', proofFile)
         const uploadRes = await api.post('/upload/payment-proof', uploadData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
+          headers: { 'Content-Type': 'multipart/form-data' },
         })
         paymentProofUrl = uploadRes.data?.data?.url || uploadRes.data?.url || ''
       }
 
-      // 2. Prepare order payload
+      const orderedItems = checkoutItems.map((item) => ({
+        merchandise_id: item.merchandise_id || item.id,
+        nama: item.nama,
+        harga: Number(item.harga || 0),
+        quantity: Number(item.quantity || 1),
+        size: item.size || null,
+      }))
+
       const payload = {
         nama_lengkap: buyer.nama.trim(),
         whatsapp: buyer.whatsapp?.trim() || '-',
@@ -212,23 +201,17 @@ const KSMerchCheckoutPage = () => {
         delivery_method: buyer.delivery_method,
         shipping_address: buyer.delivery_method === 'shipping' ? buyer.shipping_address.trim() : null,
         shipping_city: buyer.delivery_method === 'shipping' ? buyer.shipping_city.trim() : null,
-        shipping_postal_code: buyer.delivery_method === 'shipping' ? (buyer.shipping_postal_code?.trim() || null) : null,
+        shipping_postal_code:
+          buyer.delivery_method === 'shipping' ? buyer.shipping_postal_code?.trim() || null : null,
         payment_proof_url: paymentProofUrl || null,
         user_id: fanUser?.id || null,
         email: fanUser?.email || null,
-        items: checkoutItems.map(item => ({
-          merchandise_id: item.merchandise_id || item.id,
-          nama: item.nama,
-          harga: Number(item.harga || 0),
-          quantity: Number(item.quantity || 1),
-          size: item.size || null
-        }))
+        items: orderedItems,
       }
 
       const res = await api.post('/merch-orders', payload)
       if (res.data?.success && res.data?.order) {
-        setSuccessOrder(res.data.order)
-        // Clear cart or directItem
+        setSuccessOrder({ ...res.data.order, submittedItems: orderedItems })
         if (directItem) {
           setDirectItem(null)
         } else {
@@ -247,184 +230,177 @@ const KSMerchCheckoutPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#1A1512] text-text-primary bg-pattern-dots overflow-x-hidden relative flex flex-col justify-between">
+    <div className="ks-zine relative flex min-h-screen flex-col justify-between overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <CoffeePatternBg variant="linen-drift" />
 
-      <main className="pt-16 sm:pt-36 pb-28 relative z-10 flex-1">
-        <div className="container mx-auto max-w-[1200px] px-4 sm:px-6">
+      <main className="relative z-10 flex-1 pb-24 pt-6 sm:pt-10">
+        <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
+          <div className="mb-6 flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+            <button
+              type="button"
+              onClick={() => navigate('/shop')}
+              className="inline-flex min-h-[40px] items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-text)]"
+            >
+              <FaArrowLeft size={11} aria-hidden="true" />
+              <span>Kembali ke Shop</span>
+            </button>
 
-          {/* =========================================================================
-              SUCCESS STATE (Celebration Receipt)
-              ========================================================================= */}
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">
+              Merch Checkout
+            </span>
+          </div>
+
           {successOrder ? (
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="max-w-xl mx-auto bg-[#241E19] border border-[#3A2E24] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mx-auto max-w-xl space-y-6 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6 text-center sm:p-8"
             >
-              <div className="text-center space-y-3">
-                <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center text-2xl mx-auto shadow-lg shadow-emerald-500/30">
-                  <FaCheck />
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black text-text-primary uppercase tracking-tight">
-                  Pesanan Merchandise Berhasil!
-                </h2>
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Pesananmu sudah tersimpan di sistem Kohi Sekai. Admin akan memverifikasi pembayaran & mengemas barangmu.
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[4px] border border-[var(--success)] bg-[var(--bg-canvas)] text-[var(--success)]">
+                <FaCheck size={24} aria-hidden="true" />
+              </div>
+
+              <div>
+                <span className="block font-mono text-xs font-bold uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                  Order #{successOrder.order_number}
+                </span>
+                <h1 className="ks-zine-title mt-1.5">Pesanan Merchandise Berhasil</h1>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  Pesananmu sudah tersimpan di sistem Kohi Sekai. Admin akan memverifikasi pembayaran dan mengemas barangmu.
                 </p>
               </div>
 
-              {/* Receipt Summary Card */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#1A1512] border border-[#3A2E24] space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-[#3A2E24]">
-                  <span className="text-[10px] uppercase font-bold text-text-secondary">Nomor Pesanan</span>
-                  <span className="text-sm font-mono font-black text-[#E8944A]">
+              <div className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-4 text-left sm:p-5">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                  <span className="font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                    Nomor Pesanan
+                  </span>
+                  <span className="font-mono text-sm font-extrabold tabular-nums text-[var(--accent-text)]">
                     {successOrder.order_number}
                   </span>
                 </div>
 
-                <div className="space-y-2 py-1">
-                  <span className="text-[10px] uppercase font-bold text-text-secondary block">Daftar Item</span>
-                  {checkoutItems.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-text-primary truncate max-w-[220px]">
+                <div className="space-y-2 border-b border-[var(--border-subtle)] pb-3">
+                  <span className="block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                    Daftar Item
+                  </span>
+                  {(successOrder.submittedItems || checkoutItems).map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-3 text-xs">
+                      <span className="truncate font-bold text-[var(--text-primary)]">
                         {item.nama} {item.size ? `(${item.size})` : ''} x{item.quantity}
                       </span>
-                      <span className="font-mono text-text-secondary">
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--text-secondary)]">
                         Rp {(Number(item.harga || 0) * (item.quantity || 1)).toLocaleString('id-ID')}
                       </span>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-[#3A2E24]">
-                  <span className="text-[10px] uppercase font-bold text-text-secondary">Metode Pengambilan</span>
-                  <span className="text-xs font-bold text-text-primary">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                    Pengambilan
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)]">
                     {successOrder.delivery_method === 'shipping' ? 'Dikirim via Ekspedisi' : 'Ambil di Event'}
                   </span>
                 </div>
 
-                {successOrder.delivery_method === 'shipping' && successOrder.shipping_address && (
-                  <div className="pt-2 border-t border-[#3A2E24]">
-                    <span className="text-[10px] uppercase font-bold text-text-secondary block mb-0.5">Alamat Tujuan</span>
-                    <span className="text-xs text-text-primary block leading-relaxed">
+                {successOrder.delivery_method === 'shipping' && successOrder.shipping_address ? (
+                  <div className="border-t border-[var(--border-subtle)] pt-2">
+                    <span className="mb-0.5 block font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+                      Alamat Tujuan
+                    </span>
+                    <span className="block text-xs leading-relaxed text-[var(--text-primary)]">
                       {successOrder.shipping_address}
                       {successOrder.shipping_city ? `, ${successOrder.shipping_city}` : ''}
                       {successOrder.shipping_postal_code ? ` (${successOrder.shipping_postal_code})` : ''}
                     </span>
                   </div>
-                )}
+                ) : null}
 
-                <div className="flex items-center justify-between pt-3 border-t border-[#3A2E24]">
-                  <span className="text-xs font-black uppercase text-text-secondary">Total Bayar</span>
-                  <span className="text-lg font-black text-[#E8944A] font-mono">
+                <div className="flex items-baseline justify-between border-t border-[var(--border-subtle)] pt-3">
+                  <span className="font-mono text-xs font-bold uppercase text-[var(--text-secondary)]">
+                    Total Bayar
+                  </span>
+                  <span className="ks-zine-display text-2xl tabular-nums text-[var(--accent-text)]">
                     Rp {Number(successOrder.total_harga || 0).toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="space-y-2 pt-2">
+              <div className="space-y-2.5 pt-1">
                 <Link
                   to="/profile"
-                  className="w-full py-3 px-4 rounded-xl bg-[#E8944A] hover:bg-[#E8944A]/90 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition"
+                  className="ks-zine-btn ks-zine-btn-solid min-h-[44px] w-full rounded-[4px]"
                 >
                   Lihat Riwayat Pesanan di Profil
                 </Link>
-
                 <Link
                   to="/shop"
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#1A1512] hover:bg-[#241E19] border border-[#3A2E24] text-text-secondary hover:text-text-primary font-bold text-xs uppercase tracking-wider flex items-center justify-center transition"
+                  className="ks-zine-btn min-h-[44px] w-full rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
                 >
-                  Kembali ke Toko
+                  Kembali ke Shop
                 </Link>
               </div>
             </motion.div>
           ) : checkoutItems.length === 0 ? (
-            /* =========================================================================
-                EMPTY STATE
-                ========================================================================= */
-            <div className="max-w-md mx-auto text-center py-20 space-y-4 bg-[#241E19] border border-[#3A2E24] rounded-3xl p-8 shadow-xl">
-              <div className="w-16 h-16 rounded-full bg-[#1A1512] border border-[#3A2E24] flex items-center justify-center mx-auto text-text-secondary">
-                <FaBox size={24} className="text-[#E8944A]/50" />
+            <div className="mx-auto max-w-md space-y-4 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-8 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--accent-text)]">
+                <FaBox size={22} aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-black text-text-primary uppercase">
-                Tidak Ada Item untuk Di-Checkout
-              </h2>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Keranjang belanjamu saat ini kosong. Silakan pilih official merchandise terlebih dahulu di halaman Shop.
+              <h1 className="ks-zine-display text-3xl uppercase text-[var(--text-primary)]">
+                Keranjang Merch Kosong
+              </h1>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                Silakan pilih official merchandise Kohi Sekai terlebih dahulu di halaman Shop.
               </p>
               <Link
-                to="/shop"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E8944A] text-white text-xs font-black uppercase tracking-wider shadow-lg hover:bg-[#E8944A]/90 transition"
+                to="/shop?tab=merch"
+                className="ks-zine-btn ks-zine-btn-solid min-h-[44px] rounded-[4px]"
               >
-                <FaShoppingBag size={12} />
+                <FaShoppingBag size={12} aria-hidden="true" />
                 <span>Lihat Official Merchandise</span>
               </Link>
             </div>
           ) : (
-            /* =========================================================================
-                CHECKOUT FORM CONTAINER
-                ========================================================================= */
-            <div>
-              {/* Back link & Title */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-[#3A2E24]">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => navigate('/shop')}
-                    className="w-9 h-9 rounded-xl bg-[#241E19] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
-                    aria-label="Kembali"
-                  >
-                    <FaArrowLeft size={12} />
-                  </button>
-                  <div>
-                    <h1 className="text-xl sm:text-2xl font-black text-text-primary uppercase tracking-tight">
-                      Checkout Merchandise
-                    </h1>
-                    <p className="text-xs text-text-secondary">
-                      {totalItemCount} item Â· Rincian pengiriman & konfirmasi pembayaran
-                    </p>
-                  </div>
+            <div className="space-y-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <h1 className="ks-zine-title">Checkout Merchandise</h1>
+                  <p className="mt-2 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+                    {totalItemCount} item · Rincian pengiriman &amp; konfirmasi pembayaran
+                  </p>
                 </div>
 
                 {!isLoggedIn && (
                   <button
                     type="button"
                     onClick={() => openAuthModal()}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-secondary hover:text-[#E8944A] font-bold transition shrink-0"
+                    className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)] hover:text-[var(--accent-text)]"
                   >
-                    <FaUserCheck className="text-[#E8944A]" />
+                    <FaUserCheck className="text-[var(--accent-text)]" aria-hidden="true" />
                     <span>Masuk Fan ID untuk Auto-fill</span>
                   </button>
                 )}
               </div>
 
-              {/* Form starts */}
               <form onSubmit={handleSubmitOrder}>
-
-                {/* =========================================================================
-                    DESKTOP 2-COLUMN LAYOUT (hidden md:grid md:grid-cols-12 gap-8)
-                    ========================================================================= */}
-                <div className="hidden md:grid md:grid-cols-12 gap-8 items-start">
-                  
-                  {/* LEFT COLUMN: 2 Panels Only (7 cols ~58%) */}
-                  <div className="md:col-span-7 space-y-6">
-
-                    {/* Panel 1: Data Penerima */}
-                    <div className="p-6 rounded-3xl bg-[#241E19] border border-[#3A2E24] shadow-xl space-y-4">
-                      <div className="flex items-center gap-2.5 pb-3 border-b border-[#3A2E24]">
-                        <span className="w-6 h-6 rounded-full bg-[#E8944A]/15 text-[#E8944A] text-xs font-black flex items-center justify-center">
-                          1
+                <div className="hidden items-start gap-6 md:grid md:grid-cols-12">
+                  <div className="space-y-6 md:col-span-7">
+                    <div className="space-y-4 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6">
+                      <div className="border-b border-[var(--border-subtle)] pb-3.5">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                          Step 01
                         </span>
-                        <h2 className="text-sm font-black text-text-primary uppercase tracking-wider">
+                        <h2 className="ks-zine-display mt-0.5 text-2xl uppercase leading-none text-[var(--text-primary)]">
                           Data Penerima
                         </h2>
                       </div>
 
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-xs font-bold text-text-secondary mb-1.5">
-                            Nama Lengkap <span className="text-red-400">*</span>
+                          <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                            Nama Lengkap <span className="text-[var(--danger)]">*</span>
                           </label>
                           <input
                             type="text"
@@ -432,68 +408,66 @@ const KSMerchCheckoutPage = () => {
                             value={buyer.nama}
                             onChange={(e) => setBuyer({ ...buyer, nama: e.target.value })}
                             placeholder="Contoh: Rian Pratama"
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                            className={inputBaseClass}
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary mb-1.5">
-                              No. WhatsApp <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                            <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                              No. WhatsApp <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                             </label>
                             <input
                               type="tel"
                               value={buyer.whatsapp}
                               onChange={(e) => setBuyer({ ...buyer, whatsapp: e.target.value })}
-                              placeholder="081234567890 (Opsional)"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                              placeholder="081234567890"
+                              className={inputBaseClass}
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary mb-1.5">
-                              Instagram <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                            <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                              Instagram <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                             </label>
                             <input
                               type="text"
                               value={buyer.instagram}
                               onChange={(e) => setBuyer({ ...buyer, instagram: e.target.value })}
-                              placeholder="@username (Opsional)"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                              placeholder="@username"
+                              className={inputBaseClass}
                             />
                           </div>
                         </div>
 
                         {(!buyer.whatsapp || !buyer.whatsapp.trim()) && (
-                          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-[11px] text-text-secondary">
-                            <FaInfoCircle className="text-amber-400 shrink-0 mt-0.5" />
+                          <div className="flex items-start gap-2.5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--text-secondary)]">
+                            <FaInfoCircle className="mt-0.5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
                             <span>
-                              <strong className="text-text-primary font-bold">Pengingat Kontak:</strong> Nomor WhatsApp belum diisi. Anda tetap dapat melanjutkan pesanan merchandise ini dan melengkapinya nanti di profil.
+                              <strong className="font-bold text-[var(--text-primary)]">Pengingat Kontak:</strong> Nomor WhatsApp belum diisi. Kamu tetap bisa melanjutkan pesanan dan melengkapinya nanti di profil.
                             </span>
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* Panel 2: Metode Pengambilan & Alamat */}
-                    <div className="p-6 rounded-3xl bg-[#241E19] border border-[#3A2E24] shadow-xl space-y-4">
-                      <div className="flex items-center gap-2.5 pb-3 border-b border-[#3A2E24]">
-                        <span className="w-6 h-6 rounded-full bg-[#E8944A]/15 text-[#E8944A] text-xs font-black flex items-center justify-center">
-                          2
+                    <div className="space-y-4 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6">
+                      <div className="border-b border-[var(--border-subtle)] pb-3.5">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                          Step 02
                         </span>
-                        <h2 className="text-sm font-black text-text-primary uppercase tracking-wider">
-                          Metode Pengambilan & Alamat
+                        <h2 className="ks-zine-display mt-0.5 text-2xl uppercase leading-none text-[var(--text-primary)]">
+                          Pengambilan &amp; Alamat
                         </h2>
                       </div>
 
-                      {/* Radio cards matching Cheki Checkout style */}
                       <div className="grid grid-cols-2 gap-4">
                         <label
                           onClick={() => setBuyer({ ...buyer, delivery_method: 'pickup_event' })}
-                          className={`cursor-pointer p-4 rounded-2xl border transition-all flex items-start gap-3 ${
+                          className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${
                             buyer.delivery_method === 'pickup_event'
-                              ? 'bg-[#E8944A]/10 border-[#E8944A] text-text-primary'
-                              : 'bg-[#1A1512] border-[#3A2E24] text-text-secondary hover:border-text-secondary/40'
+                              ? 'border-[var(--accent-action)] bg-[var(--bg-surface-alt)] text-[var(--text-primary)]'
+                              : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           <input
@@ -502,27 +476,27 @@ const KSMerchCheckoutPage = () => {
                             value="pickup_event"
                             checked={buyer.delivery_method === 'pickup_event'}
                             onChange={() => setBuyer({ ...buyer, delivery_method: 'pickup_event' })}
-                            className="accent-[#E8944A] w-4 h-4 mt-0.5 cursor-pointer shrink-0"
+                            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent-action)]"
                           />
-                          <div className="flex-1 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <FaStore className="text-[#E8944A] text-xs shrink-0" />
-                              <span className="text-xs font-black uppercase text-text-primary block">
+                              <FaStore className="shrink-0 text-xs text-[var(--accent-text)]" aria-hidden="true" />
+                              <span className="block font-mono text-xs font-bold uppercase text-[var(--text-primary)]">
                                 Ambil di Event
                               </span>
                             </div>
-                            <p className="text-[11px] text-text-secondary mt-1 leading-snug">
-                              Ambil langsung di merchandise booth saat event berikutnya
+                            <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">
+                              Ambil langsung di booth merch saat event berikutnya.
                             </p>
                           </div>
                         </label>
 
                         <label
                           onClick={() => setBuyer({ ...buyer, delivery_method: 'shipping' })}
-                          className={`cursor-pointer p-4 rounded-2xl border transition-all flex items-start gap-3 ${
+                          className={`flex cursor-pointer items-start gap-3 rounded-[4px] border p-4 transition-colors ${
                             buyer.delivery_method === 'shipping'
-                              ? 'bg-[#E8944A]/10 border-[#E8944A] text-text-primary'
-                              : 'bg-[#1A1512] border-[#3A2E24] text-text-secondary hover:border-text-secondary/40'
+                              ? 'border-[var(--accent-action)] bg-[var(--bg-surface-alt)] text-[var(--text-primary)]'
+                              : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           <input
@@ -531,488 +505,347 @@ const KSMerchCheckoutPage = () => {
                             value="shipping"
                             checked={buyer.delivery_method === 'shipping'}
                             onChange={() => setBuyer({ ...buyer, delivery_method: 'shipping' })}
-                            className="accent-[#E8944A] w-4 h-4 mt-0.5 cursor-pointer shrink-0"
+                            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent-action)]"
                           />
-                          <div className="flex-1 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <FaTruck className="text-[#E8944A] text-xs shrink-0" />
-                              <span className="text-xs font-black uppercase text-text-primary block">
+                              <FaTruck className="shrink-0 text-xs text-[var(--accent-text)]" aria-hidden="true" />
+                              <span className="block font-mono text-xs font-bold uppercase text-[var(--text-primary)]">
                                 Dikirim ke Rumah
                               </span>
                             </div>
-                            <p className="text-[11px] text-text-secondary mt-1 leading-snug">
-                              Kirim via ekspedisi (J&T, JNE, SiCepat) dengan no. resi
+                            <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">
+                              Kirim via ekspedisi (J&amp;T, JNE, SiCepat) lengkap dengan resi.
                             </p>
                           </div>
                         </label>
                       </div>
 
-                      {/* Conditional Shipping Form */}
                       {buyer.delivery_method === 'shipping' && (
-                        <div className="p-4 rounded-2xl bg-[#1A1512] border border-[#E8944A]/30 space-y-3 mt-2">
-                          <p className="text-xs font-black text-[#E8944A] uppercase tracking-wider flex items-center gap-1.5">
-                            <FaMapMarkerAlt size={12} />
+                        <div className="space-y-3 rounded-[4px] border border-[var(--accent-action)] bg-[var(--bg-canvas)] p-4">
+                          <p className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-text)]">
+                            <FaMapMarkerAlt size={12} aria-hidden="true" />
                             <span>Alamat Pengiriman Lengkap</span>
                           </p>
 
                           <div>
-                            <label className="block text-xs font-bold text-text-secondary mb-1">
-                              Alamat Jalan, RT/RW, Kelurahan, Kecamatan <span className="text-red-400">*</span>
+                            <label className="mb-1 block font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                              Alamat Jalan, RT/RW, Kel, Kec <span className="text-[var(--danger)]">*</span>
                             </label>
                             <textarea
                               rows={3}
                               required={buyer.delivery_method === 'shipping'}
                               value={buyer.shipping_address}
                               onChange={(e) => setBuyer({ ...buyer, shipping_address: e.target.value })}
-                              placeholder="Jl. Anggrek No. 12, RT 02/RW 05, Kel. Menteng, Kec. Menteng, patokan depan pos ronda"
-                              className="w-full px-4 py-2.5 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] resize-none transition-colors"
+                              placeholder="Jl. Anggrek No. 12, RT 02/RW 05, Kel. Menteng, Kec. Menteng"
+                              className={`${nestedInputClass} resize-none`}
                             />
                           </div>
 
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-xs font-bold text-text-secondary mb-1">
-                                Kota / Kabupaten <span className="text-red-400">*</span>
+                              <label className="mb-1 block font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                                Kota / Kabupaten <span className="text-[var(--danger)]">*</span>
                               </label>
                               <input
                                 type="text"
                                 required={buyer.delivery_method === 'shipping'}
                                 value={buyer.shipping_city}
                                 onChange={(e) => setBuyer({ ...buyer, shipping_city: e.target.value })}
-                                placeholder="Contoh: Jakarta Pusat"
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                                placeholder="Contoh: Yogyakarta"
+                                className={nestedInputClass}
                               />
                             </div>
 
                             <div>
-                              <label className="block text-xs font-bold text-text-secondary mb-1">
-                                Kode Pos <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                              <label className="mb-1 block font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                                Kode Pos <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                               </label>
                               <input
                                 type="text"
                                 value={buyer.shipping_postal_code}
                                 onChange={(e) => setBuyer({ ...buyer, shipping_postal_code: e.target.value })}
-                                placeholder="10310"
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                                placeholder="55122"
+                                className={nestedInputClass}
                               />
                             </div>
                           </div>
                         </div>
                       )}
 
-                      <div className="pt-2 border-t border-[#3A2E24]/60">
-                        <label className="block text-xs font-bold text-text-secondary mb-1.5">
-                          Catatan Pesanan <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                      <div className="border-t border-[var(--border-subtle)] pt-3">
+                        <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                          Catatan Pesanan <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                         </label>
                         <input
                           type="text"
                           value={buyer.catatan}
                           onChange={(e) => setBuyer({ ...buyer, catatan: e.target.value })}
-                          placeholder={buyer.delivery_method === 'pickup_event' ? 'Contoh: Ambil tanggal 22 November' : 'Catatan untuk kurir paket'}
-                          className="w-full px-4 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A] transition-colors"
+                          placeholder={
+                            buyer.delivery_method === 'pickup_event'
+                              ? 'Contoh: Ambil di event Desember'
+                              : 'Catatan tambahan untuk kurir'
+                          }
+                          className={inputBaseClass}
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* RIGHT COLUMN: Sticky Order Summary & Payment (5 cols ~42% sticky top-24) */}
-                  <div className="md:col-span-5 sticky top-24 space-y-4">
-                    <div className="p-6 rounded-3xl bg-[#241E19] border border-[#3A2E24] shadow-2xl space-y-4">
-                      
-                      {/* Header */}
-                      <div className="flex items-center justify-between pb-3.5 border-b border-[#3A2E24]">
-                        <h2 className="text-sm font-black text-text-primary uppercase tracking-tight flex items-center gap-2">
-                          <FaShoppingBag className="text-[#E8944A]" />
-                          <span>Ringkasan & Pembayaran</span>
-                        </h2>
-                        <span className="text-xs font-mono font-bold text-[#E8944A] bg-[#E8944A]/10 px-2.5 py-0.5 rounded-full border border-[#E8944A]/20">
-                          {totalItemCount} item
+                  <div className="space-y-5 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-6 md:sticky md:top-24 md:col-span-5">
+                    <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                      <div>
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+                          Step 03
                         </span>
+                        <h2 className="ks-zine-display mt-0.5 text-2xl uppercase leading-none text-[var(--text-primary)]">
+                          Order Summary &amp; Payment
+                        </h2>
                       </div>
+                      <span className="rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tabular-nums text-[var(--accent-text)]">
+                        {totalItemCount} Item
+                      </span>
+                    </div>
 
-                      {/* Item list with Stepper and Delete */}
-                      <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
-                        {checkoutItems.map((item, idx) => (
-                          <div
-                            key={item.cartId || idx}
-                            className="p-3 rounded-2xl bg-[#1A1512] border border-[#3A2E24] flex items-center gap-3 hover:border-[#E8944A]/40 transition-colors"
-                          >
-                            <div className="w-14 h-14 rounded-xl bg-[#241E19] border border-[#3A2E24] overflow-hidden shrink-0">
-                              {item.gambar_url ? (
-                                <img
-                                  src={getAssetPath(item.gambar_url)}
-                                  alt={item.nama}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.target.onerror = null
-                                    e.target.src = getAssetPath('/images/members/placeholder.webp')
-                                  }}
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <FaBox className="text-[#E8944A]/40 text-lg" />
-                                </div>
-                              )}
+                    <div className="max-h-60 divide-y divide-[var(--border-subtle)] overflow-y-auto rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)]">
+                      {checkoutItems.map((item, idx) => (
+                        <div key={item.cartId || idx} className="flex items-center gap-3 p-3">
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
+                            {item.gambar_url ? (
+                              <img
+                                src={getAssetPath(item.gambar_url)}
+                                alt={item.nama}
+                                className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null
+                                  e.currentTarget.src = getAssetPath('/images/members/placeholder.webp')
+                                }}
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center">
+                                <FaBox className="text-[var(--text-muted)]" aria-hidden="true" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-2 text-xs font-extrabold uppercase leading-snug text-[var(--text-primary)]">
+                              {item.nama}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-bold tabular-nums text-[var(--accent-text)]">
+                                Rp {(Number(item.harga || 0) * (item.quantity || 1)).toLocaleString('id-ID')}
+                              </span>
+                              {item.size ? (
+                                <span className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
+                                  Size: {item.size}
+                                </span>
+                              ) : null}
                             </div>
 
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-black text-text-primary line-clamp-2 uppercase leading-snug">
-                                {item.nama}
-                              </p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-xs font-black text-[#E8944A] font-mono">
-                                  Rp {(Number(item.harga || 0) * (item.quantity || 1)).toLocaleString('id-ID')}
+                            <div className="mt-2 flex items-center justify-between border-t border-[var(--border-subtle)] pt-1.5">
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleItemQtyChange(item, -1)}
+                                  className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)]"
+                                  aria-label={`Kurangi ${item.nama}`}
+                                >
+                                  <FaMinus size={8} aria-hidden="true" />
+                                </button>
+                                <span className="w-6 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--text-primary)]">
+                                  {item.quantity}
                                 </span>
-                                {item.size && (
-                                  <span className="px-1.5 py-0.5 rounded bg-[#241E19] border border-[#3A2E24] text-[9px] font-mono font-bold text-text-secondary uppercase">
-                                    Size: {item.size}
-                                  </span>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleItemQtyChange(item, 1)}
+                                  className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--accent-action)]"
+                                  aria-label={`Tambah ${item.nama}`}
+                                >
+                                  <FaPlus size={8} aria-hidden="true" />
+                                </button>
                               </div>
 
-                              <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-[#3A2E24]/60">
-                                <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleItemRemove(item)}
+                                className="flex items-center gap-1 font-mono text-[11px] font-bold text-[var(--danger)] hover:underline"
+                              >
+                                <FaTrash size={9} aria-hidden="true" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+                      <div className="flex items-center justify-between text-[var(--text-secondary)]">
+                        <span>Pengiriman</span>
+                        <span className="font-bold">
+                          {buyer.delivery_method === 'pickup_event' ? (
+                            <span className="text-[var(--success)]">Gratis (Ambil di Event)</span>
+                          ) : (
+                            <span className="text-[var(--text-primary)]">Ditagih terpisah / COD</span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between border-t border-[var(--border-subtle)] pt-3">
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                          Total Pembayaran
+                        </span>
+                        <span className="ks-zine-display text-3xl leading-none tabular-nums text-[var(--accent-text)]">
+                          Rp {subtotalPrice.toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[var(--border-subtle)] pt-4">
+                      <CheckoutPaymentSection
+                        enableTf={enableTf}
+                        enableQris={enableQris}
+                        paymentMethod={paymentMethod}
+                        onSelectPaymentMethod={setPaymentMethod}
+                        bankName={bankConfig.bank}
+                        rekeningNumber={bankConfig.rekening}
+                        rekeningName={bankConfig.atas_nama}
+                        copiedRekening={copiedRekening}
+                        onCopyRekening={handleCopyRekening}
+                        qrisImageUrl={qrisImageUrl}
+                        qrisPayload={qrisPayload}
+                        qrisMerchantName={bankConfig.qris_merchant}
+                        qrisMode={qrisMode}
+                        amount={subtotalPrice}
+                        proofPreview={proofPreview}
+                        onProofChange={(compressedWebpFile, blobUrl) => {
+                          setProofFile(compressedWebpFile)
+                          setProofPreview(blobUrl)
+                        }}
+                        onProofRemove={() => {
+                          setProofFile(null)
+                          setProofPreview('')
+                        }}
+                        proofLabel="Upload Bukti Pembayaran (Opsional)"
+                        proofRequired={false}
+                        proofHint="Drag & drop foto struk transfer / screenshot QRIS ke sini."
+                        showQrisModal={showQrisModal}
+                        setShowQrisModal={setShowQrisModal}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[4px] bg-[var(--accent-action)] px-6 font-mono text-xs font-bold uppercase tracking-[0.1em] text-[var(--on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                    >
+                      {submitting ? (
+                        <>
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--on-primary)] border-t-transparent" />
+                          <span>Memproses Pesanan...</span>
+                        </>
+                      ) : (
+                        <>
+                          <FaCheck size={12} aria-hidden="true" />
+                          <span>Kirim Pesanan</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-[var(--text-secondary)]">
+                      <FaShieldAlt className="text-[var(--success)]" aria-hidden="true" />
+                      <span>Transaksi resmi &amp; terverifikasi admin Kohi Sekai</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pb-28 md:hidden">
+                  <div className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-4">
+                    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+                      <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-primary)]">
+                        Item Dipesan ({totalItemCount})
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-[var(--border-subtle)] rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)]">
+                      {checkoutItems.map((item) => {
+                        const itemKey = item.cartId || `${item.id}-${item.size || 'default'}`
+                        return (
+                          <div key={itemKey} className="space-y-2.5 p-3">
+                            <div className="flex items-start gap-2.5">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)]">
+                                <img
+                                  src={item.gambar_url ? getAssetPath(item.gambar_url) : '/images/merch/jersey.webp'}
+                                  alt={item.nama}
+                                  className="h-full w-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null
+                                    e.currentTarget.src = '/images/merch/jersey.webp'
+                                  }}
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="line-clamp-2 text-xs font-bold uppercase leading-snug text-[var(--text-primary)]">
+                                  {item.nama}
+                                </h4>
+                                {item.size ? (
+                                  <span className="mt-1 inline-block rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--text-secondary)]">
+                                    Varian: {item.size}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2">
+                              <Price value={Number(item.harga || 0) * (item.quantity || 1)} size="item" />
+
+                              <div className="flex shrink-0 items-center gap-2">
+                                <div className="flex items-center rounded-[2px] border border-[var(--border-card)] bg-[var(--bg-surface)]">
                                   <button
                                     type="button"
                                     onClick={() => handleItemQtyChange(item, -1)}
-                                    className="w-6 h-6 rounded-lg bg-[#241E19] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
+                                    className="flex h-11 w-11 items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                    aria-label="Kurangi jumlah"
                                   >
-                                    <FaMinus size={8} />
+                                    <FaMinus size={10} aria-hidden="true" />
                                   </button>
-                                  <span className="text-xs font-mono font-black text-text-primary w-5 text-center">
-                                    {item.quantity}
+                                  <span className="w-7 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--text-primary)]">
+                                    {item.quantity || 1}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => handleItemQtyChange(item, 1)}
-                                    className="w-6 h-6 rounded-lg bg-[#241E19] border border-[#3A2E24] flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
+                                    className="flex h-11 w-11 items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                    aria-label="Tambah jumlah"
                                   >
-                                    <FaPlus size={8} />
+                                    <FaPlus size={10} aria-hidden="true" />
                                   </button>
                                 </div>
 
                                 <button
                                   type="button"
                                   onClick={() => handleItemRemove(item)}
-                                  className="text-[11px] text-red-400 hover:text-red-300 font-bold flex items-center gap-1 transition-colors"
+                                  className="flex h-11 w-11 items-center justify-center rounded-[2px] text-[var(--danger)]"
+                                  aria-label="Hapus item"
                                 >
-                                  <FaTrash size={9} />
-                                  <span>Hapus</span>
+                                  <FaTrash size={12} aria-hidden="true" />
                                 </button>
                               </div>
                             </div>
                           </div>
-                        ))}
-                      </div>
-
-                      {/* Subtotal & Delivery details */}
-                      <div className="pt-3 border-t border-[#3A2E24] space-y-2 text-xs">
-                        <div className="flex justify-between items-center text-text-secondary">
-                          <span>Pengiriman</span>
-                          <span className="font-bold text-text-primary">
-                            {buyer.delivery_method === 'pickup_event' ? (
-                              <span className="text-emerald-400 font-bold">Ongkir: Gratis di Event</span>
-                            ) : (
-                              'Ditagih terpisah / COD'
-                            )}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center pt-1 border-t border-[#3A2E24]/60">
-                          <span className="text-xs font-bold text-text-secondary uppercase tracking-wider">
-                            Total Pembayaran
-                          </span>
-                          <span className="text-xl font-black text-[#E8944A] font-mono">
-                            Rp {subtotalPrice.toLocaleString('id-ID')}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Payment Method Switcher & Details */}
-                      <div className="pt-3 border-t border-[#3A2E24] space-y-3">
-                        <div className={`grid gap-2 ${enableTf && enableQris ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                          {enableTf && (
-                            <button
-                              type="button"
-                              onClick={() => setPaymentMethod('tf')}
-                              className={`py-2 px-3 rounded-xl border text-xs font-black uppercase tracking-wider text-center transition-all ${
-                                paymentMethod === 'tf'
-                                  ? 'bg-[#E8944A]/10 border-[#E8944A] text-text-primary font-bold'
-                                  : 'bg-[#1A1512] border-[#3A2E24] text-text-secondary hover:border-text-secondary/40'
-                              }`}
-                            >
-                              Transfer {bankConfig.bank}
-                            </button>
-                          )}
-                          {enableQris && (
-                            <button
-                              type="button"
-                              onClick={() => setPaymentMethod('qris')}
-                              className={`py-2 px-3 rounded-xl border text-xs font-black uppercase tracking-wider text-center transition-all ${
-                                paymentMethod === 'qris'
-                                  ? 'bg-[#E8944A]/10 border-[#E8944A] text-text-primary font-bold'
-                                  : 'bg-[#1A1512] border-[#3A2E24] text-text-secondary hover:border-text-secondary/40'
-                              }`}
-                            >
-                              QRIS Kohi Sekai
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Transfer Bank Info */}
-                        {paymentMethod === 'tf' && enableTf && (
-                          <div className="p-3.5 rounded-2xl bg-[#1A1512] border border-[#3A2E24] flex items-center justify-between gap-3">
-                            <div>
-                              <p className="text-[10px] font-mono text-text-secondary uppercase">
-                                Bank {bankConfig.bank}
-                              </p>
-                              <p className="text-base font-mono font-black text-text-primary tracking-wider">
-                                {bankConfig.rekening}
-                              </p>
-                              <p className="text-xs text-text-secondary">
-                                a.n. {bankConfig.atas_nama}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={handleCopyRekening}
-                              className="px-3 py-1.5 rounded-xl bg-[#241E19] hover:bg-[#3A2E24] border border-[#3A2E24] text-[#E8944A] text-xs font-bold flex items-center gap-1.5 transition shrink-0"
-                            >
-                              <FaCopy size={11} />
-                              <span>{copiedRekening ? 'Tersalin!' : 'Salin'}</span>
-                            </button>
-                          </div>
-                        )}
-
-                        {/* QRIS Barcode */}
-                        {paymentMethod === 'qris' && enableQris && (
-                          <div className="p-3.5 rounded-2xl bg-[#1A1512] border border-[#3A2E24] flex flex-col items-center text-center space-y-2.5">
-                            {hasQris ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowQrisModal(true)}
-                                  className="group relative rounded-xl overflow-hidden border border-[#3A2E24] bg-white p-2 cursor-zoom-in focus:outline-none focus:border-[#E8944A]"
-                                  title="Klik untuk memperbesar QRIS"
-                                >
-                                  {showDynamicQris ? (
-                                    <QrisDynamicCode
-                                      payload={qrisPayload}
-                                      amount={subtotalPrice}
-                                      size={160}
-                                    />
-                                  ) : qrisPayload ? (
-                                    <QrisDynamicCode
-                                      payload={qrisPayload}
-                                      mode="static"
-                                      size={160}
-                                    />
-                                  ) : (
-                                    <img
-                                      src={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
-                                      alt="QRIS Statis"
-                                      className="w-40 h-40 object-contain bg-white"
-                                    />
-                                  )}
-                                </button>
-                                <p className="text-xs font-bold text-text-primary">
-                                  {bankConfig.qris_merchant}
-                                </p>
-                                {!showDynamicQris && (
-                                  <div className="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-left">
-                                    <p className="text-[11px] font-bold text-amber-300 leading-relaxed">
-                                      QRIS Statis — masukkan nominal tepat Rp {Number(subtotalPrice || 0).toLocaleString('id-ID')} secara manual.
-                                    </p>
-                                  </div>
-                                )}
-                                <div className="flex items-center justify-center gap-2 w-full">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowQrisModal(true)}
-                                    className="flex-1 py-2 px-3 rounded-xl bg-[#241E19] border border-[#3A2E24] hover:border-[#E8944A] text-xs font-bold text-text-primary flex items-center justify-center gap-1.5 transition-colors"
-                                  >
-                                    <FaSearchPlus size={11} />
-                                    <span>Perbesar</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={downloadingQris}
-                                    onClick={handleDownloadQris}
-                                    className="flex-1 py-2 px-3 rounded-xl bg-[#E8944A] hover:bg-[#E8944A]/85 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
-                                  >
-                                    <FaDownload size={11} />
-                                    <span>{downloadingQris ? 'Mengunduh...' : 'Unduh QRIS'}</span>
-                                  </button>
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="w-36 h-36 bg-white rounded-xl p-2 border border-[#3A2E24] flex items-center justify-center">
-                                  <FaQrcode size={88} className="text-black" />
-                                </div>
-                                <p className="text-xs font-bold text-text-secondary">
-                                  QRIS belum dikonfigurasi oleh admin.
-                                </p>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Bukti Transfer Upload (Opsional, no profile hint) */}
-                        <div className="pt-1">
-                          <ImageUploadDropzone
-                            label="Upload Bukti Pembayaran (opsional)"
-                            previewUrl={proofPreview}
-                            onImageChange={(compressedWebpFile, blobUrl) => {
-                              setProofFile(compressedWebpFile)
-                              setProofPreview(blobUrl)
-                            }}
-                            onRemove={() => {
-                              setProofFile(null)
-                              setProofPreview('')
-                            }}
-                            hint="Drag & drop foto struk transfer / screenshot QRIS ke sini."
-                            compact={true}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Submit CTA Button */}
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full py-3.5 px-6 rounded-2xl bg-[#E8944A] hover:bg-[#E8944A]/90 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl shadow-[#E8944A]/25 transition disabled:opacity-50 active:scale-95"
-                      >
-                        {submitting ? (
-                          <>
-                            <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                            <span>Memproses Pesanan...</span>
-                          </>
-                        ) : (
-                          <>
-                            <FaCheck size={12} />
-                            <span>Konfirmasi & Bayar Pesanan</span>
-                          </>
-                        )}
-                      </button>
-
-                      {/* Security notice */}
-                      <div className="flex items-center gap-2 text-[10px] text-text-secondary justify-center pt-1">
-                        <FaShieldAlt className="text-emerald-400" />
-                        <span>Transaksi resmi & terverifikasi admin Kohi Sekai</span>
-                      </div>
+                        )
+                      })}
                     </div>
                   </div>
 
-                </div>
-
-                {/* =========================================================================
-                    MOBILE SINGLE COLUMN LAYOUT (md:hidden)
-                    ========================================================================= */}
-                <div className="md:hidden space-y-5 pb-28">
-                  {/* Item Recap Pill */}
-                  <div className="p-4 rounded-2xl bg-[#241E19] border border-[#3A2E24] space-y-2.5">
-                    <div className="flex items-center justify-between pb-2 border-b border-[#3A2E24]">
-                      <span className="text-xs font-black uppercase text-text-primary flex items-center gap-1.5">
-                        <FaShoppingBag className="text-[#E8944A]" />
-                        <span>Item Dipesan ({totalItemCount})</span>
-                      </span>
-                    </div>
-
-                    {checkoutItems.length === 0 ? (
-                      <div className="py-4 text-center space-y-2">
-                        <p className="text-xs text-text-secondary">Keranjang belanja kosong.</p>
-                        <Link
-                          to="/shop?tab=merch"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8944A] text-white text-[11px] font-black uppercase"
-                        >
-                          <FaShoppingBag size={10} />
-                          <span>Lihat Merch</span>
-                        </Link>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5 pt-1">
-                        {checkoutItems.map((item) => {
-                          const itemKey = item.cartId || `${item.id}-${item.size || 'default'}`
-                          return (
-                            <div key={itemKey} className="p-3 rounded-xl bg-[#1A1512] border border-[#3A2E24] space-y-2.5">
-                              {/* Baris 1: thumbnail + nama (2 baris) + chip varian */}
-                              <div className="flex items-start gap-2.5">
-                                <div className="w-12 h-12 rounded-lg bg-[#241E19] border border-[#3A2E24] overflow-hidden shrink-0 flex items-center justify-center">
-                                  <img
-                                    src={item.gambar_url ? getAssetPath(item.gambar_url) : '/images/merch/jersey.webp'}
-                                    alt={item.nama}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      e.target.onerror = null
-                                      e.target.src = '/images/merch/jersey.webp'
-                                    }}
-                                  />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="text-xs font-bold text-text-primary line-clamp-2 uppercase leading-snug">
-                                    {item.nama}
-                                  </h4>
-                                  {item.size && (
-                                    <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-[#241E19] border border-[#3A2E24] text-text-secondary font-mono">
-                                      Varian: {item.size}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Baris 2: harga di kiri, stepper + tombol hapus di kanan */}
-                              <div className="flex items-center justify-between pt-2 border-t border-[#3A2E24]/60">
-                                <Price value={Number(item.harga || 0) * (item.quantity || 1)} size="item" />
-
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <div className="flex items-center bg-[#241E19] border border-[#3A2E24] rounded-lg">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleItemQtyChange(item, -1)}
-                                      className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text-primary transition active:scale-95"
-                                      aria-label="Kurangi jumlah"
-                                    >
-                                      <FaMinus size={9} />
-                                    </button>
-                                    <span className="w-6 text-center text-xs font-black font-mono text-text-primary">
-                                      {item.quantity || 1}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleItemQtyChange(item, 1)}
-                                      className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-text-primary transition active:scale-95"
-                                      aria-label="Tambah jumlah"
-                                    >
-                                      <FaPlus size={9} />
-                                    </button>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleItemRemove(item)}
-                                    className="w-7 h-7 flex items-center justify-center text-text-secondary hover:text-red-400 transition active:scale-95"
-                                    aria-label="Hapus item"
-                                  >
-                                    <FaTrash size={11} />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Mobile Form Section: Data Penerima */}
-                  <div className="p-4 rounded-2xl bg-[#241E19] border border-[#3A2E24] space-y-3">
-                    <p className="text-xs font-black uppercase text-text-primary tracking-wider border-b border-[#3A2E24] pb-2">
-                      1. Data Penerima
+                  <div className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-4">
+                    <p className="border-b border-[var(--border-subtle)] pb-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      01 · Data Penerima
                     </p>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-text-secondary mb-1">
-                        Nama Lengkap <span className="text-red-400">*</span>
+                      <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                        Nama Lengkap <span className="text-[var(--danger)]">*</span>
                       </label>
                       <input
                         type="text"
@@ -1020,67 +853,57 @@ const KSMerchCheckoutPage = () => {
                         value={buyer.nama}
                         onChange={(e) => setBuyer({ ...buyer, nama: e.target.value })}
                         placeholder="Nama lengkap"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                        className={inputBaseClass}
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-[11px] font-bold text-text-secondary mb-1">
-                          No. WhatsApp <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                        <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                          No. WhatsApp <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                         </label>
                         <input
                           type="tel"
                           value={buyer.whatsapp}
                           onChange={(e) => setBuyer({ ...buyer, whatsapp: e.target.value })}
                           placeholder="08xxxxxxxxxx"
-                          className="w-full px-3 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                          className={inputBaseClass}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold text-text-secondary mb-1">
-                          Instagram <span className="text-[10px] text-text-secondary font-normal">(opsional)</span>
+                        <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                          Instagram <span className="font-normal lowercase text-[var(--text-muted)]">(opsional)</span>
                         </label>
                         <input
                           type="text"
                           value={buyer.instagram}
                           onChange={(e) => setBuyer({ ...buyer, instagram: e.target.value })}
                           placeholder="@username"
-                          className="w-full px-3 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                          className={inputBaseClass}
                         />
                       </div>
                     </div>
-
-                    {(!buyer.whatsapp || !buyer.whatsapp.trim()) && (
-                      <div className="flex items-start gap-2 p-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-[10px] text-text-secondary">
-                        <FaInfoCircle className="text-amber-400 shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="text-text-primary font-bold">Catatan:</strong> WhatsApp belum diisi. Anda tetap dapat lanjut checkout dan melengkapinya nanti di profil.
-                        </span>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Mobile Form Section: Pengambilan / Pengiriman */}
-                  <div className="p-4 rounded-2xl bg-[#241E19] border border-[#3A2E24] space-y-3">
-                    <p className="text-xs font-black uppercase text-text-primary tracking-wider border-b border-[#3A2E24] pb-2">
-                      2. Metode Pengambilan
+                  <div className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-4">
+                    <p className="border-b border-[var(--border-subtle)] pb-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      02 · Metode Pengambilan
                     </p>
 
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setBuyer((prev) => ({ ...prev, delivery_method: 'pickup_event' }))}
-                        className={`p-3 rounded-xl border text-left transition-all duration-200 active:scale-[0.98] ${
+                        className={`min-h-[68px] rounded-[4px] border p-3 text-left transition-colors ${
                           buyer.delivery_method === 'pickup_event'
-                            ? 'bg-[#E8944A] text-white border-[#E8944A]'
-                            : 'bg-[#1A1512] text-text-secondary border-[#3A2E24] hover:border-[#E8944A]/40'
+                            ? 'border-[var(--accent-action)] bg-[var(--accent-action)] text-[var(--on-primary)]'
+                            : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                         }`}
                       >
-                        <FaStore className="mb-1 text-sm" />
-                        <p className="text-xs font-black leading-tight">Ambil di Event</p>
-                        <p className="text-[10px] opacity-80 mt-0.5 leading-tight">Booth saat event</p>
+                        <FaStore className="mb-1 text-sm" aria-hidden="true" />
+                        <p className="font-mono text-xs font-bold uppercase leading-tight">Ambil di Event</p>
+                        <p className="mt-0.5 text-[11px] opacity-85">Booth saat event</p>
                       </button>
 
                       <button
@@ -1091,19 +914,18 @@ const KSMerchCheckoutPage = () => {
                             shippingFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                           }, 120)
                         }}
-                        className={`p-3 rounded-xl border text-left transition-all duration-200 active:scale-[0.98] ${
+                        className={`min-h-[68px] rounded-[4px] border p-3 text-left transition-colors ${
                           buyer.delivery_method === 'shipping'
-                            ? 'bg-[#E8944A] text-white border-[#E8944A]'
-                            : 'bg-[#1A1512] text-text-secondary border-[#3A2E24] hover:border-[#E8944A]/40'
+                            ? 'border-[var(--accent-action)] bg-[var(--accent-action)] text-[var(--on-primary)]'
+                            : 'border-[var(--border-card)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                         }`}
                       >
-                        <FaTruck className="mb-1 text-sm" />
-                        <p className="text-xs font-black leading-tight">Dikirim</p>
-                        <p className="text-[10px] opacity-80 mt-0.5 leading-tight">Via kurir paket</p>
+                        <FaTruck className="mb-1 text-sm" aria-hidden="true" />
+                        <p className="font-mono text-xs font-bold uppercase leading-tight">Dikirim</p>
+                        <p className="mt-0.5 text-[11px] opacity-85">Via ekspedisi</p>
                       </button>
                     </div>
 
-                    {/* Smooth Expand/Collapse Address Form with AnimatePresence */}
                     <AnimatePresence initial={false}>
                       {buyer.delivery_method === 'shipping' && (
                         <motion.div
@@ -1111,14 +933,14 @@ const KSMerchCheckoutPage = () => {
                           ref={shippingFormRef}
                           initial={prefersReducedMotion ? { opacity: 1, height: 'auto' } : { opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
-                          exit={prefersReducedMotion ? { opacity: 0, height: 0 } : { opacity: 0, height: 0 }}
+                          exit={{ opacity: 0, height: 0 }}
                           transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: 'easeOut' }}
                           className="overflow-hidden"
                         >
-                          <div className="space-y-2.5 p-3 rounded-xl bg-[#1A1512] border border-[#E8944A]/30 pt-3">
+                          <div className="space-y-3 rounded-[4px] border border-[var(--accent-action)] bg-[var(--bg-canvas)] p-3">
                             <div>
-                              <label className="block text-[11px] font-bold text-text-secondary mb-1">
-                                Alamat Lengkap <span className="text-red-400">*</span>
+                              <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                                Alamat Lengkap <span className="text-[var(--danger)]">*</span>
                               </label>
                               <textarea
                                 rows={3}
@@ -1126,14 +948,14 @@ const KSMerchCheckoutPage = () => {
                                 value={buyer.shipping_address}
                                 onChange={(e) => setBuyer({ ...buyer, shipping_address: e.target.value })}
                                 placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan"
-                                className="w-full px-3 py-2 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                                className={`${nestedInputClass} resize-none`}
                               />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-2 gap-2.5">
                               <div>
-                                <label className="block text-[11px] font-bold text-text-secondary mb-1">
-                                  Kota / Kab <span className="text-red-400">*</span>
+                                <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+                                  Kota / Kab <span className="text-[var(--danger)]">*</span>
                                 </label>
                                 <input
                                   type="text"
@@ -1141,19 +963,19 @@ const KSMerchCheckoutPage = () => {
                                   value={buyer.shipping_city}
                                   onChange={(e) => setBuyer({ ...buyer, shipping_city: e.target.value })}
                                   placeholder="Kota"
-                                  className="w-full px-3 py-2 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                                  className={nestedInputClass}
                                 />
                               </div>
                               <div>
-                                <label className="block text-[11px] font-bold text-text-secondary mb-1">
+                                <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
                                   Kode Pos
                                 </label>
                                 <input
                                   type="text"
                                   value={buyer.shipping_postal_code}
                                   onChange={(e) => setBuyer({ ...buyer, shipping_postal_code: e.target.value })}
-                                  placeholder="12345"
-                                  className="w-full px-3 py-2 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                                  placeholder="55122"
+                                  className={nestedInputClass}
                                 />
                               </div>
                             </div>
@@ -1163,7 +985,7 @@ const KSMerchCheckoutPage = () => {
                     </AnimatePresence>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-text-secondary mb-1">
+                      <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[var(--text-secondary)]">
                         Catatan Pesanan
                       </label>
                       <input
@@ -1171,155 +993,58 @@ const KSMerchCheckoutPage = () => {
                         value={buyer.catatan}
                         onChange={(e) => setBuyer({ ...buyer, catatan: e.target.value })}
                         placeholder="Catatan tambahan (opsional)"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] text-xs text-text-primary focus:outline-none focus:border-[#E8944A]"
+                        className={inputBaseClass}
                       />
                     </div>
                   </div>
 
-                  {/* Mobile Form Section: Pembayaran */}
-                  <div className="p-4 rounded-2xl bg-[#241E19] border border-[#3A2E24] space-y-3">
-                    <p className="text-xs font-black uppercase text-text-primary tracking-wider border-b border-[#3A2E24] pb-2">
-                      3. Pembayaran
+                  <div className="space-y-3 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] p-4">
+                    <p className="border-b border-[var(--border-subtle)] pb-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      03 · Pembayaran &amp; Bukti Bayar
                     </p>
 
-                    <div className={`grid gap-2 ${enableTf && enableQris ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                      {enableTf && (
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('tf')}
-                          className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                            paymentMethod === 'tf'
-                              ? 'bg-[#E8944A] text-white border-[#E8944A] font-black'
-                              : 'bg-[#1A1512] text-text-secondary border-[#3A2E24]'
-                          }`}
-                        >
-                          Transfer {bankConfig.bank}
-                        </button>
-                      )}
-                      {enableQris && (
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('qris')}
-                          className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                            paymentMethod === 'qris'
-                              ? 'bg-[#E8944A] text-white border-[#E8944A] font-black'
-                              : 'bg-[#1A1512] text-text-secondary border-[#3A2E24]'
-                          }`}
-                        >
-                          QRIS
-                        </button>
-                      )}
-                    </div>
-
-                    {paymentMethod === 'tf' && enableTf && (
-                      <div className="p-3.5 rounded-xl bg-[#1A1512] border border-[#3A2E24] flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">Transfer Bank {bankConfig.bank}</p>
-                          <p className="text-lg sm:text-xl font-mono font-black text-text-primary tracking-wider mt-0.5">
-                            {bankConfig.rekening}
-                          </p>
-                          <p className="text-xs font-bold text-text-secondary mt-0.5">a.n. {bankConfig.atas_nama}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleCopyRekening}
-                          className="min-h-[44px] min-w-[76px] px-3.5 py-2.5 rounded-xl bg-[#241E19] hover:bg-[#3A2E24] border border-[#3A2E24] text-[#E8944A] text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0"
-                        >
-                          <FaCopy size={12} />
-                          <span>{copiedRekening ? 'Tersalin' : 'Salin'}</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {paymentMethod === 'qris' && enableQris && (
-                      <div className="p-3 rounded-xl bg-[#1A1512] border border-[#3A2E24] flex flex-col items-center text-center space-y-2.5">
-                        {hasQris ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShowQrisModal(true)}
-                              className="rounded-lg overflow-hidden border border-[#3A2E24] bg-white p-2"
-                              title="Ketuk untuk memperbesar QRIS"
-                            >
-                              {showDynamicQris ? (
-                                <QrisDynamicCode payload={qrisPayload} amount={subtotalPrice} size={160} />
-                              ) : qrisPayload ? (
-                                <QrisDynamicCode payload={qrisPayload} mode="static" size={160} />
-                              ) : (
-                                <img
-                                  src={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
-                                  alt="QRIS Statis"
-                                  className="w-40 h-40 object-contain bg-white"
-                                />
-                              )}
-                            </button>
-                            <p className="text-[11px] font-bold text-text-primary">{bankConfig.qris_merchant}</p>
-                            {!showDynamicQris && (
-                              <div className="w-full rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-left">
-                                <p className="text-[10px] font-bold text-amber-300 leading-relaxed">
-                                  QRIS Statis — masukkan nominal tepat Rp {Number(subtotalPrice || 0).toLocaleString('id-ID')} secara manual.
-                                </p>
-                              </div>
-                            )}
-                            <div className="grid grid-cols-2 gap-2 w-full">
-                              <button
-                                type="button"
-                                onClick={() => setShowQrisModal(true)}
-                                className="min-h-[40px] px-3 rounded-xl bg-[#241E19] border border-[#3A2E24] text-xs font-bold text-text-primary flex items-center justify-center gap-1.5"
-                              >
-                                <FaSearchPlus size={11} />
-                                <span>Perbesar</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={downloadingQris}
-                                onClick={handleDownloadQris}
-                                className="min-h-[40px] px-3 rounded-xl bg-[#E8944A] text-xs font-bold text-white flex items-center justify-center gap-1.5 disabled:opacity-50"
-                              >
-                                <FaDownload size={11} />
-                                <span>{downloadingQris ? 'Mengunduh...' : 'Unduh'}</span>
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="w-36 h-36 bg-white rounded-lg p-2 flex items-center justify-center">
-                              <FaQrcode size={80} className="text-black" />
-                            </div>
-                            <p className="text-[11px] font-bold text-text-secondary">QRIS belum dikonfigurasi oleh admin.</p>
-                          </>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="pt-1">
-                      <ImageUploadDropzone
-                        label="Bukti Pembayaran (opsional)"
-                        previewUrl={proofPreview}
-                        emptyText="Ketuk untuk pilih foto bukti transfer"
-                        hint="Format didukung: JPG, PNG, WebP (Auto-kompres WebP)"
-                        onImageChange={(file, url) => {
-                          setProofFile(file)
-                          setProofPreview(url)
-                        }}
-                        onRemove={() => {
-                          setProofFile(null)
-                          setProofPreview('')
-                        }}
-                        compact={true}
-                      />
-                    </div>
+                    <CheckoutPaymentSection
+                      enableTf={enableTf}
+                      enableQris={enableQris}
+                      paymentMethod={paymentMethod}
+                      onSelectPaymentMethod={setPaymentMethod}
+                      bankName={bankConfig.bank}
+                      rekeningNumber={bankConfig.rekening}
+                      rekeningName={bankConfig.atas_nama}
+                      copiedRekening={copiedRekening}
+                      onCopyRekening={handleCopyRekening}
+                      qrisImageUrl={qrisImageUrl}
+                      qrisPayload={qrisPayload}
+                      qrisMerchantName={bankConfig.qris_merchant}
+                      qrisMode={qrisMode}
+                      amount={subtotalPrice}
+                      proofPreview={proofPreview}
+                      onProofChange={(file, url) => {
+                        setProofFile(file)
+                        setProofPreview(url)
+                      }}
+                      onProofRemove={() => {
+                        setProofFile(null)
+                        setProofPreview('')
+                      }}
+                      proofLabel="Bukti Pembayaran (Opsional)"
+                      proofRequired={false}
+                      proofEmptyText="Ketuk untuk pilih foto bukti transfer"
+                      showQrisModal={showQrisModal}
+                      setShowQrisModal={setShowQrisModal}
+                    />
                   </div>
 
-                  {/* Fixed Sticky Bottom Checkout Bar (Single Bar Only) */}
-                  <div className="fixed bottom-0 inset-x-0 z-40 bg-[#241E19] border-t border-[#3A2E24] p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] shadow-2xl flex items-center justify-between gap-3">
+                  <div className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-between gap-3 border-t border-[var(--border-card)] bg-[var(--bg-surface)] p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))]">
                     <div>
-                      <span className="text-[10px] font-bold text-text-secondary uppercase tracking-wider block">
+                      <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                         Total Pembayaran
                       </span>
-                      <Price value={subtotalPrice} size="total" />
+                      <div className="ks-zine-display text-2xl leading-none tabular-nums text-[var(--accent-text)]">
+                        Rp {subtotalPrice.toLocaleString('id-ID')}
+                      </div>
                       {buyer.delivery_method === 'pickup_event' && (
-                        <span className="text-[10px] text-emerald-400 font-bold block leading-tight mt-0.5">
+                        <span className="mt-0.5 block font-mono text-[10px] font-bold text-[var(--success)]">
                           Ongkir: Gratis di Event
                         </span>
                       )}
@@ -1328,95 +1053,27 @@ const KSMerchCheckoutPage = () => {
                     <button
                       type="submit"
                       disabled={submitting || checkoutItems.length === 0}
-                      className="py-3 px-5 rounded-xl bg-[#E8944A] hover:bg-[#E8944A]/90 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition disabled:opacity-50 active:scale-95 shrink-0"
+                      className="flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-[4px] bg-[var(--accent-action)] px-5 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
                     >
                       {submitting ? (
                         <>
-                          <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--on-primary)] border-t-transparent" />
                           <span>Memproses...</span>
                         </>
                       ) : (
                         <>
-                          <FaCheck size={11} />
-                          <span>Konfirmasi & Bayar</span>
+                          <FaCheck size={11} aria-hidden="true" />
+                          <span>Kirim Pesanan</span>
                         </>
                       )}
                     </button>
                   </div>
                 </div>
-
               </form>
             </div>
           )}
-
         </div>
       </main>
-
-      {/* QRIS Zoom Modal */}
-      {showQrisModal && hasQris && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setShowQrisModal(false)}
-        >
-          <div
-            className="bg-[#241E19] border border-[#3A2E24] rounded-2xl p-5 max-w-sm w-full space-y-4 text-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black uppercase tracking-wider text-text-primary">
-                QRIS Pembayaran {showDynamicQris ? 'Dinamis' : 'Statis'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowQrisModal(false)}
-                className="w-8 h-8 rounded-lg bg-[#1A1512] border border-[#3A2E24] text-text-secondary hover:text-white flex items-center justify-center"
-              >
-                <FaTimes size={12} />
-              </button>
-            </div>
-            <div className="bg-white rounded-xl p-3 border border-[#3A2E24] inline-block">
-              {showDynamicQris ? (
-                <QrisDynamicCode
-                  payload={qrisPayload}
-                  amount={subtotalPrice}
-                  size={256}
-                />
-              ) : qrisPayload ? (
-                <QrisDynamicCode
-                  payload={qrisPayload}
-                  mode="static"
-                  size={256}
-                />
-              ) : (
-                <img
-                  src={qrisImageUrl ? getAssetPath(qrisImageUrl) : ''}
-                  alt="QRIS Statis"
-                  className="max-h-[55vh] w-auto object-contain"
-                />
-              )}
-            </div>
-            {!showDynamicQris && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-left">
-                <p className="text-xs font-bold text-amber-300 leading-relaxed">
-                  Masukkan nominal tepat Rp {Number(subtotalPrice || 0).toLocaleString('id-ID')} secara manual di aplikasi pembayaran Anda.
-                </p>
-              </div>
-            )}
-            <p className="text-xs font-bold text-text-primary uppercase tracking-wider">
-              {bankConfig.qris_merchant}
-            </p>
-            <button
-              type="button"
-              disabled={downloadingQris}
-              onClick={handleDownloadQris}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#E8944A] hover:bg-[#E8944A]/90 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              <FaDownload size={12} />
-              <span>{downloadingQris ? 'Mengunduh...' : (showDynamicQris ? 'Unduh QRIS Dinamis' : 'Unduh QRIS Statis')}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       <KSFooter />
     </div>
@@ -1424,4 +1081,3 @@ const KSMerchCheckoutPage = () => {
 }
 
 export default KSMerchCheckoutPage
-

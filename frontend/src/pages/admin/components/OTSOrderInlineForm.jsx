@@ -35,11 +35,11 @@ const OTSOrderInlineForm = ({
   hargaOtsGrupNonMember = 30000,
   hargaChekiGrupOts = 0,
   hargaChekiGrupOtsNonMember = 0,
-  mode = 'admin', // 'admin' | 'user'
+  mode = 'admin',
   regularChekiEnabled = true,
   wideChekiEnabled = false,
   chekiGrupEnabled = false,
-  fanUser = null, // user object when mode='user'
+  fanUser = null,
   paymentEnableCash = true,
   paymentEnableQris = true,
   paymentEnableTf = false,
@@ -48,7 +48,6 @@ const OTSOrderInlineForm = ({
     if (!events || events.length === 0) return []
     const months = { 'Januari': 0, 'Februari': 1, 'Maret': 2, 'April': 3, 'Mei': 4, 'Juni': 5, 'Juli': 6, 'Agustus': 7, 'September': 8, 'Oktober': 9, 'November': 10, 'Desember': 11 }
 
-    // Prioritize active (non-past) events, excluding special events unless ots_enabled is true
     const eligible = events.filter(e => {
       const isSpecial = e.is_special || e.type === 'special'
       return !isSpecial || Boolean(e.ots_enabled)
@@ -88,7 +87,6 @@ const OTSOrderInlineForm = ({
     items: []
   })
 
-  // Auto-sync event_id when validEvents or defaultEventId loads
   useEffect(() => {
     if (!formData.event_id && validEvents.length > 0) {
       const targetId = (defaultEventId && defaultEventId !== 'all' && events.some(e => String(e.id) === String(defaultEventId)))
@@ -101,7 +99,6 @@ const OTSOrderInlineForm = ({
   const [submitting, setSubmitting] = useState(false)
   const [cartExpanded, setCartExpanded] = useState(false)
 
-  // ── Fan account search state ───────────────────────────────────────────────
   const [fanSearchQuery, setFanSearchQuery] = useState('')
   const [fanSearchResults, setFanSearchResults] = useState([])
   const [fanSearchLoading, setFanSearchLoading] = useState(false)
@@ -109,7 +106,6 @@ const OTSOrderInlineForm = ({
   const [showFanDropdown, setShowFanDropdown] = useState(false)
   const fanSearchDebounce = useRef(null)
 
-  // Close dropdown when clicking outside (uses data attribute so both md:hidden & desktop blocks work)
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (!e.target?.closest?.('[data-fan-search="true"]')) {
@@ -120,7 +116,6 @@ const OTSOrderInlineForm = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Debounced fan search
   const handleFanSearch = useCallback((query) => {
     setFanSearchQuery(query)
     if (fanSearchDebounce.current) clearTimeout(fanSearchDebounce.current)
@@ -143,7 +138,6 @@ const OTSOrderInlineForm = ({
     }, 300)
   }, [])
 
-  // Select a fan from search results
   const handleSelectFan = (fan) => {
     setSelectedFan(fan)
     setFormData(prev => ({ ...prev, nama_lengkap: fan.nama, user_id: fan.id }))
@@ -152,12 +146,10 @@ const OTSOrderInlineForm = ({
     setShowFanDropdown(false)
   }
 
-  // Clear selected fan
   const handleClearFan = () => {
     setSelectedFan(null)
     setFormData(prev => ({ ...prev, nama_lengkap: '', user_id: undefined }))
   }
-  // ──────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (onCartChange) {
@@ -184,7 +176,6 @@ const OTSOrderInlineForm = ({
     10
   )
 
-  // Sinkronkan harga item cheki di keranjang jika status Member/Non-Member atau event berubah
   useEffect(() => {
     setFormData(prev => {
       if (!prev.items || prev.items.length === 0) return prev
@@ -228,7 +219,6 @@ const OTSOrderInlineForm = ({
   const groupMember = activeMembersInLineup.find(isGroupMember)
   const individualMembers = activeMembersInLineup.filter(m => !isGroupMember(m))
 
-  // addItem: chekiType: 'regular' | 'wide' | 'grup'
   const addItem = (member, chekiType = 'regular') => {
     const isGrupCard = chekiType === 'grup'
     let price = 0
@@ -342,7 +332,6 @@ const OTSOrderInlineForm = ({
     }))
   ]
 
-  // Dipakai di desktop sidebar & mobile expanded sheet
   const CartItemsList = () => (
     <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1">
       {formData.items.map((item, idx) => (
@@ -415,7 +404,6 @@ const OTSOrderInlineForm = ({
       </div>
 
       <div className="space-y-3">
-        {/* ═══ CHEKI GRUP (SEMUA MEMBER) — hanya jika enabled ═══════ */}
         {chekiGrupEnabled && (() => {
           const grupPrice = effectiveOtsGrupPrice
           const selectedItem = formData.items.find(i => i.member_id === 'grup' && (i.cheki_type || 'grup') === 'grup')
@@ -473,7 +461,6 @@ const OTSOrderInlineForm = ({
           )
         })()}
 
-        {/* ═══ MEMBER INDIVIDUAL: Regular + Wide per member ═══════ */}
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-[10px] font-bold text-[var(--text-secondary)] px-1">
             <span>Member individual ({individualMembers.length})</span>
@@ -699,7 +686,6 @@ const OTSOrderInlineForm = ({
 
     return (
       <div className="space-y-2.5">
-        {/* ── MEMBER (Akun Terdaftar) — Menonjol di Light & Dark Mode ── */}
         <div className="p-3 rounded-xl bg-[var(--primary)]/12 border-2 border-[var(--primary)]/70 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-black text-[var(--primary)]">
@@ -756,7 +742,6 @@ const OTSOrderInlineForm = ({
           </div>
         </div>
 
-        {/* ── NON-MEMBER / GUEST (Tamu Tanpa Akun) ── */}
         <div className="p-3 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-secondary)]">
@@ -781,11 +766,8 @@ const OTSOrderInlineForm = ({
   }
 
   return (
-    // pb-24 di mobile = ruang aman untuk floating cart bar; md:pb-6 di desktop
     <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 md:p-6 shadow-xl animate-fade-in relative pb-24 md:pb-6">
-      {/* Header — compact 1 baris di mobile (< md), 1 baris di desktop (≥ md) */}
       <div className="pb-4 mb-5 border-b border-[var(--border)]">
-        {/* Mobile Header (< md) */}
         <div className="md:hidden flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--primary)] animate-pulse shrink-0"></span>
@@ -807,7 +789,6 @@ const OTSOrderInlineForm = ({
           </button>
         </div>
 
-        {/* Desktop Header (≥ md) */}
         <div className="hidden md:flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -833,7 +814,6 @@ const OTSOrderInlineForm = ({
       </div>
 
       <form onSubmit={handleSubmit}>
-        {/* ============ MOBILE: 1 kolom berurutan ============ */}
         <div className="lg:hidden space-y-4">
           <div>
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
@@ -864,7 +844,6 @@ const OTSOrderInlineForm = ({
           </div>
         </div>
 
-        {/* ============ DESKTOP: 2 kolom lebar + sidebar ringkasan ============ */}
         <div className="hidden lg:grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 space-y-4">
             <div>
@@ -924,7 +903,6 @@ const OTSOrderInlineForm = ({
           <div className="lg:col-span-7 flex flex-col justify-between">
             <ItemsCatalog />
 
-            {/* Desktop: Total & Simpan */}
             <div className="mt-4 bg-[var(--surface)] border border-[var(--border)] p-4 rounded-xl shadow-lg flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider block">Total</span>
@@ -945,10 +923,8 @@ const OTSOrderInlineForm = ({
         </div>
       </form>
 
-      {/* ============ MOBILE: floating cart bar ============ */}
       {formData.items.length > 0 && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40">
-          {/* Expanded sheet — daftar item + kosongkan, muncul di atas bar ringkas */}
           {cartExpanded && (
             <div className="bg-[var(--surface)] border-t border-x border-[var(--border)] rounded-t-2xl p-4 shadow-[0_-8px_20px_rgba(26,21,18,0.8)] max-h-[50vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-3">
@@ -967,7 +943,6 @@ const OTSOrderInlineForm = ({
             </div>
           )}
 
-          {/* Bar ringkas — solid background (no blur) */}
           <button
             type="button"
             onClick={() => setCartExpanded(prev => !prev)}

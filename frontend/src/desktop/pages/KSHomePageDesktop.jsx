@@ -1,22 +1,22 @@
-import DesktopFooter from '../../components/home-v2/DesktopFooter'
-import DesktopHero from '../../components/home-v2/DesktopHero'
-import ScheduleSection from '../../components/home-v2/ScheduleSection'
-import DesktopFlavors from '../../components/home-v2/DesktopFlavors'
-import DesktopMusic from '../../components/home-v2/DesktopMusic'
-import DesktopNews from '../../components/home-v2/DesktopNews'
-import DesktopShop from '../../components/home-v2/DesktopShop'
-import DesktopBarista from '../../components/home-v2/DesktopBarista'
-import DesktopChannels from '../../components/home-v2/DesktopChannels'
 import HomeSkeleton from '../../components/home-v2/HomeSkeleton'
+import KSHero from '../../components/home/KSHero'
+import KSUpcomingEvent from '../../components/home/KSUpcomingEvent'
+import KSMemberPreview from '../../components/home/KSMemberPreview'
+import FeaturedMusic from '../../components/FeaturedMusic'
+import KSMerchShowcase from '../../components/home/KSMerchShowcase'
+import KSNewsSection from '../../components/home/KSNewsSection'
+import KSLeaderboard from '../../components/home/KSLeaderboard'
+import KSFAQSection from '../../components/home/KSFAQSection'
+import KSSocialSection from '../../components/home/KSSocialSection'
+import KSFooter from '../../components/KSFooter'
 import { useHomeData } from '../../shared/hooks/useHomeData'
 
 export default function KSHomePageDesktop() {
-  const { config = {}, events = [], members = [], news = [], music = [], merch = [], leaderboard = [], loading, error } = useHomeData()
+  const { config = {}, events = [], pastEvents = [], members = [], faqs = [], news = [], music = [], merch = [], leaderboard = [], loading, error } = useHomeData()
 
   if (loading) {
     return (
-      <div className="ks-page min-h-screen overflow-x-clip">
-        <div className="ks-grain" aria-hidden="true" />
+      <div className="ks-zine min-h-screen overflow-x-clip">
         <HomeSkeleton />
       </div>
     )
@@ -24,15 +24,14 @@ export default function KSHomePageDesktop() {
 
   if (error) {
     return (
-      <div className="ks-page min-h-screen overflow-x-clip">
-        <div className="ks-grain" aria-hidden="true" />
+      <div className="ks-zine min-h-screen overflow-x-clip">
         <main className="flex min-h-[70svh] items-center">
           <div className="ks-shell py-24">
-            <h1 className="ks-title">Data panggung gagal dimuat.</h1>
-            <p className="ks-body mt-4 max-w-md text-[var(--text-secondary)]">
+            <h1 className="ks-zine-title">Data panggung gagal dimuat.</h1>
+            <p className="mt-4 max-w-md text-sm text-[var(--text-secondary)]">
               Sambungan ke server terputus. Coba muat ulang halaman.
             </p>
-            <button type="button" onClick={() => window.location.reload()} className="ks-btn ks-btn-primary mt-8">
+            <button type="button" onClick={() => window.location.reload()} className="ks-zine-btn ks-zine-btn-solid mt-8">
               Muat ulang
             </button>
           </div>
@@ -42,31 +41,57 @@ export default function KSHomePageDesktop() {
   }
 
   return (
-    <div className="ks-page relative min-h-screen overflow-x-clip">
-      <div className="ks-texture-fixed" aria-hidden="true" />
-      <div className="ks-texture-animated" aria-hidden="true" />
-      <div className="ks-grain" aria-hidden="true" />
-
-      <main className="relative z-10">
-        <DesktopHero
+    <div className="ks-zine relative min-h-screen overflow-x-clip">
+      <main>
+        <KSHero
           config={config.hero_settings}
-          groupPhoto={config.group_photo}
-          nextEvent={events[0]}
-        />
-        <ScheduleSection
           events={events}
-          photo={config.group_photo?.url}
-          config={config.events_section}
+          members={members}
+          groupPhoto={config.group_photo}
         />
-        <DesktopFlavors members={members} />
-        <DesktopMusic music={music} />
-        <DesktopNews news={news} />
-        <DesktopShop merch={merch} config={config} />
-        <DesktopBarista leaderboard={leaderboard} />
-        <DesktopChannels config={config} />
+
+        <KSUpcomingEvent
+          events={events}
+          pastEvents={pastEvents}
+          config={config.events_section}
+          labels={config.section_labels}
+        />
+
+        <KSMemberPreview
+          members={members}
+          config={config.about_us}
+          labels={config.section_labels}
+        />
+
+        <FeaturedMusic music={music} labels={config.section_labels} />
+
+        <KSMerchShowcase merch={merch} config={config} labels={config.section_labels} />
+
+        <KSNewsSection
+          news={news}
+          config={config}
+          labels={config.section_labels}
+        />
+
+        <KSLeaderboard
+          members={members}
+          labels={config.section_labels}
+          initialLeaderboard={leaderboard}
+        />
+
+        <KSFAQSection
+          faqs={faqs}
+          config={config}
+          labels={config.section_labels}
+        />
+
+        <KSSocialSection
+          config={config}
+          labels={config.section_labels}
+        />
       </main>
 
-      <DesktopFooter config={config} />
+      <KSFooter config={config} />
     </div>
   )
 }

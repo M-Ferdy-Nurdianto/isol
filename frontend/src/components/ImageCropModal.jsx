@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import Cropper from 'react-easy-crop'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'motion/react'
 import { FaTimes, FaCheck } from 'react-icons/fa'
 
 const createImage = (url) =>
@@ -93,7 +93,6 @@ const ImageCropModal = ({ isOpen, onClose, imageSrc, aspect = 1, onCropComplete 
           exit={{ opacity: 0, scale: 0.95 }}
           className="relative w-full max-w-xl bg-surface border border-border rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[70vh] sm:h-[80vh] max-h-[800px]"
         >
-          {/* Header */}
           <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border bg-background/50">
             <div>
               <h3 className="text-lg font-black tracking-tight text-text-primary uppercase">Atur Posisi Foto</h3>
@@ -108,7 +107,6 @@ const ImageCropModal = ({ isOpen, onClose, imageSrc, aspect = 1, onCropComplete 
             </button>
           </div>
 
-          {/* Cropper Container */}
           <div className="relative flex-1 bg-black overflow-hidden">
             <Cropper
               image={imageSrc}
@@ -122,7 +120,6 @@ const ImageCropModal = ({ isOpen, onClose, imageSrc, aspect = 1, onCropComplete 
             />
           </div>
 
-          {/* Footer Controls */}
           <div className="p-4 sm:p-6 border-t border-border bg-background/50 space-y-4">
             <div className="flex items-center gap-4">
               <span className="text-xs font-bold text-text-secondary">Zoom</span>
