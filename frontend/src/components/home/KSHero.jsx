@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { assetUrl, checkoutUrl, eventParts, eventTitle } from '../home-v2/homeUtils'
 import { HeroBackdrop } from './SectionBackdrops'
 
-const KSHero = ({ config = {}, events = [], members = [], groupPhoto = {} }) => {
+const KSHero = ({ config = {}, events = [], groupPhoto = {} }) => {
   const reduceMotion = useReducedMotion()
   const nextEvent = events[0] || null
   const next = eventParts(nextEvent)
@@ -47,7 +47,6 @@ const KSHero = ({ config = {}, events = [], members = [], groupPhoto = {} }) => 
                   className="ks-mono-label text-[var(--accent-text)]"
                 >
                   {tagline}
-                  {members.length > 0 ? ` · ${members.length} MEMBERS` : ''}
                 </motion.p>
               ) : null}
 

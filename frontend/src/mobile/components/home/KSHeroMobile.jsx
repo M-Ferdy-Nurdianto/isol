@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { assetUrl, checkoutUrl, eventParts, eventTitle } from '../../../components/home-v2/homeUtils'
 import { HeroBackdrop } from '../../../components/home/SectionBackdrops'
 
-export default function KSHeroMobile({ config = {}, events = [], members = [], groupPhoto = {} }) {
+export default function KSHeroMobile({ config = {}, events = [], groupPhoto = {} }) {
   const nextEvent = events[0] || null
   const next = eventParts(nextEvent)
 
@@ -27,7 +27,6 @@ export default function KSHeroMobile({ config = {}, events = [], members = [], g
         {tagline ? (
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-text)]">
             {tagline}
-            {members.length > 0 ? ` · ${members.length} Members` : ''}
           </p>
         ) : null}
 
