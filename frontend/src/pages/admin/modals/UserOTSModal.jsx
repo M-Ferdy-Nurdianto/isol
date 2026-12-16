@@ -177,7 +177,7 @@ const UserOTSModal = ({ onRefresh, onDone }) => {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] font-bold text-sm flex justify-center items-center gap-2 transition-all shadow-[0_2px_12px_rgba(232,148,74,0.3)] disabled:opacity-50"
+            className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-white font-bold text-sm flex justify-center items-center gap-2 transition-all shadow-[0_2px_12px_rgba(232,148,74,0.3)] disabled:opacity-50"
           >
             {loading ? (
               <>

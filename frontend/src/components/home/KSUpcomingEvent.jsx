@@ -87,7 +87,6 @@ const KSUpcomingEvent = ({ events = [], pastEvents = [], config = {}, labels = {
           </div>
         ) : (
           <article className="grid overflow-hidden rounded-[6px] bg-[#241E19] text-[#F5E6D3] lg:grid-cols-12">
-            {/* Left Boarding Stub: Serial + Date */}
             <div className="flex flex-row items-center justify-between border-b border-dashed border-[#F4EFE6]/15 bg-[#1A1512] p-6 lg:col-span-3 lg:flex-col lg:items-start lg:border-b-0 lg:border-r">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#E8944A]">
@@ -106,7 +105,6 @@ const KSUpcomingEvent = ({ events = [], pastEvents = [], config = {}, labels = {
               </span>
             </div>
 
-            {/* Center Specification: Venue, Time & Countdown */}
             <div className="flex flex-col justify-between gap-6 p-6 lg:col-span-6 lg:p-8">
               <div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#B0A599]">
@@ -157,7 +155,6 @@ const KSUpcomingEvent = ({ events = [], pastEvents = [], config = {}, labels = {
               ) : null}
             </div>
 
-            {/* Right Action Stub */}
             <div className="flex flex-col justify-between gap-4 border-t border-dashed border-[#F4EFE6]/15 bg-[#1A1512] p-6 lg:col-span-3 lg:border-l lg:border-t-0">
               <div>
                 <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#B0A599]">

@@ -769,7 +769,7 @@ const KSMerchCheckoutPage = () => {
 
                     <div className="divide-y divide-[var(--border-subtle)] rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-canvas)]">
                       {checkoutItems.map((item) => {
-                        const itemKey = item.cartId || `${item.id}-${item.size || 'default'}`
+                        const itemKey = item.cartId || `${item.merchandise_id || item.id}-${item.size || 'default'}`
                         return (
                           <div key={itemKey} className="space-y-2.5 p-3">
                             <div className="flex items-start gap-2.5">

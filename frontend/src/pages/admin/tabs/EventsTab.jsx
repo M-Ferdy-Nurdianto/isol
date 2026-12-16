@@ -171,7 +171,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
           </div>
         </div>
 
-        <div className="inline-flex bg-[var(--background)] border border-[var(--border)] rounded-full p-1">
+        <div className="inline-flex bg-[var(--surface-track)] border border-[var(--border)] rounded-full p-1">
           <button
             type="button"
             onClick={() => setEventType('regular')}
@@ -396,10 +396,10 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                     type="button"
                     key={member.id}
                     onClick={() => toggleMemberInLineup(member.id)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all border ${
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all border ${
                       active
                         ? 'bg-[var(--primary)]/15 border-[var(--primary)]/40 text-[var(--text-primary)]'
-                        : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/30 hover:text-[var(--text-primary)]'
+                        : 'bg-[var(--surface-sub)] border-[var(--pill-border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/30 hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {formatMemberName(member.nama_panggung)}
@@ -417,13 +417,13 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
           </div>
 
           <div className="lg:col-span-5 flex gap-2 pt-1 max-w-md ml-auto">
-            <button type="button" onClick={closeForm} className="flex-1 bg-[var(--border)] px-4 py-2.5 rounded-xl text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--primary)]/15 transition-all">
+            <button type="button" onClick={closeForm} className="flex-1 bg-[var(--surface)] hover:bg-[#F3EDE4] dark:hover:bg-[var(--surface-sub)] border border-[var(--border-cancel)] px-4 py-2.5 rounded-xl text-xs font-bold text-[#2B2018] dark:text-[var(--text-secondary)] transition-all">
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={`flex-1 text-[var(--text-primary)] px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-all shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${eventType === 'special' ? 'bg-purple-500 hover:bg-purple-600' : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85'}`}
+              className={`flex-1 text-white px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-all shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${eventType === 'special' ? 'bg-purple-500 hover:bg-purple-600' : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)]'}`}
             >
               {submitting ? 'Menyimpan...' : 'Simpan Event'}
             </button>
@@ -443,7 +443,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
         <div className="flex items-center gap-3">
           <button
             onClick={openCreateForm}
-            className="bg-[var(--primary)] text-[var(--text-primary)] px-5 py-2.5 rounded-xl font-bold hover:bg-[var(--primary)]/85 transition-all flex items-center gap-2 text-xs shadow-[0_2px_10px_rgba(232,148,74,0.25)] active:scale-95"
+            className="bg-[var(--primary)] text-white px-5 py-2.5 rounded-xl font-bold hover:bg-[var(--primary)]/85 transition-all flex items-center gap-2 text-xs shadow-[0_2px_10px_rgba(232,148,74,0.25)] active:scale-95"
           >
             <FaPlus /> Tambah Event
           </button>
@@ -552,7 +552,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
       <div className="hidden md:block bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-xl overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[var(--background)] text-[var(--text-secondary)] uppercase text-[11px] font-bold tracking-wider border-b border-[var(--border)]">
+            <thead className="bg-[var(--surface-sub)] text-[var(--text-secondary)] uppercase text-[13px] font-bold tracking-wider border-b border-[var(--border)]">
               <tr>
                 <th className="px-4 py-3.5">Event</th>
                 <th className="px-4 py-3.5">Tanggal</th>
@@ -562,7 +562,7 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                 <th className="px-4 py-3.5 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)] text-sm text-[var(--text-secondary)]">
+            <tbody className="divide-y divide-[#DDD3C5] dark:divide-[var(--border)] text-[14px] text-[var(--text-secondary)]">
               {displayedEvents.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="text-center py-12 text-[var(--text-secondary)]">
@@ -575,38 +575,38 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                   const past = isEventPast(event)
                   const visibleLineupCount = event.event_lineup?.length || 0
                   return (
-                    <tr key={event.id} className="hover:bg-[var(--primary)]/5 transition-colors">
+                    <tr key={event.id} className="odd:bg-[#FAF8F4] even:bg-[#F3EEE5] hover:bg-[#ECE4D7] dark:odd:bg-transparent dark:even:bg-transparent dark:hover:bg-[var(--primary)]/5 transition-colors">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[var(--text-primary)] text-sm">{event.nama}</span>
+                          <span className="font-bold text-[var(--text-primary)] text-[15px]">{event.nama}</span>
                           {event.is_special && (
                             <span
-                              className="px-2.5 py-0.5 rounded-full text-[var(--text-primary)] text-[10px] font-bold shadow-sm"
+                              className="px-2.5 py-0.5 rounded-full text-white text-[12px] font-bold shadow-sm"
                               style={{ backgroundColor: event.theme_color || '#A855F7' }}
                             >
                               {event.theme_name || 'Special'}
                             </span>
                           )}
                         </div>
-                        {event.event_time && <p className="text-xs text-[var(--text-secondary)] mt-0.5">{event.event_time}</p>}
+                        {event.event_time && <p className="text-[13px] font-medium text-[var(--text-secondary)] mt-0.5">{event.event_time}</p>}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--text-secondary)] font-medium">
+                      <td className="px-4 py-3.5 text-[13px] text-[var(--text-secondary)] font-medium tabular-nums">
                         {event.tanggal} {event.bulan} {event.tahun}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--text-secondary)]">{event.lokasi}</td>
-                      <td className="px-4 py-3.5 text-xs text-[var(--primary)] font-bold">{visibleLineupCount} member</td>
+                      <td className="px-4 py-3.5 text-[14px] font-medium text-[var(--text-primary)]">{event.lokasi}</td>
+                      <td className="px-4 py-3.5 text-[14px] text-[var(--primary-text)] font-bold tabular-nums">{visibleLineupCount} member</td>
                       <td className="px-4 py-3.5 text-center">
                         {pastByDate ? (
-                          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[var(--border)] text-[var(--text-secondary)] border border-[var(--border)]">
+                          <span className="px-3 py-1 rounded-full text-[13px] font-bold bg-[var(--surface-track)] text-[var(--text-secondary)] border border-[var(--border)]">
                             Selesai
                           </span>
                         ) : (
                           <button
                             onClick={() => onTogglePast(event.id, event.is_past)}
-                            className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all border ${
+                            className={`px-3 py-1 rounded-full text-[13px] font-bold transition-all border ${
                               past
-                                ? 'bg-[var(--border)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--success)]/15 hover:text-[var(--success)]'
-                                : 'bg-[var(--success)]/10 text-[var(--success)] border-[var(--success)]/20 hover:bg-[var(--border)] hover:text-[var(--text-secondary)]'
+                                ? 'bg-[var(--surface-track)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[#DCFCE7] hover:text-[#14532D]'
+                                : 'bg-[#DCFCE7] text-[#14532D] border-[#16A34A]/45 dark:bg-[var(--success)]/10 dark:text-[var(--success)] dark:border-[var(--success)]/20 hover:bg-[var(--surface-track)] hover:text-[var(--text-secondary)]'
                             }`}
                             title={past ? 'Klik untuk aktifkan kembali' : 'Klik untuk tandai selesai secara manual'}
                           >
@@ -618,14 +618,14 @@ const EventsTab = ({ events, members, onDeleteEvent, onTogglePast, onRefresh }) 
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => openEditForm(event)}
-                            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 hover:bg-[var(--primary)]/10 rounded-lg transition-colors"
+                            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#3A2D24] dark:text-[var(--text-secondary)] hover:text-[#9A4310] dark:hover:text-[var(--text-primary)] p-2 hover:bg-[var(--primary)]/12 rounded-lg transition-colors"
                             title="Edit Event"
                           >
                             <FaEdit className="text-base" />
                           </button>
                           <button
                             onClick={() => onDeleteEvent(event.id, event.nama)}
-                            className="text-red-400 hover:text-red-300 p-2 hover:bg-red-500/10 rounded-lg transition-colors"
+                            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#991B1B] dark:text-red-400 p-2 hover:bg-red-500/15 rounded-lg transition-colors"
                             title="Hapus Event"
                           >
                             <FaTrash className="text-base" />

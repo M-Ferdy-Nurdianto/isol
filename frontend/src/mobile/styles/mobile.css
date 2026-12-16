@@ -130,3 +130,128 @@ html, body {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   z-index: 30;
 }
+
+.ks-mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-card);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ks-mobile-bottom-nav-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 60px;
+}
+
+.ks-mobile-bottom-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20%;
+  height: 2.5px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+  will-change: transform, opacity;
+}
+
+.ks-mobile-bottom-indicator-bar {
+  width: 36px;
+  height: 100%;
+  border-radius: 0 0 2px 2px;
+  background-color: var(--accent-action);
+}
+
+.ks-mobile-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0.7;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  text-decoration: none;
+  transition: color 200ms ease-out, opacity 200ms ease-out;
+}
+
+.ks-mobile-tab.is-active {
+  color: var(--accent-text);
+  opacity: 1;
+}
+
+.ks-mobile-tab:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -3px;
+  border-radius: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ks-mobile-tab:not(.is-active):hover {
+    background: transparent;
+    color: var(--text-primary);
+    opacity: 1;
+  }
+}
+
+.ks-mobile-tab-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 140ms ease-out;
+}
+
+.ks-mobile-tab:active .ks-mobile-tab-content {
+  transform: scale(0.92);
+}
+
+.ks-mobile-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: transform 200ms ease-out;
+}
+
+.ks-mobile-tab.is-active .ks-mobile-tab-icon {
+  transform: translateY(-1px);
+}
+
+.ks-mobile-tab-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.ks-mobile-tab.is-active .ks-mobile-tab-label {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-mobile-bottom-indicator,
+  .ks-mobile-tab,
+  .ks-mobile-tab-content,
+  .ks-mobile-tab-icon {
+    transition: none !important;
+  }
+
+  .ks-mobile-tab:active .ks-mobile-tab-content {
+    transform: none;
+  }
+}

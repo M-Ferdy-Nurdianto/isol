@@ -83,6 +83,7 @@ Sebelum mengubah kode:
 - **No Placeholders**: Jangan gunakan URL gambar dummy tak berizin. Gunakan asset lokal yang valid atau fallback ke `/images/members/placeholder.svg`.
 - **No Modals for Core CMS**: Gunakan layout Full Page Editor di dalam tab Admin untuk entitas utama (Members, Events, Merch).
 - **Dual Photo Support**: Selalu dukung `image_url` (profil) dan `shop_image_url` (shop tiket 2-shot) pada entitas member.
+- **No Code Comments (WAJIB DIPATUHI)**: Setiap pembuatan file baru atau revisi kode **DILARANG** menambahkan komentar kode (`// ...`, `/* ... */`, `{/* ... */}`, maupun JSDoc) di file `.js`, `.jsx`, `.ts`, `.tsx`, `.css`, dan `.html`. Tulis nama variabel, fungsi, dan struktur kode yang langsung menjelaskan dirinya sendiri.
 
 ## 3. UI/UX Integrity & Modal Separation Rules (WAJIB DIPATUHI)
 - Setiap komponen baru wajib memiliki desain solid color yang tajam dan responsif manual (`md:hidden` vs desktop).
@@ -110,3 +111,4 @@ Sebelum mengubah kode:
 - **DILARANG** menggunakan backdrop-blur / glassmorphism.
 - **DILARANG** menggunakan emoji pada tombol atau judul UI.
 - **DILARANG** menghapus kolom database produksi yang aktif tanpa strategi migrasi.
+- **DILARANG** menulis komentar kode (`//`, `/* ... */`, `{/* ... */}`) saat membuat atau merevisi kode.

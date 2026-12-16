@@ -33,12 +33,13 @@ const CustomSelect = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [isOpen])
 
+  const estimatedMenuHeight = Math.min(Math.max(options.length, 1) * 34 + 16, 250)
+
   useLayoutEffect(() => {
     if (isOpen && variant === 'status' && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect()
       const spaceBelow = window.innerHeight - rect.bottom
-      const menuHeight = 180
-      const shouldOpenUp = spaceBelow < menuHeight
+      const shouldOpenUp = spaceBelow < estimatedMenuHeight && rect.top > spaceBelow
       setOpenUp(shouldOpenUp)
 
       setFixedCoords({
@@ -47,14 +48,13 @@ const CustomSelect = ({
         width: Math.max(rect.width, 160)
       })
     }
-  }, [isOpen, variant])
+  }, [isOpen, variant, estimatedMenuHeight])
 
   const handleToggle = () => {
     if (!isOpen && variant === 'status' && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect()
       const spaceBelow = window.innerHeight - rect.bottom
-      const menuHeight = 180
-      const shouldOpenUp = spaceBelow < menuHeight
+      const shouldOpenUp = spaceBelow < estimatedMenuHeight && rect.top > spaceBelow
       setOpenUp(shouldOpenUp)
       setFixedCoords({
         top: shouldOpenUp ? rect.top - 4 : rect.bottom + 4,
@@ -77,18 +77,18 @@ const CustomSelect = ({
   const getStatusStyle = (statusVal) => {
     switch (statusVal) {
       case 'pending':
-        return 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+        return 'bg-[#FFEDD5] text-[#7C2D12] border-[#EA580C]/50 hover:bg-[#FED7AA] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40 dark:hover:bg-amber-500/25'
       case 'checked':
       case 'paid':
       case 'packing':
       case 'shipped':
-        return 'bg-cyan-500/15 text-cyan-800 dark:text-[#00e5e5] border-cyan-600/40 dark:border-[#00e5e5]/45 hover:bg-cyan-500/25'
+        return 'bg-[#E0F2FE] text-[#0C4A6E] border-[#0284C7]/50 hover:bg-[#BAE6FD] dark:bg-cyan-500/15 dark:text-[#00e5e5] dark:border-[#00e5e5]/45 dark:hover:bg-cyan-500/25'
       case 'cupon':
-        return 'bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/40 hover:bg-purple-500/25'
+        return 'bg-[#EDE9FE] text-[#4C1D95] border-[#7C3AED]/50 hover:bg-[#DDD6FE] dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/40 dark:hover:bg-purple-500/25'
       case 'completed':
-        return 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-600/45 dark:border-emerald-500/50 hover:bg-emerald-500/30'
+        return 'bg-[#DCFCE7] text-[#14532D] border-[#16A34A]/50 hover:bg-[#BBF7D0] dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/50 dark:hover:bg-emerald-500/30'
       case 'cancelled':
-        return 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/40 hover:bg-red-500/25'
+        return 'bg-[#FEE2E2] text-[#7F1D1D] border-[#DC2626]/50 hover:bg-[#FECACA] dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/40 dark:hover:bg-red-500/25'
       default:
         return 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--primary)]/15'
     }
@@ -97,18 +97,18 @@ const CustomSelect = ({
   const getStatusOptionColor = (statusVal) => {
     switch (statusVal) {
       case 'pending':
-        return { dot: 'bg-amber-500 dark:bg-amber-300', text: 'text-amber-800 dark:text-amber-300', border: 'border-amber-500' }
+        return { dot: 'bg-[#C2410C] dark:bg-amber-300', text: 'text-[#7C2D12] dark:text-amber-300', border: 'border-[#EA580C] dark:border-amber-500' }
       case 'checked':
       case 'paid':
       case 'packing':
       case 'shipped':
-        return { text: 'text-cyan-800 dark:text-[#00e5e5]', border: 'border-cyan-600 dark:border-[#00e5e5]' }
+        return { text: 'text-[#0C4A6E] dark:text-[#00e5e5]', border: 'border-[#0284C7] dark:border-[#00e5e5]' }
       case 'cupon':
-        return { dot: 'bg-purple-500 dark:bg-purple-300', text: 'text-purple-800 dark:text-purple-300', border: 'border-purple-500' }
+        return { dot: 'bg-[#6D28D9] dark:bg-purple-300', text: 'text-[#4C1D95] dark:text-purple-300', border: 'border-[#7C3AED] dark:border-purple-500' }
       case 'completed':
-        return { dot: 'bg-emerald-600 dark:bg-emerald-400', text: 'text-emerald-800 dark:text-emerald-300', border: 'border-emerald-500' }
+        return { dot: 'bg-[#15803D] dark:bg-emerald-400', text: 'text-[#14532D] dark:text-emerald-300', border: 'border-[#16A34A] dark:border-emerald-500' }
       case 'cancelled':
-        return { dot: 'bg-red-600 dark:bg-red-400', text: 'text-red-700 dark:text-red-400', border: 'border-red-500' }
+        return { dot: 'bg-[#B91C1C] dark:bg-red-400', text: 'text-[#7F1D1D] dark:text-red-400', border: 'border-[#DC2626] dark:border-red-500' }
       default:
         return { dot: 'bg-[var(--text-secondary)]', text: 'text-[var(--text-primary)]', border: 'border-[var(--primary)]' }
     }
@@ -120,11 +120,15 @@ const CustomSelect = ({
         type="button"
         disabled={disabled || loading}
         onClick={handleToggle}
-        className={`w-full h-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all border outline-none ${
+        className={`w-full h-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl font-bold transition-all border outline-none ${
           disabled || loading ? 'opacity-80 cursor-wait pointer-events-none' : ''
         } ${variant === 'filter'
-            ? 'min-h-[42px] px-3.5 py-2.5 bg-[var(--background)] text-[var(--text-primary)] border-[var(--border)] hover:bg-[var(--primary)]/10 hover:border-[var(--primary)]/40 min-w-0'
-            : `cursor-pointer ${getStatusStyle(value)}`
+            ? `min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--input-text)] hover:border-[var(--primary)]/50 min-w-0 ${
+                isOpen
+                  ? 'bg-[var(--input-bg-focus)] border-[var(--input-focus)] ring-2 ring-[var(--input-focus)]/15'
+                  : 'bg-[var(--input-bg)] border-[var(--input-border)]'
+              }`
+            : `min-h-[36px] text-[13px] cursor-pointer ${getStatusStyle(value)}`
           }`}
       >
         <span className={`truncate ${!value && value !== 0 ? 'text-[var(--text-secondary)] font-normal' : ''}`}>
@@ -140,7 +144,7 @@ const CustomSelect = ({
       {isOpen && variant !== 'status' && (
         <div
           ref={menuRef}
-          className="absolute left-0 right-0 top-full mt-1.5 bg-[var(--background)] rounded-xl shadow-2xl border border-[var(--border)] py-1.5 z-[100] max-h-60 overflow-y-auto custom-scrollbar"
+          className="absolute left-0 right-0 top-full mt-1.5 bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--border)] py-1.5 z-[100] max-h-60 overflow-y-auto custom-scrollbar"
         >
           {options.map((opt) => {
             const isSelected = String(opt.value) === String(value)
@@ -149,9 +153,9 @@ const CustomSelect = ({
                 key={String(opt.value)}
                 type="button"
                 onClick={() => handleSelect(opt.value)}
-                className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors ${isSelected
-                    ? 'bg-[var(--primary)]/15 text-[var(--primary)] font-bold border-l-2 border-[var(--primary)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]'
+                className={`w-full text-left px-3.5 py-2.5 text-[13px] font-medium transition-colors ${isSelected
+                    ? 'bg-[var(--primary)]/15 text-[var(--primary-text)] font-bold border-l-2 border-[var(--primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-sub)] hover:text-[var(--text-primary)]'
                   }`}
               >
                 {opt.label}
@@ -164,7 +168,7 @@ const CustomSelect = ({
       {isOpen && variant === 'status' && createPortal(
         <div
           ref={menuRef}
-          className="fixed bg-[var(--background)] rounded-xl shadow-2xl border border-[var(--border)] py-1.5 z-[9999] custom-scrollbar max-h-60 overflow-y-auto"
+          className="fixed bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--border)] py-1.5 z-[9999] custom-scrollbar max-h-60 overflow-y-auto"
           style={{
             top: `${fixedCoords.top}px`,
             left: `${fixedCoords.left}px`,
@@ -180,9 +184,9 @@ const CustomSelect = ({
                 key={String(opt.value)}
                 type="button"
                 onClick={() => handleSelect(opt.value)}
-                className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors ${isSelected
-                    ? `bg-[var(--surface)] ${optColor.text} font-bold border-l-2 ${optColor.border}`
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]'
+                className={`w-full text-left px-3.5 py-2.5 text-[13px] font-medium transition-colors ${isSelected
+                    ? `bg-[var(--surface-sub)] ${optColor.text} font-bold border-l-2 ${optColor.border}`
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-sub)] hover:text-[var(--text-primary)]'
                   }`}
               >
                 <span>{opt.label}</span>

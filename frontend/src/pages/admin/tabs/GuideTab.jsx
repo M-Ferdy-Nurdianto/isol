@@ -36,15 +36,15 @@ const GUIDE_SECTIONS = [
     tabId: 'orders',
     title: '1. Orders',
     icon: FaShoppingCart,
-    summary: 'Mengelola pesanan Cheki (PO, OTS, Wide, Grup, Special) dan Merchandise.',
+    summary: 'Mengelola pesanan Cheki (All, PO, OTS, Wide, Grup, Special).',
     listHeading: 'Langkah Operasional',
     isOrdered: true,
     items: [
-      'Gunakan filter tab di bagian atas: All, PO, OTS, Special, atau Merch untuk menyaring jenis pesanan.',
-      'Pada pesanan PO atau Merch, klik detail/lihat bukti untuk memeriksa foto bukti transfer atau QRIS dari pembeli.',
+      'Gunakan filter tab di bagian atas: All, OTS, PO, atau Special untuk menyaring jenis pesanan cheki.',
+      'Pada pesanan PO, klik detail/lihat bukti untuk memeriksa foto bukti transfer atau QRIS dari pembeli.',
       'Perbarui status pesanan secara bertahap: Unchecked (baru masuk) -> Checked (pembayaran valid) -> Completed (pesanan selesai/diambil).',
       'Untuk mencatat Order OTS di lokasi acara, pilih event pada filter terlebih dahulu, lalu isi form Order OTS (nama/akun pembeli, metode bayar Cash/QRIS, dan pilihan member/Wide/Grup).',
-      'Gunakan tombol Export Data untuk mengunduh laporan transaksi dalam format PDF atau Excel.'
+      'Gunakan tombol Export Data untuk mengunduh laporan transaksi cheki dalam format PDF atau Excel.'
     ],
     tips: 'Pesanan berstatus Checked dan Completed otomatis terhitung di halaman Recap serta masuk ke laporan Export PDF/Excel.',
     caution: 'Menghapus pesanan bersifat permanen dan langsung mengurangi total pemasukan di Recap. Gunakan hanya untuk data ganda atau uji coba.'
@@ -88,12 +88,12 @@ const GUIDE_SECTIONS = [
     tabId: 'merch',
     title: '4. Merchandise',
     icon: FaBox,
-    summary: 'Mengelola katalog produk merchandise, stok, varian ukuran, dan size chart.',
+    summary: 'Mengelola katalog produk merchandise, stok, varian ukuran, size chart, dan pesanan merch.',
     listHeading: 'Langkah Pengelolaan',
     isOrdered: true,
     items: [
-      'Klik tambah produk untuk memasukkan nama merch, kategori, harga, jumlah stok, deskripsi, dan pilihan ukuran/varian.',
-      'Unggah foto utama produk serta foto size chart jika produk memiliki panduan ukuran (seperti kaos atau jaket).',
+      'Gunakan sub-tab Katalog & Stok untuk menambah/ubah produk, kategori, harga, stok, deskripsi, ukuran, dan foto size chart.',
+      'Gunakan sub-tab Pesanan Merch untuk verifikasi bukti bayar order merch, input order merch manual, ubah status pengemasan/pengiriman, dan isi nomor resi.',
       'Perbarui stok secara berkala atau nonaktifkan ketersediaan produk jika masa penjualan sudah ditutup.'
     ],
     tips: 'Jika stok diisi 0 atau status produk dinonaktifkan, tampilan produk di Shop otomatis berubah menjadi SOLD OUT.',

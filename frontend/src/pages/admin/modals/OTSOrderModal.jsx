@@ -152,7 +152,7 @@ const OTSOrderModal = ({ members, events = [], onClose, onSuccess, hargaOtsPerMe
                     onClick={() => setFormData({...formData, payment_method: 'Cash'})}
                     className={`px-4 py-2.5 rounded-xl font-bold text-xs border transition-all ${
                       formData.payment_method === 'Cash'
-                        ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.35)]'
+                        ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.35)]'
                         : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
                     }`}
                   >
@@ -163,7 +163,7 @@ const OTSOrderModal = ({ members, events = [], onClose, onSuccess, hargaOtsPerMe
                     onClick={() => setFormData({...formData, payment_method: 'QR'})}
                     className={`px-4 py-2.5 rounded-xl font-bold text-xs border transition-all ${
                       formData.payment_method === 'QR'
-                        ? 'bg-[var(--primary)] text-[var(--text-primary)] border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.35)]'
+                        ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-[0_2px_8px_rgba(232,148,74,0.35)]'
                         : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40'
                     }`}
                   >
@@ -260,7 +260,7 @@ const OTSOrderModal = ({ members, events = [], onClose, onSuccess, hargaOtsPerMe
             <button
               type="submit"
               disabled={submitting || formData.items.length === 0}
-              className="px-6 py-2.5 bg-[var(--primary)] text-[var(--text-primary)] rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85 disabled:opacity-50 transition-all shadow-[0_2px_10px_rgba(232,148,74,0.25)]"
+              className="px-6 py-2.5 bg-[var(--primary)] text-white rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85 disabled:opacity-50 transition-all shadow-[0_2px_10px_rgba(232,148,74,0.25)]"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Order OTS'}
             </button>

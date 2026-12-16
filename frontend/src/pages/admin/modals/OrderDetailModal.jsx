@@ -243,9 +243,9 @@ const OrderDetailModal = ({ isOpen = false, order, events = [], onClose }) => {
 
           {order.catatan && (
             <div className="border-t border-[var(--border)] pt-4">
-              <h4 className="font-bold text-xs uppercase tracking-wider text-amber-400 mb-2">Catatan Order</h4>
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
-                <p className="text-xs text-amber-200 whitespace-pre-wrap">{order.catatan}</p>
+              <h4 className="font-bold text-[13px] uppercase tracking-wider text-[#7C2D12] dark:text-amber-400 mb-2">Catatan Order</h4>
+              <div className="bg-[#FEF0C7] border-[1.5px] border-[#D97706] border-l-[3px] text-[#3B2104] dark:bg-amber-500/10 dark:border-amber-500/20 dark:text-amber-200 rounded-xl p-3.5">
+                <p className="text-sm font-semibold whitespace-pre-wrap leading-relaxed">{order.catatan}</p>
               </div>
             </div>
           )}

@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Load environment variables
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 
@@ -14,8 +13,6 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 async function keepAlive() {
   console.log('Running Supabase Keep-Alive...');
   try {
-    // Query a small table or just get 1 item to simulate activity
-    // 'events' table is a good candidate
     const { data, error } = await supabase
       .from('events')
       .select('id')

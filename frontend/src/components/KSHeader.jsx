@@ -1,9 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
 import {
-  FaHome,
-  FaUsers,
-  FaStore,
-  FaMusic,
   FaUser,
   FaSun,
   FaMoon,
@@ -12,22 +8,15 @@ import {
 import { useTheme } from '../context/ThemeContext'
 import { useFanAuth } from '../context/FanAuthContext'
 import { useMerchCart } from '../context/MerchCartContext'
-import { useUI } from '../context/UIContext'
 import { getAssetPath } from '../lib/pathUtils'
 import FanOrderHistoryModal from './auth/FanOrderHistoryModal'
+import MobileBottomNav from '../mobile/components/layout/MobileBottomNav'
 
 const KSHeader = () => {
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
   const { isLoggedIn, fanUser } = useFanAuth()
-  const { isCartOpen, openCart, totalItems } = useMerchCart()
-  const { isBottomNavHidden } = useUI()
-
-  const shouldHideBottomNav =
-    isBottomNavHidden ||
-    isCartOpen ||
-    location.pathname.startsWith('/checkout') ||
-    location.pathname.startsWith('/merch-checkout')
+  const { openCart, totalItems } = useMerchCart()
 
   const navLinks = [
     { name: 'Home', href: '/' },
@@ -36,24 +25,9 @@ const KSHeader = () => {
     { name: 'Music', href: '/music' },
   ]
 
-  const bottomTabs = [
-    { name: 'Home', href: '/', icon: FaHome },
-    { name: 'About', href: '/about', icon: FaUsers },
-    { name: 'Shop', href: '/shop', icon: FaStore },
-    { name: 'Music', href: '/music', icon: FaMusic },
-    { name: 'Profil', href: isLoggedIn ? '/profile' : '/login', icon: FaUser },
-  ]
-
   const isActive = (href) => {
     if (href === '/') return location.pathname === '/'
     return location.pathname.startsWith(href)
-  }
-
-  const isTabActive = (tab) => {
-    if (tab.name === 'Profil') {
-      return location.pathname.startsWith('/profile') || location.pathname.startsWith('/login')
-    }
-    return isActive(tab.href)
   }
 
   return (
@@ -170,45 +144,7 @@ const KSHeader = () => {
         </div>
       </header>
 
-      {!shouldHideBottomNav && (
-        <div
-          className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 pt-1.5"
-          style={{ paddingBottom: 'calc(6px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <nav aria-label="Mobile Navigation" className="grid grid-cols-5 gap-1">
-            {bottomTabs.map((tab) => {
-              const active = isTabActive(tab)
-              const Icon = tab.icon
-
-              return (
-                <Link
-                  key={tab.name}
-                  to={tab.href}
-                  aria-label={tab.name}
-                  className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[4px] text-[10px] font-semibold transition-colors ${active
-                    ? 'bg-[var(--bg-surface)] text-[var(--accent-text)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
-                    }`}
-                >
-                  {active ? (
-                    <span className="absolute inset-x-2 top-0 h-[2px] bg-[var(--accent-action)]" aria-hidden="true" />
-                  ) : null}
-                  {tab.name === 'Profil' && isLoggedIn && fanUser?.image_url ? (
-                    <img
-                      src={getAssetPath(fanUser.image_url)}
-                      alt="Profil"
-                      className="h-4 w-4 rounded-[2px] object-cover"
-                    />
-                  ) : (
-                    <Icon size={14} aria-hidden="true" />
-                  )}
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.04em]">{tab.name}</span>
-                </Link>
-              )
-            })}
-          </nav>
-        </div>
-      )}
+      <MobileBottomNav />
 
       <FanOrderHistoryModal />
     </>

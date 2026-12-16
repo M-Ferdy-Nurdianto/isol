@@ -38,7 +38,6 @@ const FeaturedMusic = ({ music: propMusic, labels = {} }) => {
   const ctaText = tracks.length > 4 ? `Lihat Semua Music (${tracks.length})` : 'Explore All Music'
   const rawMusicTitle = String(labels?.music_title || '').trim()
   const sectionTitle = !rawMusicTitle || /^musik\s*&\s*rilisan$/i.test(rawMusicTitle) ? 'Music' : rawMusicTitle
-  const sectionCta = 'Semua Lagu'
 
   const handleSelectVideo = (item) => {
     setSelectedVideoId(item.id)
@@ -55,11 +54,8 @@ const FeaturedMusic = ({ music: propMusic, labels = {} }) => {
       <MusicVinylBackdrop coverUrl={activeVinylCover} />
 
       <div className="ks-shell relative z-10">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-section)] pb-5">
+        <div className="mb-10 border-b border-[var(--border-section)] pb-5">
           <h2 className="ks-zine-title">{sectionTitle}</h2>
-          <Link to="/music" className="ks-zine-link rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3">
-            {sectionCta} →
-          </Link>
         </div>
 
         {tracks.length === 0 ? (

@@ -1,10 +1,28 @@
 import React, { useState, useMemo } from 'react'
-import { FaPlus, FaEdit, FaTrash, FaTimes, FaCloudUploadAlt, FaImage, FaBox, FaSave, FaArrowLeft, FaTshirt, FaGem } from 'react-icons/fa'
+import { FaPlus, FaEdit, FaTrash, FaBox, FaSave, FaArrowLeft, FaGem } from 'react-icons/fa'
 import ImageUploadDropzone from '../../../components/ui/ImageUploadDropzone'
+import MerchOrdersView from '../components/MerchOrdersView'
 import { parsePriceInput, formatPriceDisplay } from '../../../lib/priceInput'
 
 const MerchTab = ({
   merch,
+  merchSubTab = 'catalog',
+  setMerchSubTab,
+  pendingMerchCount = 0,
+  merchOrders = [],
+  loadingMerchOrders = false,
+  updatingMerchOrderIds,
+  merchOrderSearch = '',
+  setMerchOrderSearch,
+  merchOrderStatusFilter = 'all',
+  setMerchOrderStatusFilter,
+  onMerchOrderStatusChange,
+  onDeleteMerchOrder,
+  onFetchMerchOrders,
+  onExportMerchExcel,
+  onExportMerchPdf,
+  onRefreshMerch,
+  onRefreshPending,
   showMerchForm,
   editingMerch,
   merchForm,
@@ -13,6 +31,8 @@ const MerchTab = ({
   handleHargaChange,
   availableSizes,
   setAvailableSizes,
+  customAccessorySizeEnabled = false,
+  setCustomAccessorySizeEnabled,
   merchImagePreview,
   merchFileInputRef,
   handleMerchImageChange,
@@ -41,22 +61,85 @@ const MerchTab = ({
     })
   }, [merch, categoryFilter])
 
+  const activeSubTab = merchSubTab === 'orders' ? 'orders' : 'catalog'
+
   return (
     <div className="space-y-6">
       {!showMerchForm ? (
         <>
-          <div className="flex justify-between items-center flex-wrap gap-4">
-            <div>
-              <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase">Manajemen <span className="text-[var(--primary)]">Merchandise</span></h2>
-              <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">Katalog & stok merchandise.</p>
+          <div className="bg-[var(--surface)] border border-[var(--border)] p-1.5 md:p-2 rounded-2xl shadow-xl overflow-hidden">
+            <div className="grid grid-cols-2 gap-1.5 md:gap-2">
+              <button
+                type="button"
+                onClick={() => setMerchSubTab && setMerchSubTab('catalog')}
+                className={`w-full py-2.5 px-3 md:px-4 rounded-xl font-bold text-xs transition-colors duration-150 ${activeSubTab === 'catalog'
+                  ? 'bg-[var(--primary)] text-white shadow-md font-extrabold'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]'
+                  }`}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  Katalog &amp; Stok
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (setMerchSubTab) setMerchSubTab('orders')
+                  if (onFetchMerchOrders) onFetchMerchOrders({ silent: merchOrders.length > 0 })
+                }}
+                className={`w-full py-2.5 px-3 md:px-4 rounded-xl font-bold text-xs transition-colors duration-150 ${activeSubTab === 'orders'
+                  ? 'bg-[var(--primary)] text-white shadow-md font-extrabold'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]'
+                  }`}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  <span>Pesanan Merch</span>
+                  {pendingMerchCount > 0 && (
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${activeSubTab === 'orders'
+                      ? 'bg-black/25 text-white'
+                      : 'bg-[#D97706] text-white'
+                      }`}>
+                      {pendingMerchCount > 99 ? '99+' : pendingMerchCount}
+                    </span>
+                  )}
+                </span>
+              </button>
             </div>
-            <button
-              onClick={() => openMerchForm()}
-              className="bg-[var(--primary)] text-[var(--text-primary)] px-5 py-2.5 rounded-xl font-bold hover:bg-[var(--primary)]/85 transition-all flex items-center gap-2 text-xs shadow-[0_2px_10px_rgba(232,148,74,0.25)] active:scale-95"
-            >
-              <FaPlus /> Tambah Merch
-            </button>
           </div>
+
+          {activeSubTab === 'orders' ? (
+            <MerchOrdersView
+              merchOrders={merchOrders}
+              loadingMerchOrders={loadingMerchOrders}
+              updatingMerchOrderIds={updatingMerchOrderIds}
+              merchOrderSearch={merchOrderSearch}
+              setMerchOrderSearch={setMerchOrderSearch}
+              merchOrderStatusFilter={merchOrderStatusFilter}
+              setMerchOrderStatusFilter={setMerchOrderStatusFilter}
+              onMerchOrderStatusChange={onMerchOrderStatusChange}
+              onDeleteMerchOrder={onDeleteMerchOrder}
+              onFetchMerchOrders={onFetchMerchOrders}
+              onExportMerchExcel={onExportMerchExcel}
+              onExportMerchPdf={onExportMerchPdf}
+              merch={merch}
+              onRefreshMerch={onRefreshMerch}
+              onRefreshPending={onRefreshPending}
+            />
+          ) : (
+            <>
+              <div className="flex justify-between items-center flex-wrap gap-4">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-black text-[var(--text-primary)] tracking-tight uppercase">Manajemen <span className="text-[var(--primary)]">Merchandise</span></h2>
+                  <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">Katalog &amp; stok merchandise.</p>
+                </div>
+                <button
+                  onClick={() => openMerchForm()}
+                  className="bg-[var(--primary)] text-white px-5 py-2.5 rounded-xl font-bold hover:bg-[var(--primary)]/85 transition-all flex items-center gap-2 text-xs shadow-[0_2px_10px_rgba(232,148,74,0.25)] active:scale-95"
+                >
+                  <FaPlus /> Tambah Merch
+                </button>
+              </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -72,8 +155,8 @@ const MerchTab = ({
                   onClick={() => setCategoryFilter(tab.id)}
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
                     active
-                      ? 'bg-[var(--primary)] text-[#1A1512] border-[var(--primary)] shadow-md'
-                      : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border)] hover:border-[var(--primary)]/50'
+                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-md'
+                      : 'bg-[var(--surface-sub)] text-[var(--text-primary)] border-[var(--pill-border)] hover:border-[var(--primary)]/50'
                   }`}
                 >
                   {tab.label}
@@ -170,7 +253,7 @@ const MerchTab = ({
           <div className="hidden md:block bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-xl overflow-hidden">
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-[var(--background)] text-[var(--text-secondary)] uppercase text-[11px] font-bold tracking-wider border-b border-[var(--border)]">
+                <thead className="bg-[var(--surface-sub)] text-[var(--text-secondary)] uppercase text-[13px] font-bold tracking-wider border-b border-[var(--border)]">
                   <tr>
                     <th className="px-4 py-3.5">Produk</th>
                     <th className="px-4 py-3.5">Harga</th>
@@ -179,15 +262,15 @@ const MerchTab = ({
                     <th className="px-4 py-3.5 text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)] text-sm text-[var(--text-secondary)]">
+                <tbody className="divide-y divide-[#DDD3C5] dark:divide-[var(--border)] text-[14px] text-[var(--text-secondary)]">
                   {merch.length === 0 ? (
                     <tr><td colSpan="5" className="text-center py-12 text-[var(--text-secondary)]">Belum ada merchandise. Klik &quot;Tambah Merch&quot; untuk menambahkan.</td></tr>
                   ) : (
                     filteredMerch.map((item) => (
-                      <tr key={item.id} className="hover:bg-[var(--primary)]/5 transition-colors">
+                      <tr key={item.id} className="odd:bg-[#FAF8F4] even:bg-[#F3EEE5] hover:bg-[#ECE4D7] dark:odd:bg-transparent dark:even:bg-transparent dark:hover:bg-[var(--primary)]/5 transition-colors">
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-[var(--background)] overflow-hidden flex-shrink-0 flex items-center justify-center border border-[var(--border)] p-1">
+                            <div className="w-12 h-12 rounded-xl bg-[var(--surface-sub)] overflow-hidden flex-shrink-0 flex items-center justify-center border border-[var(--border)] p-1">
                               {item.gambar_url ? (
                                 <img
                                   src={item.gambar_url}
@@ -204,18 +287,18 @@ const MerchTab = ({
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <p className="font-bold text-[var(--text-primary)] text-sm">{item.nama}</p>
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold border bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)]">
+                                <p className="font-bold text-[var(--text-primary)] text-[15px]">{item.nama}</p>
+                                <span className="px-2.5 py-0.5 rounded text-[12.5px] font-bold border bg-[var(--surface-sub)] text-[var(--text-secondary)] border-[var(--border)]">
                                   {item.kategori === 'aksesoris' ? 'Aksesoris' : 'Apparel'}
                                 </span>
                               </div>
-                              {item.deskripsi && <p className="text-xs text-[var(--text-secondary)] max-w-xs truncate whitespace-pre-line mt-0.5">{item.deskripsi}</p>}
+                              {item.deskripsi && <p className="text-[13px] font-medium text-[var(--text-secondary)] max-w-xs truncate whitespace-pre-line mt-0.5">{item.deskripsi}</p>}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-bold text-[var(--primary)]">Rp {item.harga.toLocaleString('id-ID')}</td>
+                        <td className="px-4 py-3.5 text-[15px] font-bold text-[var(--primary-text)] tabular-nums">Rp {item.harga.toLocaleString('id-ID')}</td>
                         <td className="px-4 py-3.5">
-                          <span className={`font-bold text-xs ${!item.stok ? 'text-[var(--text-secondary)]' : item.stok <= 5 ? 'text-amber-400' : 'text-[var(--text-secondary)]'}`}>
+                          <span className={`font-bold text-[13px] tabular-nums ${!item.stok ? 'text-[var(--text-secondary)]' : item.stok <= 5 ? 'text-[#7C2D12] dark:text-amber-400' : 'text-[var(--text-primary)]'}`}>
                             {!item.stok ? 'PO' : item.stok}
                           </span>
                         </td>
@@ -223,9 +306,9 @@ const MerchTab = ({
                           <button
                             type="button"
                             onClick={() => onToggleMerchAvailability(item)}
-                            className={`px-3.5 py-1 rounded-full text-xs font-bold border transition-all ${item.available
-                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
-                                : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
+                            className={`px-3.5 py-1 rounded-full text-[13px] font-bold border transition-all ${item.available
+                                ? 'bg-[#DCFCE7] text-[#14532D] border-[#16A34A]/45 hover:bg-[#BBF7D0] dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30 dark:hover:bg-emerald-500/20'
+                                : 'bg-[#FEE2E2] text-[#7F1D1D] border-[#DC2626]/45 hover:bg-[#FECACA] dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/20'
                               }`}
                           >
                             {item.available ? 'Aktif' : 'Nonaktif'}
@@ -233,8 +316,8 @@ const MerchTab = ({
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center justify-center gap-1.5">
-                            <button onClick={() => openMerchForm(item)} className="text-[var(--text-secondary)] hover:text-[var(--primary)] p-2 hover:bg-[var(--primary)]/10 rounded-lg transition-colors"><FaEdit className="text-base" /></button>
-                            <button onClick={() => handleDeleteMerch(item.id, item.nama)} className="text-red-400 hover:text-red-300 p-2 hover:bg-red-500/10 rounded-lg transition-colors"><FaTrash className="text-base" /></button>
+                            <button onClick={() => openMerchForm(item)} className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#3A2D24] dark:text-[var(--text-secondary)] hover:text-[#9A4310] dark:hover:text-[var(--primary)] p-2 hover:bg-[var(--primary)]/12 rounded-lg transition-colors"><FaEdit className="text-base" /></button>
+                            <button onClick={() => handleDeleteMerch(item.id, item.nama)} className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#991B1B] dark:text-red-400 p-2 hover:bg-red-500/15 rounded-lg transition-colors"><FaTrash className="text-base" /></button>
                           </div>
                         </td>
                       </tr>
@@ -244,6 +327,8 @@ const MerchTab = ({
               </table>
             </div>
           </div>
+            </>
+          )}
         </>
       ) : (
         <div className="space-y-6 animate-fade-in max-w-5xl">
@@ -276,7 +361,7 @@ const MerchTab = ({
                       onClick={() => setMerchForm({ ...merchForm, kategori: 'baju' })}
                       className={`p-3 rounded-xl border text-left text-xs font-bold transition-all ${(merchForm.kategori || 'baju') === 'baju'
                           ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-md'
-                          : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                          : 'bg-[var(--surface-sub)] text-[var(--text-secondary)] border-[var(--pill-border)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
                         }`}
                     >
                       <p className="leading-tight font-black">Apparel</p>
@@ -287,10 +372,19 @@ const MerchTab = ({
 
                     <button
                       type="button"
-                      onClick={() => setMerchForm({ ...merchForm, kategori: 'aksesoris' })}
+                      onClick={() => {
+                        setMerchForm({ ...merchForm, kategori: 'aksesoris' })
+                        if (merchForm.kategori !== 'aksesoris') {
+                          const existingAccSizes = editingMerch?.kategori === 'aksesoris' && Array.isArray(editingMerch.sizes)
+                            ? editingMerch.sizes.map(s => String(s).trim()).filter(Boolean)
+                            : []
+                          setCustomAccessorySizeEnabled && setCustomAccessorySizeEnabled(existingAccSizes.length > 0)
+                          setAvailableSizes(existingAccSizes.join(', '))
+                        }
+                      }}
                       className={`p-3 rounded-xl border text-left text-xs font-bold transition-all ${merchForm.kategori === 'aksesoris'
                           ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-md'
-                          : 'bg-[var(--background)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                          : 'bg-[var(--surface-sub)] text-[var(--text-secondary)] border-[var(--pill-border)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
                         }`}
                     >
                       <p className="leading-tight font-black">Aksesoris</p>
@@ -355,19 +449,102 @@ const MerchTab = ({
                 </div>
 
                 <div className="pt-3 border-t border-[var(--border)] space-y-3">
-                  {merchForm.kategori !== 'aksesoris' && (
-                    <label className="block text-xs text-[var(--text-secondary)] font-bold">
-                      Ukuran tersedia
-                    </label>
-                  )}
-
                   {merchForm.kategori === 'aksesoris' ? (
-                    <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--text-secondary)] flex items-center gap-2.5">
-                      <FaGem className="text-[var(--primary)] shrink-0" />
-                      <span>Produk aksesoris tidak memerlukan pilihan ukuran pakaian (All Size / Satuan).</span>
+                    <div className="space-y-3">
+                      <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-[var(--surface-sub)] border border-[var(--border-sub)] cursor-pointer hover:border-[var(--primary)]/40 transition-colors">
+                        <div className="space-y-1">
+                          <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-2">
+                            <FaGem className="text-[var(--primary)] shrink-0" />
+                            <span>Aktifkan Ukuran Custom</span>
+                          </span>
+                          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                            Aktifkan hanya untuk aksesoris yang memiliki ukuran, misal sabuk, gelang, atau cincin.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={customAccessorySizeEnabled}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            const next = !customAccessorySizeEnabled
+                            if (setCustomAccessorySizeEnabled) setCustomAccessorySizeEnabled(next)
+                            if (!next) {
+                              setAvailableSizes('')
+                            }
+                          }}
+                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                            customAccessorySizeEnabled
+                              ? 'bg-[var(--primary)] border-[var(--primary)]'
+                              : 'bg-[var(--surface)] border-[var(--border)]'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              customAccessorySizeEnabled ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </label>
+
+                      {customAccessorySizeEnabled && (
+                        <div className="space-y-2.5 p-3.5 rounded-xl bg-[var(--surface-sub)] border border-[var(--border-sub)]">
+                          <label className="block text-xs text-[var(--text-secondary)] font-bold">
+                            Ukuran Custom Aksesoris
+                          </label>
+                          <input
+                            value={availableSizes}
+                            onChange={e => setAvailableSizes(e.target.value)}
+                            className="w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 text-xs focus:outline-none focus:border-[var(--primary)]"
+                            placeholder="misal: 16cm, 18cm, 20cm atau S, M, L — pisahkan dengan koma"
+                          />
+
+                          {(() => {
+                            const parsedSizes = availableSizes.split(',').map(s => s.trim()).filter(Boolean)
+                            if (parsedSizes.length === 0) return null
+                            return (
+                              <div className="pt-2 space-y-2">
+                                <label className="block text-[11px] font-bold text-[var(--text-secondary)]">
+                                  Biaya Tambahan per Ukuran (Opsional)
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {parsedSizes.map(sz => {
+                                    const extraVal = merchForm.size_prices?.[sz] || ''
+                                    return (
+                                      <div key={sz} className="flex items-center gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                                        <span className="text-xs font-black text-[var(--primary)] w-14 shrink-0 truncate">{sz}</span>
+                                        <span className="text-[11px] text-[var(--text-secondary)] font-bold shrink-0">+Rp</span>
+                                        <input
+                                          type="text"
+                                          value={formatPriceDisplay(extraVal)}
+                                          onChange={e => {
+                                            const parsed = parsePriceInput(e.target.value)
+                                            setMerchForm(prev => ({
+                                              ...prev,
+                                              size_prices: {
+                                                ...(prev.size_prices || {}),
+                                                [sz]: parsed
+                                              }
+                                            }))
+                                          }}
+                                          placeholder="0 atau 3k"
+                                          className="w-full bg-transparent text-xs font-bold text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+                                        />
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )
+                          })()}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <>
+                      <label className="block text-xs text-[var(--text-secondary)] font-bold">
+                        Ukuran tersedia
+                      </label>
                       <div className="flex flex-wrap gap-2">
                         {['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'].map(sz => {
                           const isActive = availableSizes.split(',').map(s => s.trim()).includes(sz)
@@ -378,7 +555,7 @@ const MerchTab = ({
                               onClick={() => handleToggleSize(sz)}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${isActive
                                   ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm'
-                                  : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                                  : 'bg-[var(--surface-sub)] border-[var(--pill-border)] text-[#3A2D24] dark:text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
                                 }`}
                             >
                               {sz}
@@ -391,7 +568,7 @@ const MerchTab = ({
                         value={availableSizes}
                         onChange={e => setAvailableSizes(e.target.value)}
                         className="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl placeholder-[var(--text-secondary)]/50 text-xs focus:outline-none focus:border-[var(--primary)]"
-                        placeholder="Atau ketik sendiri (dipisahkan koma, misal: All Size, Free Size)"
+                        placeholder="Atau ketik sendiri (dipisahkan koma, misal: S, M, L, XL)"
                       />
 
                       {(() => {
@@ -457,7 +634,7 @@ const MerchTab = ({
                   <input ref={merchFileInputRef} type="file" accept="image/*" onChange={handleMerchImageChange} className="hidden" />
                 </div>
 
-                {merchForm.kategori !== 'aksesoris' && (
+                {(merchForm.kategori !== 'aksesoris' || customAccessorySizeEnabled) && (
                   <div>
                     <ImageUploadDropzone
                       label="Foto size chart (opsional)"
@@ -471,7 +648,7 @@ const MerchTab = ({
                         setMerchSizeChartFiles([null])
                         if (sizeChart1InputRef.current) sizeChart1InputRef.current.value = ''
                       }}
-                      hint="Panduan ukuran kaos / jersey. Drag & drop untuk ganti."
+                      hint="Panduan ukuran produk. Drag & drop untuk ganti."
                       compact={true}
                     />
                     <input ref={sizeChart1InputRef} type="file" accept="image/*" onChange={(e) => handleSizeChartChange(e, 0)} className="hidden" />
@@ -484,14 +661,14 @@ const MerchTab = ({
               <button
                 type="button"
                 onClick={closeMerchForm}
-                className="px-5 py-2.5 bg-[var(--border)] text-[var(--text-secondary)] rounded-xl font-bold text-xs hover:bg-[var(--primary)]/15 transition-all"
+                className="px-5 py-2.5 bg-[var(--surface)] hover:bg-[#F3EDE4] dark:hover:bg-[var(--surface-sub)] border border-[var(--border-cancel)] text-[#2B2018] dark:text-[var(--text-secondary)] rounded-xl font-bold text-xs transition-all"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={merchSaving}
-                className="px-6 py-2.5 bg-[var(--primary)] text-[var(--text-primary)] rounded-xl font-bold text-xs hover:bg-[var(--primary)]/85 disabled:opacity-50 flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] transition-all"
+                className="px-6 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white rounded-xl font-bold text-xs disabled:bg-[var(--btn-disabled-bg)] disabled:text-[var(--btn-disabled-text)] disabled:opacity-100 flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] transition-all"
               >
                 {merchSaving ? 'Menyimpan...' : (editingMerch ? <><FaSave /> Update Merchandise</> : <><FaPlus /> Tambah Merchandise</>)}
               </button>

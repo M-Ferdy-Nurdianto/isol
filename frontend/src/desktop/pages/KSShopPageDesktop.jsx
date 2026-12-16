@@ -49,19 +49,9 @@ import { getMemberVisual } from '../../shared/memberFlavors'
 import { useFanAuth } from '../../context/FanAuthContext'
 import { useMerchCart } from '../../context/MerchCartContext'
 import { useHideBottomNav } from '../../context/UIContext'
-import api from '../../lib/api'
+import { EN_MONTHS, INDO_MONTHS, getEventDateParts, useShopData } from '../../shared/hooks/useShopData'
 import { getAssetPath } from '../../lib/pathUtils'
 import ImageUploadDropzone from '../../components/ui/ImageUploadDropzone'
-
-const INDO_MONTHS = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-]
-
-const EN_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
 
 const CALENDAR_DAYS = [
   { id: 'Min', en: 'Sun' },
@@ -72,22 +62,6 @@ const CALENDAR_DAYS = [
   { id: 'Jum', en: 'Fri' },
   { id: 'Sab', en: 'Sat' },
 ]
-
-function getEventDateParts(event) {
-  if (!event) return null
-  let mIdx = INDO_MONTHS.indexOf(event.bulan)
-  if (mIdx === -1) {
-    const parsed = parseInt(event.bulan, 10)
-    mIdx = !isNaN(parsed) && parsed >= 1 && parsed <= 12 ? parsed - 1 : 0
-  }
-  const year = Number(event.tahun) || new Date().getFullYear()
-  const day = Number(event.tanggal) || 1
-  return {
-    year,
-    monthIndex: mIdx,
-    key: `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-  }
-}
 
 const EVENT_CARD_THEMES = {
   selected: {
@@ -215,6 +189,23 @@ function UpcomingEventCard({ event, isSelected, onSelect, onBook }) {
   )
 }
 
+const getMerchSizes = (item) => {
+  if (!Array.isArray(item?.sizes)) return []
+  return item.sizes.map((s) => String(s || '').trim()).filter(Boolean)
+}
+
+const getMerchSizeChartUrl = (item) => {
+  if (!item) return null
+  if (typeof item.size_chart_url === 'string' && item.size_chart_url.trim()) {
+    return item.size_chart_url.trim()
+  }
+  if (Array.isArray(item.size_chart_urls)) {
+    const found = item.size_chart_urls.find((u) => typeof u === 'string' && u.trim() !== '')
+    return found ? found.trim() : null
+  }
+  return null
+}
+
 const DEFAULT_OFFICIAL_MERCH = [
   {
     id: 'merch-jersey-01',
@@ -245,7 +236,7 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 45000,
     stok: 60,
     available: true,
-    sizes: ['Standard'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/lanyard.webp'
   },
@@ -256,7 +247,7 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 30000,
     stok: 80,
     available: true,
-    sizes: ['Standard'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/ganci.webp'
   },
@@ -267,7 +258,7 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 85000,
     stok: 45,
     available: true,
-    sizes: ['All Size'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/totebag.webp'
   },
@@ -278,7 +269,7 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 150000,
     stok: 35,
     available: true,
-    sizes: ['Standard'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/lightstick.webp'
   },
@@ -289,7 +280,7 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 50000,
     stok: 70,
     available: true,
-    sizes: ['1 Pack (5 Cards)'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/photocard.webp'
   },
@@ -300,26 +291,20 @@ const DEFAULT_OFFICIAL_MERCH = [
     harga: 65000,
     stok: 50,
     available: true,
-    sizes: ['Standard'],
+    sizes: [],
     kategori: 'aksesoris',
     gambar_url: '/images/merch/standee.webp'
   }
 ]
 
-let cachedShopData = null
-
 const KSShopPage = () => {
   const navigate = useNavigate()
   const { fanUser, isLoggedIn, openAuthModal } = useFanAuth()
   const { addToCart, openCart, totalItems, totalPrice } = useMerchCart()
+  const { events, members, config, merchandise, loading, defaultEvent } = useShopData()
 
-  const [events, setEvents] = useState(() => cachedShopData?.events || [])
-  const [members, setMembers] = useState(() => cachedShopData?.members || [])
-  const [config, setConfig] = useState(() => cachedShopData?.config || null)
-  const [merchandise, setMerchandise] = useState(() => cachedShopData?.merchandise || [])
   const [selectedMerch, setSelectedMerch] = useState(null)
   const [selectedSize, setSelectedSize] = useState('')
-  const [loading, setLoading] = useState(() => !cachedShopData)
   const [activeShopTab, setActiveShopTab] = useState('cheki')
   const [merchCategoryFilter, setMerchCategoryFilter] = useState('all')
   const [showSizeChart, setShowSizeChart] = useState(false)
@@ -329,10 +314,13 @@ const KSShopPage = () => {
   useHideBottomNav(Boolean(selectedMerch))
 
   const today = useMemo(() => new Date(), [])
-  const [currentYear, setCurrentYear] = useState(today.getFullYear())
-  const [currentMonthIndex, setCurrentMonthIndex] = useState(today.getMonth())
-  const [selectedDateKey, setSelectedDateKey] = useState(null)
-  const [selectedEventId, setSelectedEventId] = useState(null)
+  const [currentYear, setCurrentYear] = useState(() => getEventDateParts(defaultEvent)?.year || today.getFullYear())
+  const [currentMonthIndex, setCurrentMonthIndex] = useState(() => {
+    const parts = getEventDateParts(defaultEvent)
+    return parts ? parts.monthIndex : today.getMonth()
+  })
+  const [selectedDateKey, setSelectedDateKey] = useState(() => getEventDateParts(defaultEvent)?.key || null)
+  const [selectedEventId, setSelectedEventId] = useState(() => defaultEvent?.id || null)
 
   const handleSwitchTab = (tab) => {
     setActiveShopTab(tab)
@@ -388,76 +376,18 @@ const KSShopPage = () => {
     }
   }
 
-useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [eventsRes, membersRes, configRes, merchRes] = await Promise.allSettled([
-          api.get('/events', { skipCache: true, params: { _t: Date.now() } }),
-          api.get('/members'),
-          api.get('/config'),
-          api.get('/merchandise'),
-        ])
-
-        let fetchedEvents = []
-        if (eventsRes.status === 'fulfilled' && eventsRes.value.data?.success) {
-          fetchedEvents = eventsRes.value.data.data || []
-        }
-
-        let fetchedMembers = []
-        let groupObj = null
-        if (membersRes.status === 'fulfilled' && membersRes.value.data?.success) {
-          const rawMembers = membersRes.value.data.data || []
-          groupObj = rawMembers.find(m => m.member_id === 'group')
-          fetchedMembers = rawMembers.filter(m => m.member_id !== 'group')
-        }
-
-        if (configRes.status === 'fulfilled' && configRes.value.data?.success) {
-          setConfig(configRes.value.data.data)
-        }
-
-        let fetchedMerch = []
-        if (merchRes.status === 'fulfilled' && merchRes.value.data?.success) {
-          fetchedMerch = merchRes.value.data.data || []
-        }
-        setMerchandise(fetchedMerch)
-
-        setEvents(fetchedEvents)
-        setMembers(fetchedMembers)
-        if (groupObj) setConfig(prev => ({ ...prev, _groupMember: groupObj }))
-
-        const sortedUpcoming = [...fetchedEvents]
-          .filter(e => e.is_past !== true)
-          .sort((a, b) => getEventDateValue(a) - getEventDateValue(b))
-
-        const defaultEvent = sortedUpcoming[0] || fetchedEvents[0]
-        if (defaultEvent) {
-          const parts = getEventDateParts(defaultEvent)
-          if (parts) {
-            setCurrentYear(parts.year)
-            setCurrentMonthIndex(parts.monthIndex)
-            setSelectedDateKey(parts.key)
-          }
-          setSelectedEventId(defaultEvent.id)
-        }
-        cachedShopData = {
-          events: fetchedEvents,
-          members: fetchedMembers,
-          config: configRes.status === 'fulfilled' && configRes.value.data?.success ? configRes.value.data.data : null,
-          merchandise: fetchedMerch,
-        }
-        if (selectedEventId && !fetchedEvents.some(e => String(e.id) === String(selectedEventId))) {
-          setSelectedEventId(null)
-          setSelectedDateKey(null)
-        }
-      } catch (err) {
-        console.error('Error fetching shop data:', err)
-      } finally {
-        setLoading(false)
-      }
+  useEffect(() => {
+    if (!defaultEvent) return
+    const hasCurrentSelection = selectedEventId && events.some((e) => String(e.id) === String(selectedEventId))
+    if (hasCurrentSelection) return
+    const parts = getEventDateParts(defaultEvent)
+    if (parts) {
+      setCurrentYear(parts.year)
+      setCurrentMonthIndex(parts.monthIndex)
+      setSelectedDateKey(parts.key)
     }
-
-    fetchData()
-  }, [])
+    setSelectedEventId(defaultEvent.id)
+  }, [defaultEvent, events, selectedEventId])
 
   const [galleryEvent, setGalleryEvent] = useState(null)
 
@@ -499,7 +429,7 @@ useEffect(() => {
     for (let i = firstDay - 1; i >= 0; i--) {
       days.push({
         date: prevMonthDays - i,
-        month: currentMonthIndex - 1,
+        month: currentMonthIndex === 0 ? 11 : currentMonthIndex - 1,
         year: currentMonthIndex === 0 ? currentYear - 1 : currentYear,
         isCurrentMonth: false,
       })
@@ -519,7 +449,7 @@ useEffect(() => {
     for (let n = 1; n <= remaining; n++) {
       days.push({
         date: n,
-        month: currentMonthIndex + 1,
+        month: currentMonthIndex === 11 ? 0 : currentMonthIndex + 1,
         year: currentMonthIndex === 11 ? currentYear + 1 : currentYear,
         isCurrentMonth: false,
       })
@@ -659,58 +589,22 @@ useEffect(() => {
     return members
   }, [currentEvent, members])
 
-  const handleDirectCheckout = (type, member = null) => {
-    if (!currentEvent) return
-
-    const executeCheckout = (user) => {
-      let priceId = null
-      let priceVal = null
-
-      if (type === 'group' && groupChekiPriceObj) {
-        priceId = groupChekiPriceObj.id
-        priceVal = groupChekiPriceObj.price
-      } else if (type === 'member' && member) {
-        const memPrice = getMemberChekiPrice(member)
-        if (memPrice) {
-          priceId = memPrice.id
-          priceVal = memPrice.price
-        }
-      }
-
-      const params = {
-        type,
-        ...(member ? { memberId: member.id || member.member_id, memberName: member.nama_panggung } : {}),
-        ...(priceId ? { priceId } : {}),
-        ...(priceVal ? { price: priceVal } : {})
-      }
-
-      const query = new URLSearchParams(params).toString()
-      navigate(`/checkout?eventId=${currentEvent.id}&${query}`)
-    }
-
-    if (!isLoggedIn) {
-      openAuthModal((user) => {
-        executeCheckout(user)
-      })
-    } else {
-      executeCheckout(fanUser)
-    }
-  }
-
   const displayMerch = useMemo(() => {
     if (merchCategoryFilter === 'all') return merchandise
     return merchandise.filter(item => (item.kategori || 'baju') === merchCategoryFilter)
   }, [merchandise, merchCategoryFilter])
 
   const handleOpenMerch = (item) => {
+    const itemSizes = getMerchSizes(item)
     setSelectedMerch(item)
-    setSelectedSize(item.sizes && item.sizes.length > 0 ? item.sizes[0] : '')
+    setSelectedSize(itemSizes.length > 0 ? itemSizes[0] : '')
     setMerchQty(1)
   }
 
   const handleAddToCartFromModal = (e) => {
     if (!selectedMerch) return
-    if (selectedMerch.sizes && selectedMerch.sizes.length > 0 && !selectedSize) {
+    const itemSizes = getMerchSizes(selectedMerch)
+    if (itemSizes.length > 0 && !selectedSize) {
       kohiToast.warning('Silakan pilih ukuran terlebih dahulu.')
       return
     }
@@ -721,22 +615,24 @@ useEffect(() => {
       y: rect.top + rect.height / 2
     } : null
 
-    addToCart(selectedMerch, selectedSize, merchQty, startPos)
+    addToCart(selectedMerch, itemSizes.length > 0 ? selectedSize : '', merchQty, startPos)
     setSelectedMerch(null)
   }
 
   const handleBuyNowFromModal = () => {
     if (!selectedMerch) return
-    if (selectedMerch.sizes && selectedMerch.sizes.length > 0 && !selectedSize) {
+    const itemSizes = getMerchSizes(selectedMerch)
+    if (itemSizes.length > 0 && !selectedSize) {
       kohiToast.warning('Silakan pilih ukuran terlebih dahulu.')
       return
     }
 
-    const extraSizePrice = selectedSize && selectedMerch.size_prices ? (Number(selectedMerch.size_prices[selectedSize]) || 0) : 0
+    const chosenSize = itemSizes.length > 0 ? selectedSize : ''
+    const extraSizePrice = chosenSize && selectedMerch.size_prices ? (Number(selectedMerch.size_prices[chosenSize]) || 0) : 0
     const itemToBuy = {
       ...selectedMerch,
       harga: Number(selectedMerch.harga || 0) + extraSizePrice,
-      size: selectedSize || null,
+      size: chosenSize || null,
       quantity: merchQty
     }
 
@@ -744,7 +640,7 @@ useEffect(() => {
     navigate('/checkout/merch', { state: { directBuyItem: itemToBuy } })
   }
 
-  if (loading && !cachedShopData) {
+  if (loading) {
     return (
       <div className="ks-zine relative min-h-screen overflow-x-clip" role="status" aria-live="polite" aria-label="Memuat halaman Shop">
         <LinenArchBackdrop />
@@ -900,15 +796,6 @@ useEffect(() => {
                 >
                   <FaBox size={12} className="shrink-0" aria-hidden="true" />
                   <span>Official Merch</span>
-                  <span
-                    className={`rounded-[4px] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                      activeShopTab === 'merch'
-                        ? 'bg-[#14100D]/20 text-[var(--on-primary)]'
-                        : 'border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-text)]'
-                    }`}
-                  >
-                    {displayMerch.length}
-                  </span>
                 </button>
               </div>
             </div>
@@ -1527,7 +1414,7 @@ useEffect(() => {
                   const isPreOrder = item.is_po || !item.stok || item.stok === 0
                   const isClosed = item.available === false
                   const itemImg = item.gambar_url ? getAssetPath(item.gambar_url) : null
-                  const hasSizes = item.sizes && Array.isArray(item.sizes) && item.sizes.length > 0
+                  const hasSizes = getMerchSizes(item).length > 0
                   const isLowStock =
                     !isClosed &&
                     item.stok !== undefined &&
@@ -1626,17 +1513,10 @@ useEffect(() => {
                           ) : (
                             <button
                               type="button"
-                              onClick={(e) => {
-                                const rect = e.currentTarget.getBoundingClientRect()
-                                addToCart(item, '', 1, {
-                                  x: rect.left + rect.width / 2,
-                                  y: rect.top + rect.height / 2,
-                                })
-                              }}
-                              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] bg-[var(--accent-action)] px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-auto"
+                              onClick={() => handleOpenMerch(item)}
+                              className="flex min-h-[44px] w-full items-center justify-center rounded-[4px] bg-[var(--accent-action)] px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--on-primary)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:w-auto"
                             >
-                              <FaPlus size={9} aria-hidden="true" />
-                              <span>Keranjang</span>
+                              Beli
                             </button>
                           )}
                         </div>
@@ -1674,7 +1554,16 @@ useEffect(() => {
       <FooterWithConfig />
 
       <AnimatePresence>
-        {selectedMerch && (
+        {selectedMerch && (() => {
+          const modalSizes = getMerchSizes(selectedMerch)
+          const modalHasSizes = modalSizes.length > 0
+          const sizeChartUrl = getMerchSizeChartUrl(selectedMerch)
+          const extraSizePrice = modalHasSizes && selectedSize && selectedMerch.size_prices
+            ? (Number(selectedMerch.size_prices[selectedSize]) || 0)
+            : 0
+          const activeUnitPrice = Number(selectedMerch.harga || 0) + extraSizePrice
+
+          return (
           <div
             data-lenis-prevent
             className="fixed inset-0 z-[70] flex items-end justify-center md:items-center"
@@ -1748,13 +1637,13 @@ useEffect(() => {
                   ) : null}
                 </div>
 
-                {selectedMerch.sizes && selectedMerch.sizes.length > 1 ? (
+                {modalHasSizes ? (
                   <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                         Pilih Ukuran
                       </span>
-                      {(selectedMerch.kategori === 'baju' || /jersey|t-shirt|kaos|apparel/i.test(selectedMerch.nama || '')) ? (
+                      {sizeChartUrl ? (
                         <button
                           type="button"
                           onClick={() => setShowSizeChart(true)}
@@ -1766,7 +1655,7 @@ useEffect(() => {
                       ) : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {selectedMerch.sizes.map((size) => {
+                      {modalSizes.map((size) => {
                         const extra = Number(selectedMerch.size_prices?.[size] || 0)
                         return (
                           <button
@@ -1784,6 +1673,17 @@ useEffect(() => {
                         )
                       })}
                     </div>
+                  </div>
+                ) : sizeChartUrl ? (
+                  <div className="border-t border-[var(--border-subtle)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeChart(true)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
+                    >
+                      <FaRulerCombined size={11} aria-hidden="true" />
+                      <span>Size Chart</span>
+                    </button>
                   </div>
                 ) : null}
 
@@ -1821,7 +1721,7 @@ useEffect(() => {
                     <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                       Total
                     </span>
-                    <Price value={Number(selectedMerch.harga || 0) * merchQty} size="lg" />
+                    <Price value={activeUnitPrice * merchQty} size="lg" />
                   </div>
                 </div>
               </div>
@@ -1918,23 +1818,25 @@ useEffect(() => {
                   </div>
 
                   <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
-                    {selectedMerch.sizes && selectedMerch.sizes.length > 0 ? (
+                    {modalHasSizes ? (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
                             Pilih Ukuran
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => setShowSizeChart(true)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
-                          >
-                            <FaRulerCombined size={11} aria-hidden="true" />
-                            <span>Size Chart</span>
-                          </button>
+                          {sizeChartUrl ? (
+                            <button
+                              type="button"
+                              onClick={() => setShowSizeChart(true)}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
+                            >
+                              <FaRulerCombined size={11} aria-hidden="true" />
+                              <span>Size Chart</span>
+                            </button>
+                          ) : null}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {selectedMerch.sizes.map((size) => {
+                          {modalSizes.map((size) => {
                             const extra = Number(selectedMerch.size_prices?.[size] || 0)
                             return (
                               <button
@@ -1952,6 +1854,17 @@ useEffect(() => {
                             )
                           })}
                         </div>
+                      </div>
+                    ) : sizeChartUrl ? (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setShowSizeChart(true)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)] hover:underline"
+                        >
+                          <FaRulerCombined size={11} aria-hidden="true" />
+                          <span>Size Chart</span>
+                        </button>
                       </div>
                     ) : null}
 
@@ -1990,7 +1903,7 @@ useEffect(() => {
                           Subtotal
                         </span>
                         <span className="font-mono text-lg font-bold tabular-nums text-[var(--accent-text)]">
-                          Rp {(Number(selectedMerch.harga || 0) * merchQty).toLocaleString('id-ID')}
+                          Rp {(activeUnitPrice * merchQty).toLocaleString('id-ID')}
                         </span>
                       </div>
                     </div>
@@ -2018,13 +1931,15 @@ useEffect(() => {
               </div>
             </motion.div>
           </div>
-        )}
+          )
+        })()}
       </AnimatePresence>
 
       <SizeChartModal
         isOpen={showSizeChart}
         onClose={() => setShowSizeChart(false)}
         itemName={selectedMerch?.nama}
+        sizeChartUrl={getMerchSizeChartUrl(selectedMerch)}
       />
 
       <FanOrderHistoryModal />

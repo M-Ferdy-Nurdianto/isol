@@ -540,7 +540,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               type="button"
               onClick={handleSaveMember}
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-[var(--primary)]/20 disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-white text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-[var(--primary)]/20 disabled:opacity-50"
             >
               <FaSave /> {saving ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Tambah Member')}
             </button>
@@ -885,14 +885,14 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
               <button
                 type="button"
                 onClick={handleCloseEditor}
-                className="px-5 py-2.5 rounded-xl bg-[var(--border)] hover:bg-[var(--border)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-bold transition"
+                className="px-5 py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[#F3EDE4] dark:hover:bg-[var(--surface-sub)] border border-[var(--border-cancel)] text-[#2B2018] dark:text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-bold transition"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 px-7 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-black/40 disabled:opacity-50"
+                className="flex items-center gap-2 px-7 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-black/40 disabled:opacity-50"
               >
                 <FaSave /> {saving ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Tambah Member')}
               </button>
@@ -940,7 +940,7 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
           </button>
           <button
             onClick={() => handleOpenEditor(null)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-[0_2px_10px_rgba(232,148,74,0.3)] active:scale-95"
+            className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-[0_2px_10px_rgba(232,148,74,0.3)] active:scale-95"
           >
             <FaPlus /> Tambah Member
           </button>
@@ -1008,22 +1008,22 @@ const MembersTab = ({ members = [], onRefresh, chekiGrupEnabled = false }) => {
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
           <span className="text-[11px] text-[var(--text-secondary)]">Filter:</span>
-          <div className="inline-flex rounded-lg bg-[var(--background)] p-0.5 border border-[var(--border)] text-xs">
+          <div className="inline-flex rounded-lg bg-[var(--surface-track)] p-0.5 border border-[var(--border)] text-xs">
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-3 py-1 rounded-md transition ${filterStatus === 'all' ? 'bg-[var(--primary)] text-[var(--text-primary)] font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              className={`px-3 py-1 rounded-md transition ${filterStatus === 'all' ? 'bg-[var(--primary)] text-white font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
             >
               Semua ({individualMembers.length})
             </button>
             <button
               onClick={() => setFilterStatus('active')}
-              className={`px-3 py-1 rounded-md transition ${filterStatus === 'active' ? 'bg-[var(--primary)] text-[var(--text-primary)] font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              className={`px-3 py-1 rounded-md transition ${filterStatus === 'active' ? 'bg-[var(--primary)] text-white font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
             >
               Aktif ({individualMembers.filter(m => m.hadir !== false).length})
             </button>
             <button
               onClick={() => setFilterStatus('inactive')}
-              className={`px-3 py-1 rounded-md transition ${filterStatus === 'inactive' ? 'bg-[var(--primary)] text-[var(--text-primary)] font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              className={`px-3 py-1 rounded-md transition ${filterStatus === 'inactive' ? 'bg-[var(--primary)] text-white font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
             >
               Nonaktif ({individualMembers.filter(m => m.hadir === false).length})
             </button>

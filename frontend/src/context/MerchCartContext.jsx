@@ -30,8 +30,9 @@ export const MerchCartProvider = ({ children }) => {
   const addToCart = useCallback((item, size = '', quantity = 1, startPos = null) => {
     if (!item) return
 
-    const cartId = size ? `${item.id}-${size}` : String(item.id)
-    const extraSizePrice = size && item.size_prices ? (Number(item.size_prices[size]) || 0) : 0
+    const normalizedSize = typeof size === 'string' ? size.trim() : ''
+    const cartId = normalizedSize ? `${item.id}-${normalizedSize}` : String(item.id)
+    const extraSizePrice = normalizedSize && item.size_prices ? (Number(item.size_prices[normalizedSize]) || 0) : 0
     const basePrice = Number(item.harga || 0) + extraSizePrice
 
     setCart(prev => {
@@ -50,7 +51,7 @@ export const MerchCartProvider = ({ children }) => {
           merchandise_id: item.id,
           nama: item.nama,
           harga: basePrice,
-          size: size || null,
+          size: normalizedSize || null,
           quantity: quantity,
           gambar_url: item.gambar_url || null,
           stok: item.stok !== undefined ? item.stok : 99,
@@ -65,7 +66,7 @@ export const MerchCartProvider = ({ children }) => {
       triggerFly(startPos, imgUrl)
     }
 
-    kohiToast.success(`${item.nama} ${size ? `(${size}) ` : ''}ditambahkan ke keranjang!`)
+    kohiToast.success(`${item.nama} ${normalizedSize ? `(${normalizedSize}) ` : ''}ditambahkan ke keranjang!`)
   }, [triggerFly])
 
   const updateQuantity = useCallback((cartId, delta) => {

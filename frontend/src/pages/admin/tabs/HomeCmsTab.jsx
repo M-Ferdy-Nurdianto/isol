@@ -576,11 +576,11 @@ const HomeCmsTab = () => {
   ]
 
   const inputClass =
-    'w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--input-focus)] focus:outline-none transition-colors'
+    'w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-3.5 py-2.5 text-[14px] font-medium text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] focus:border-[var(--input-focus)] focus:outline-none transition-colors'
   const textareaClass = `${inputClass} resize-y leading-relaxed`
   const saveBtnClass =
     'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60'
-  const groupCardClass = 'space-y-4 rounded-xl border border-border bg-[var(--background)] p-4 sm:p-5'
+  const groupCardClass = 'space-y-4 rounded-xl border border-[var(--border-sub)] bg-[var(--surface-sub)] p-4 sm:p-5'
 
   if (loading) return <div className="py-10 text-center">Loading...</div>
 
@@ -591,7 +591,7 @@ const HomeCmsTab = () => {
           <button
             key={t.id}
             onClick={() => setSubTab(t.id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition-colors ${
               subTab === t.id
                 ? 'bg-primary text-white shadow-sm'
                 : 'border border-[var(--input-border)] bg-[var(--subtab-bg,var(--background))] text-[var(--text-primary)] hover:border-primary hover:text-[var(--primary-text)]'
@@ -690,7 +690,7 @@ const HomeCmsTab = () => {
             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-[var(--text-secondary)]">Preview Saat Ini</label>
-                <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--input-border)] bg-[var(--background)]">
+                <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-dashed border-[var(--border-dashed)] bg-[var(--surface-sub)]">
                   {groupPhoto.url ? (
                     <img
                       src={groupPhoto.url.startsWith('http') ? groupPhoto.url : getAssetPath(groupPhoto.url)}
@@ -718,7 +718,7 @@ const HomeCmsTab = () => {
                         className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
                           isDragging
                             ? 'border-primary bg-primary/15 text-[var(--primary-text)]'
-                            : 'border-[var(--primary-text)]/55 bg-[var(--background)] text-[var(--primary-text)] hover:border-primary hover:bg-primary/10'
+                            : 'border-[var(--border-dashed)] bg-[var(--surface-sub)] text-[var(--primary-text)] hover:border-primary hover:bg-primary/10'
                         }`}
                       >
                         <FaUpload className="text-base" />
@@ -1432,7 +1432,7 @@ const HomeCmsTab = () => {
               {newsItems.length < 9 && (
                 <button
                   onClick={addNewsItem}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[var(--background)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-primary hover:text-[var(--primary-text)]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pill-border)] bg-[var(--surface-sub)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-primary hover:text-[var(--primary-text)]"
                 >
                   <FaPlus size={10} /> Tambah Berita
                 </button>
@@ -1441,7 +1441,7 @@ const HomeCmsTab = () => {
 
             <div className="space-y-4">
               {(Array.isArray(newsItems) ? newsItems : []).map((item, index) => (
-                <div key={item.id || index} className="relative rounded-xl border border-border bg-[var(--background)] p-4">
+                <div key={item.id || index} className="relative rounded-xl border border-[var(--border-sub)] bg-[var(--surface-sub)] p-4">
                   <button
                     onClick={() => removeNewsItem(index)}
                     className="absolute right-4 top-4 text-xs font-bold text-[var(--danger)] hover:underline"
@@ -1593,7 +1593,7 @@ const HomeCmsTab = () => {
           <div className="space-y-4">
             <h3 className="text-base font-bold text-[var(--text-primary)]">1. Daftar Pertanyaan FAQ</h3>
             {faqItems.map((item, i) => (
-              <div key={i} className="relative space-y-3 rounded-xl border border-border bg-[var(--background)] p-4">
+              <div key={i} className="relative space-y-3 rounded-xl border border-[var(--border-sub)] bg-[var(--surface-sub)] p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--primary-text)]">Pertanyaan #{i + 1}</span>
                   <button
@@ -1629,7 +1629,7 @@ const HomeCmsTab = () => {
 
             <button
               onClick={handleAddFaqItem}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--primary-text)]/45 bg-[var(--background)] py-3 text-sm font-bold text-[var(--primary-text)] transition-colors hover:border-primary hover:bg-primary/10"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[var(--border-dashed)] bg-[var(--surface-sub)] py-3 text-sm font-bold text-[var(--primary-text)] transition-colors hover:border-primary hover:bg-primary/10"
             >
               <FaPlus /> Tambah Pertanyaan
             </button>
@@ -1717,7 +1717,7 @@ const HomeCmsTab = () => {
             {socialLinks.map((link, index) => (
               <div
                 key={index}
-                className="flex flex-col items-start gap-2 rounded-xl border border-border bg-[var(--background)] p-4 sm:flex-row sm:items-center sm:gap-4"
+                className="flex flex-col items-start gap-2 rounded-xl border border-[var(--border-sub)] bg-[var(--surface-sub)] p-4 sm:flex-row sm:items-center sm:gap-4"
               >
                 <div className="w-full sm:w-1/4">
                   <div className="font-bold text-[var(--text-primary)]">{link.platform}</div>

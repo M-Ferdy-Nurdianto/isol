@@ -4,6 +4,11 @@ import { authMiddleware, requireAdmin } from '../middleware/auth.js'
 import { verifyToken } from '../config/jwt.js'
 import ExcelJS from 'exceljs'
 import { deletePaymentProofFiles } from '../utils/storageCleaner.js'
+import {
+  buildValidatedOrderItems,
+  loadChekiConfigMap,
+  parseEventDayDate,
+} from '../services/orderService.js'
 
 const router = express.Router()
 
@@ -137,16 +142,16 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket.' })
     }
 
-    const getConfig = async (key, fallback = null) => {
-      const { data } = await supabase.from('config').select('value').eq('key', key).maybeSingle()
-      return data ? data.value : fallback
-    }
-    const regularChekiEnabled = (await getConfig('regular_cheki_enabled', 'true')) !== 'false'
-    const wideChekiEnabled    = (await getConfig('wide_cheki_enabled', 'true'))    !== 'false'
-    const chekiGrupEnabled    = (await getConfig('cheki_grup_enabled', 'false')) === 'true'
-    const hargaPoRegular      = Number(await getConfig('harga_cheki_per_member', '40000')) || 40000
-    const hargaPoWide         = Number(await getConfig('harga_cheki_grup', '70000'))        || 70000
-    const hargaPoChekiGrup    = Number(await getConfig('harga_cheki_grup_po', '150000'))   || 150000
+    const cfgMap = await loadChekiConfigMap([
+      'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
+      'harga_cheki_per_member', 'harga_cheki_grup', 'harga_cheki_grup_po',
+    ])
+    const regularChekiEnabled = cfgMap.get('regular_cheki_enabled') !== 'false'
+    const wideChekiEnabled    = cfgMap.get('wide_cheki_enabled')    !== 'false'
+    const chekiGrupEnabled    = cfgMap.get('cheki_grup_enabled')    === 'true'
+    const hargaPoRegular      = Number(cfgMap.get('harga_cheki_per_member')) || 40000
+    const hargaPoWide         = Number(cfgMap.get('harga_cheki_grup'))       || 70000
+    const hargaPoChekiGrup    = Number(cfgMap.get('harga_cheki_grup_po'))    || 150000
 
     let effectiveHargaPoRegular = hargaPoRegular
     if (event_id) {
@@ -160,59 +165,24 @@ router.post('/', async (req, res) => {
       }
     }
 
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    let total_harga = 0
-    const cleanedItems = []
-
-    for (const itm of items) {
-      const legacyIsGroup = itm.member_id === 'group' || itm.member_id === 'grup'
-      let type = itm.cheki_type || (legacyIsGroup ? 'grup' : 'regular')
-      if (!itm.cheki_type && !legacyIsGroup && typeof itm.name && /\bwide\b/i.test(itm.name)) {
-        type = 'wide'
-      }
-      const qty = Math.max(1, parseInt(itm.quantity, 10) || 1)
-      let pricePerUnit = 0
-      let itemName = ''
-      let memberIdDb = null
-
-      if (type === 'grup' || legacyIsGroup) {
-        if (!chekiGrupEnabled) {
-          return res.status(400).json({ error: 'Cheki Grup (Semua Member) saat ini tidak tersedia.' })
-        }
-        pricePerUnit = hargaPoChekiGrup
-        itemName = itm.name || 'Cheki Grup (Semua Member)'
-        memberIdDb = null
-      } else if (type === 'wide') {
-        if (!wideChekiEnabled) {
-          return res.status(400).json({ error: 'Wide Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Wide Cheki.' })
-        }
-        pricePerUnit = hargaPoWide
-        itemName = itm.name || `Wide Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      } else {
-        if (!regularChekiEnabled) {
-          return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Regular Cheki.' })
-        }
-        pricePerUnit = effectiveHargaPoRegular
-        itemName = itm.name || `Regular Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      }
-
-      total_harga += pricePerUnit * qty
-      cleanedItems.push({
-        member_id: memberIdDb,
-        cheki_type: type === 'grup' || type === 'wide' || type === 'regular' ? type : 'regular',
-        item_name: itemName,
-        price: pricePerUnit,
-        quantity: qty
-      })
+    const built = await buildValidatedOrderItems({
+      items,
+      pricing: {
+        regularChekiEnabled,
+        wideChekiEnabled,
+        chekiGrupEnabled,
+        regularPrice: effectiveHargaPoRegular,
+        widePrice: hargaPoWide,
+        grupPrice: hargaPoChekiGrup,
+      },
+      allowMerch: false,
+      detectWideFromName: true,
+      preserveUnknownType: true,
+    })
+    if (built.error) {
+      return res.status(built.status || 400).json({ error: built.error })
     }
+    const { total_harga, cleanedItems } = built
 
     const orderNumber = `KS${Date.now()}`
 
@@ -259,15 +229,11 @@ router.post('/ots', authMiddleware, async (req, res) => {
   try {
     const { event_id, nama_lengkap, whatsapp, email, instagram, items, payment_method, user_id } = req.body
 
-    const { data: configs } = await supabase
-      .from('config')
-      .select('key, value')
-      .in('key', [
-        'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
-        'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots',
-        'harga_ots_non_member', 'harga_ots_grup_non_member', 'harga_cheki_grup_ots_non_member'
-      ])
-    const cfgMap = new Map((configs || []).map(c => [c.key, c.value]))
+    const cfgMap = await loadChekiConfigMap([
+      'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
+      'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots',
+      'harga_ots_non_member', 'harga_ots_grup_non_member', 'harga_cheki_grup_ots_non_member',
+    ])
     const isMemberOts         = Boolean(user_id)
     const regularChekiEnabled = cfgMap.get('regular_cheki_enabled') !== 'false'
     const wideChekiEnabled    = cfgMap.get('wide_cheki_enabled')    !== 'false'
@@ -305,82 +271,23 @@ router.post('/ots', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket cheki.' })
     }
 
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    let total_harga = 0
-    const cleanedItems = []
-
-    for (const itm of items) {
-      const type = itm.cheki_type || (itm.member_id === 'grup' || itm.member_id === 'group' ? 'grup' : 'regular')
-      const qty = Math.max(1, parseInt(itm.quantity, 10) || 1)
-      let pricePerUnit = 0
-      let itemName = ''
-      let memberIdDb = null
-
-      if (type === 'merch' || itm.cheki_type === 'merch' || itm.item_type === 'merch' || itm.merchandise_id) {
-        pricePerUnit = Math.max(0, parseInt(itm.price, 10) || 0)
-        itemName = itm.name || 'Official Merchandise'
-        memberIdDb = null
-
-        if (itm.merchandise_id && UUID_REGEX.test(itm.merchandise_id)) {
-          const { data: merchData } = await supabase
-            .from('merchandise')
-            .select('id, nama, harga, stok')
-            .eq('id', itm.merchandise_id)
-            .maybeSingle()
-
-          if (merchData) {
-            pricePerUnit = Number(merchData.harga) || pricePerUnit
-            if (!itm.name) itemName = merchData.nama
-            if (merchData.stok > 0) {
-              const newStok = Math.max(0, merchData.stok - qty)
-              await supabase
-                .from('merchandise')
-                .update({ stok: newStok })
-                .eq('id', merchData.id)
-            }
-          }
-        }
-        if (itm.size && !itemName.toLowerCase().includes(String(itm.size).toLowerCase())) {
-          itemName = `${itemName} (${itm.size})`
-        }
-      } else if (type === 'grup' || itm.member_id === 'grup' || itm.member_id === 'group') {
-        if (!chekiGrupEnabled) {
-          return res.status(400).json({ error: 'Cheki Grup (Semua Member) saat ini tidak tersedia.' })
-        }
-        pricePerUnit = hargaOtsChekiGrup
-        itemName = itm.name || 'Cheki Grup (Semua Member)'
-        memberIdDb = null
-      } else if (type === 'wide') {
-        if (!wideChekiEnabled) {
-          return res.status(400).json({ error: 'Wide Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Wide Cheki.' })
-        }
-        pricePerUnit = hargaOtsWide
-        itemName = itm.name || `Wide Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      } else {
-        if (!regularChekiEnabled) {
-          return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Regular Cheki.' })
-        }
-        pricePerUnit = effectiveHargaOtsRegular
-        itemName = itm.name || `Regular Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      }
-
-      total_harga += pricePerUnit * qty
-      cleanedItems.push({
-        member_id: memberIdDb,
-        cheki_type: type === 'merch' || itm.merchandise_id ? 'merch' : (type === 'grup' || type === 'wide' || type === 'regular' ? type : 'regular'),
-        item_name: itemName,
-        price: pricePerUnit,
-        quantity: qty
-      })
+    const built = await buildValidatedOrderItems({
+      items,
+      pricing: {
+        regularChekiEnabled,
+        wideChekiEnabled,
+        chekiGrupEnabled,
+        regularPrice: effectiveHargaOtsRegular,
+        widePrice: hargaOtsWide,
+        grupPrice: hargaOtsChekiGrup,
+      },
+      allowMerch: true,
+      preserveUnknownType: true,
+    })
+    if (built.error) {
+      return res.status(built.status || 400).json({ error: built.error })
     }
+    const { total_harga, cleanedItems } = built
 
     const orderNumber = `KS-OTS${Date.now()}`
     const { data: order, error: orderError } = await supabase
@@ -446,14 +353,10 @@ router.post('/ots-user', async (req, res) => {
       return res.status(404).json({ error: 'Akun fan tidak ditemukan di database.' })
     }
 
-    const { data: configs } = await supabase
-      .from('config')
-      .select('key, value')
-      .in('key', [
-        'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
-        'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots'
-      ])
-    const cfgMap = new Map((configs || []).map(c => [c.key, c.value]))
+    const cfgMap = await loadChekiConfigMap([
+      'regular_cheki_enabled', 'wide_cheki_enabled', 'cheki_grup_enabled',
+      'harga_ots_per_member', 'harga_ots_grup', 'harga_cheki_grup_ots',
+    ])
     const regularChekiEnabled = cfgMap.get('regular_cheki_enabled') !== 'false'
     const wideChekiEnabled    = cfgMap.get('wide_cheki_enabled')    !== 'false'
     const chekiGrupEnabled    = cfgMap.get('cheki_grup_enabled')    === 'true'
@@ -478,92 +381,31 @@ router.post('/ots-user', async (req, res) => {
       }
       effectiveUserOtsRegular = Number(eventData.harga_cheki_ots) || Number(eventData.harga_cheki_po) || hargaOtsRegular
     }
-    const months = { 'Januari': 0, 'Februari': 1, 'Maret': 2, 'April': 3, 'Mei': 4, 'Juni': 5, 'Juli': 6, 'Agustus': 7, 'September': 8, 'Oktober': 9, 'November': 10, 'Desember': 11 }
-    const evDate = new Date(eventData.tahun, months[eventData.bulan] || 0, eventData.tanggal)
+    const evDate = parseEventDayDate(eventData)
     const today = new Date(); today.setHours(0, 0, 0, 0)
-    if (evDate < today) {
+    if (evDate && evDate < today) {
       return res.status(400).json({ error: 'Event ini sudah lewat, tidak bisa order OTS.' })
     }
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Minimal pilih 1 tiket cheki.' })
     }
-    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    let total_harga = 0
-    const cleanedItems = []
-
-    for (const itm of items) {
-      const type = itm.cheki_type || 'regular'
-      const qty = Math.max(1, parseInt(itm.quantity, 10) || 1)
-      let pricePerUnit = 0
-      let itemName = ''
-      let memberIdDb = null
-
-      if (type === 'merch' || itm.cheki_type === 'merch' || itm.item_type === 'merch' || itm.merchandise_id) {
-        pricePerUnit = Math.max(0, parseInt(itm.price, 10) || 0)
-        itemName = itm.name || 'Official Merchandise'
-        memberIdDb = null
-
-        if (itm.merchandise_id && UUID_REGEX.test(itm.merchandise_id)) {
-          const { data: merchData } = await supabase
-            .from('merchandise')
-            .select('id, nama, harga, stok')
-            .eq('id', itm.merchandise_id)
-            .maybeSingle()
-
-          if (merchData) {
-            pricePerUnit = Number(merchData.harga) || pricePerUnit
-            if (!itm.name) itemName = merchData.nama
-            if (merchData.stok > 0) {
-              const newStok = Math.max(0, merchData.stok - qty)
-              await supabase
-                .from('merchandise')
-                .update({ stok: newStok })
-                .eq('id', merchData.id)
-            }
-          }
-        }
-        if (itm.size && !itemName.toLowerCase().includes(String(itm.size).toLowerCase())) {
-          itemName = `${itemName} (${itm.size})`
-        }
-      } else if (type === 'grup') {
-        if (!chekiGrupEnabled) {
-          return res.status(400).json({ error: 'Cheki Grup (Semua Member) saat ini tidak tersedia.' })
-        }
-        pricePerUnit = hargaOtsChekiGrup
-        itemName = itm.name || 'Cheki Grup (Semua Member)'
-        memberIdDb = null
-      } else if (type === 'wide') {
-        if (!wideChekiEnabled) {
-          return res.status(400).json({ error: 'Wide Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Wide Cheki.' })
-        }
-        pricePerUnit = hargaOtsWide
-        itemName = itm.name || `Wide Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      } else {
-        if (!regularChekiEnabled) {
-          return res.status(400).json({ error: 'Regular Cheki saat ini tidak tersedia.' })
-        }
-        if (!UUID_REGEX.test(itm.member_id)) {
-          return res.status(400).json({ error: 'Member tidak valid untuk Regular Cheki.' })
-        }
-        pricePerUnit = effectiveUserOtsRegular
-        itemName = itm.name || `Regular Cheki ${itm.member_id}`
-        memberIdDb = itm.member_id
-      }
-
-      total_harga += pricePerUnit * qty
-      cleanedItems.push({
-        member_id: memberIdDb,
-        cheki_type: type === 'merch' || itm.merchandise_id ? 'merch' : type,
-        item_name: itemName,
-        price: pricePerUnit,
-        quantity: qty
-      })
+    const built = await buildValidatedOrderItems({
+      items,
+      pricing: {
+        regularChekiEnabled,
+        wideChekiEnabled,
+        chekiGrupEnabled,
+        regularPrice: effectiveUserOtsRegular,
+        widePrice: hargaOtsWide,
+        grupPrice: hargaOtsChekiGrup,
+      },
+      allowMerch: true,
+    })
+    if (built.error) {
+      return res.status(built.status || 400).json({ error: built.error })
     }
+    const { total_harga, cleanedItems } = built
 
     const orderNumber = `KS-OTSU${Date.now()}`
     const { data: order, error: orderError } = await supabase

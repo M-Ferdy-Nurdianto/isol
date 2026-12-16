@@ -170,7 +170,7 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
             type="button"
             onClick={handleGenerateOtp}
             disabled={loading}
-            className="w-full py-2.5 px-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-[var(--text-primary)] font-bold text-xs flex items-center justify-center gap-2 transition shadow-md disabled:opacity-50"
+            className="w-full py-2.5 px-3 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-md disabled:opacity-50"
           >
             {loading ? <FaSpinner className="animate-spin text-xs" /> : <FaKey className="text-xs" />}
             <span>Generate Kode OTP</span>
@@ -208,7 +208,7 @@ const UserSecuritySection = ({ user, onActionSuccess }) => {
               <button
                 type="button"
                 onClick={() => handleCopyCode(activeOtp.code)}
-                className="px-3 py-1.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 transition shadow"
+                className="px-3 py-1.5 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary)]/85 text-xs font-bold text-white flex items-center gap-1.5 transition shadow"
               >
                 {copied ? <FaCheck /> : <FaCopy />}
                 <span>{copied ? 'Tersalin!' : 'Salin Kode'}</span>

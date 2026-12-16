@@ -226,7 +226,7 @@ const UsersTab = () => {
               </button>
               <button
                 onClick={() => setShowOTSForm(prev => !prev)}
-                className={`px-4 py-2 rounded-xl text-[var(--text-primary)] text-xs font-bold transition flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${
+                className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition flex items-center gap-2 shadow-[0_2px_10px_rgba(232,148,74,0.25)] ${
                   showOTSForm
                     ? 'bg-[var(--primary)]/70 hover:bg-[var(--primary)]/60'
                     : 'bg-[var(--primary)] hover:bg-[var(--primary)]/85'
@@ -295,28 +295,28 @@ const UsersTab = () => {
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[var(--background)] text-[var(--text-secondary)] font-bold uppercase tracking-wider border-b border-[var(--border)] text-[10px]">
+              <table className="w-full text-left text-[14px]">
+                <thead className="bg-[var(--surface-sub)] text-[var(--text-secondary)] font-bold uppercase tracking-wider border-b border-[var(--border)] text-[13px]">
                   <tr>
-                    <th className="py-3 px-4">ID Fan</th>
-                    <th className="py-3 px-4">Nama User</th>
-                    <th className="py-3 px-4">Email Terdaftar</th>
-                    <th className="py-3 px-4">Kontak</th>
-                    <th className="py-3 px-4">Bergabung</th>
-                    <th className="py-3 px-4 text-right">Aksi Keamanan</th>
+                    <th className="py-3.5 px-4">ID Fan</th>
+                    <th className="py-3.5 px-4">Nama User</th>
+                    <th className="py-3.5 px-4">Email Terdaftar</th>
+                    <th className="py-3.5 px-4">Kontak</th>
+                    <th className="py-3.5 px-4">Bergabung</th>
+                    <th className="py-3.5 px-4 text-right">Aksi Keamanan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody className="divide-y divide-[#DDD3C5] dark:divide-[var(--border)]">
                   {users.map((u) => {
                     const fanCode = u.fan_code || String(u.fan_id || '').padStart(4, '0')
                     return (
-                      <tr key={u.id} className="hover:bg-[var(--primary)]/5 transition">
-                        <td className="py-3 px-4 font-mono font-bold text-[var(--primary)]">
+                      <tr key={u.id} className="odd:bg-[#FAF8F4] even:bg-[#F3EEE5] hover:bg-[#ECE4D7] dark:odd:bg-transparent dark:even:bg-transparent dark:hover:bg-[var(--primary)]/5 transition">
+                        <td className="py-3.5 px-4 font-mono font-bold text-[var(--primary-text)] tabular-nums">
                           #{fanCode}
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full overflow-hidden bg-[var(--border)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+                            <div className="w-8 h-8 rounded-full overflow-hidden bg-[var(--border)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
                               {u.image_url ? (
                                 <img
                                   src={u.image_url}
@@ -328,28 +328,28 @@ const UsersTab = () => {
                                   }}
                                 />
                               ) : (
-                                <FaUser className="text-[10px]" />
+                                <FaUser className="text-xs" />
                               )}
                             </div>
-                            <span className="font-bold text-[var(--text-primary)] truncate max-w-[150px]">
+                            <span className="text-[15px] font-semibold text-[var(--text-primary)] truncate max-w-[160px]">
                               {u.nama}
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-[var(--text-secondary)]">
+                        <td className="py-3.5 px-4 font-medium text-[var(--text-secondary)]">
                           {u.email || '-'}
                         </td>
-                        <td className="py-3 px-4 text-[var(--text-secondary)]">
+                        <td className="py-3.5 px-4 text-[var(--text-secondary)]">
                           <div className="space-y-0.5">
                             {u.whatsapp && u.whatsapp !== '-' && (
-                              <div className="flex items-center gap-1.5 text-[11px]">
-                                <FaWhatsapp className="text-[var(--primary)] text-[10px]" />
+                              <div className="flex items-center gap-1.5 text-[13px] font-medium tabular-nums">
+                                <FaWhatsapp className="text-[var(--primary-text)] text-xs" />
                                 <span>{u.whatsapp}</span>
                               </div>
                             )}
                             {u.instagram && u.instagram !== '-' && (
-                              <div className="flex items-center gap-1.5 text-[11px]">
-                                <FaInstagram className="text-[var(--accent)] text-[10px]" />
+                              <div className="flex items-center gap-1.5 text-[13px] font-medium">
+                                <FaInstagram className="text-[var(--accent)] text-xs" />
                                 <span>@{u.instagram.replace(/^@/, '')}</span>
                               </div>
                             )}
@@ -358,15 +358,15 @@ const UsersTab = () => {
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-[var(--text-secondary)] font-mono text-[11px]">
+                        <td className="py-3.5 px-4 text-[var(--text-secondary)] font-mono text-[13px] font-medium tabular-nums">
                           {u.created_at ? new Date(u.created_at).toLocaleDateString('id-ID') : '-'}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3.5 px-4 text-right">
                           <button
                             onClick={() => handleOpenDetail(u)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)]/10 hover:bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary)] font-bold text-xs transition"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--primary)]/12 hover:bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary-text)] font-bold text-[13px] transition"
                           >
-                            <FaShieldAlt className="text-[10px]" />
+                            <FaShieldAlt className="text-xs" />
                             <span>Reset Password</span>
                           </button>
                         </td>

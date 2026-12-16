@@ -509,7 +509,7 @@ const KSProfilePage = () => {
                 <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
                   ID: {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0, 8) || 'Member')}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[var(--success)]/30 bg-[var(--success)]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[var(--success-border)] bg-[var(--success-bg)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
                   <FaCheck size={8} aria-hidden="true" /> Terverifikasi
                 </span>
               </div>
@@ -979,10 +979,10 @@ const KSProfilePage = () => {
                     : 'Dibatalkan'
 
                   const statusBadgeClass = (isCompleted || isPaid)
-                    ? 'border-[var(--success)]/35 bg-[var(--success)]/12 text-[var(--success)]'
+                    ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
                     : (isShipped || isPacking || isPending)
-                    ? 'border-[var(--warning)]/35 bg-[var(--warning)]/12 text-[var(--warning)]'
-                    : 'border-[var(--danger)]/35 bg-[var(--danger)]/12 text-[var(--danger)]'
+                    ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]'
+                    : 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
 
                   return (
                     <div
@@ -1122,7 +1122,7 @@ const KSProfilePage = () => {
                               )}
                             </button>
                           ) : !isCancelled ? (
-                            <span className="inline-block rounded-[4px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
+                            <span className="inline-block rounded-[4px] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
                               Menunggu Verifikasi Admin
                             </span>
                           ) : null}
@@ -1217,19 +1217,19 @@ const KSProfilePage = () => {
 
                       <div>
                         {isCompleted ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success-border)] bg-[var(--success-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
                             <FaCheck size={10} aria-hidden="true" /> Selesai
                           </span>
                         ) : isPaid ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success-border)] bg-[var(--success-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
                             <FaCheckCircle size={10} aria-hidden="true" /> Paid
                           </span>
                         ) : isPending ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--warning)]">
                             <FaHourglassHalf size={10} aria-hidden="true" /> Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--danger)]/35 bg-[var(--danger)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--danger)]">
+                          <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--danger)]">
                             <FaTimes size={10} aria-hidden="true" /> Dibatalkan
                           </span>
                         )}
@@ -1321,7 +1321,7 @@ const KSProfilePage = () => {
                             )}
                           </button>
                         ) : (
-                          <span className="inline-block rounded-[4px] border border-[var(--warning)]/35 bg-[var(--warning)]/12 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
+                          <span className="inline-block rounded-[4px] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--warning)]">
                             Menunggu Verifikasi Admin
                           </span>
                         )}
@@ -1453,7 +1453,7 @@ const KSProfilePage = () => {
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 text-xs font-bold uppercase tracking-[0.06em] text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-white"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[4px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 text-xs font-bold uppercase tracking-[0.06em] text-[var(--danger)] transition-colors hover:border-[var(--danger)] hover:bg-[var(--danger)] hover:text-[var(--on-primary)]"
                       title="Keluar dari akun"
                     >
                       <FaSignOutAlt className="shrink-0" size={12} aria-hidden="true" />
@@ -1466,7 +1466,7 @@ const KSProfilePage = () => {
                   <p className="font-mono text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
                     FAN ID · {currentUser?.fan_id ? String(currentUser.fan_id).padStart(4, '0') : (currentUser?.id?.split('-')[1] || currentUser?.id?.substring(0, 8) || 'Member')}
                   </p>
-                  <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success)]/35 bg-[var(--success)]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--success-border)] bg-[var(--success-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--success)]">
                     <FaCheck size={8} className="shrink-0" aria-hidden="true" /> Fan Terverifikasi
                   </span>
                 </div>
@@ -1504,7 +1504,7 @@ const KSProfilePage = () => {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 text-xs font-bold text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-white"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 text-xs font-bold text-[var(--danger)] transition-colors hover:border-[var(--danger)] hover:bg-[var(--danger)] hover:text-[var(--on-primary)]"
                     title="Keluar dari akun"
                   >
                     <FaSignOutAlt size={12} className="shrink-0" aria-hidden="true" />

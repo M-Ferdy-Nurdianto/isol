@@ -64,8 +64,14 @@
   --surface: #EAE0D0;
   --border: rgba(34, 25, 20, 0.16);
   --success: #22613C;
+  --success-bg: rgba(34, 97, 60, 0.11);
+  --success-border: rgba(34, 97, 60, 0.36);
   --warning: #8F4A17;
+  --warning-bg: rgba(143, 74, 23, 0.11);
+  --warning-border: rgba(143, 74, 23, 0.36);
   --danger: #A3262F;
+  --danger-bg: rgba(163, 38, 47, 0.10);
+  --danger-border: rgba(163, 38, 47, 0.42);
   --radius-pill: 4px;
   --radius-item: 4px;
   --radius-card: 6px;
@@ -101,8 +107,14 @@
   --border: #3A2E24;
   --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   --success: #6FAE73;
+  --success-bg: rgba(111, 174, 115, 0.13);
+  --success-border: rgba(111, 174, 115, 0.40);
   --warning: #E5A93C;
+  --warning-bg: rgba(229, 169, 60, 0.13);
+  --warning-border: rgba(229, 169, 60, 0.40);
   --danger: #EA7676;
+  --danger-bg: rgba(234, 118, 118, 0.13);
+  --danger-border: rgba(234, 118, 118, 0.44);
 
   --bg-canvas: #1A1512;
   --bg-surface: #27201B;

@@ -174,7 +174,7 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                   onClick={() => setEventType('regular')}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                     eventType === 'regular'
-                      ? 'bg-[var(--primary)] text-black shadow'
+                      ? 'bg-[var(--primary)] text-white shadow'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -497,9 +497,9 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`px-7 py-2.5 rounded-xl text-black text-xs font-black transition shadow-lg active:scale-95 disabled:opacity-50 ${
+                  className={`px-7 py-2.5 rounded-xl text-white text-xs font-black transition shadow-lg active:scale-95 disabled:opacity-50 ${
                     eventType === 'special'
-                      ? 'bg-purple-500 hover:bg-purple-400 text-white'
+                      ? 'bg-purple-500 hover:bg-purple-400'
                       : 'bg-[var(--primary)] hover:bg-[var(--primary)]/90'
                   }`}
                 >
@@ -542,7 +542,7 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
                 onClick={() => setEventType('regular')}
                 className={`py-2 rounded-lg text-xs font-bold transition ${
                   eventType === 'regular'
-                    ? 'bg-[var(--primary)] text-black'
+                    ? 'bg-[var(--primary)] text-white'
                     : 'text-[var(--text-secondary)]'
                 }`}
               >
@@ -783,8 +783,8 @@ const EventModal = ({ members = [], onClose, onSuccess, editingEvent }) => {
             <button
               type="submit"
               disabled={submitting}
-              className={`w-2/3 py-2.5 rounded-xl text-black text-xs font-black active:scale-95 text-center shadow-lg disabled:opacity-50 ${
-                eventType === 'special' ? 'bg-purple-500 text-white' : 'bg-[var(--primary)]'
+              className={`w-2/3 py-2.5 rounded-xl text-white text-xs font-black active:scale-95 text-center shadow-lg disabled:opacity-50 ${
+                eventType === 'special' ? 'bg-purple-500' : 'bg-[var(--primary)]'
               }`}
             >
               {submitting ? 'Menyimpan...' : (editingEvent ? 'Simpan' : 'Buat Event')}

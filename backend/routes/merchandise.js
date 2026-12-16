@@ -59,6 +59,13 @@ router.post('/', authMiddleware, async (req, res) => {
       })
     }
 
+    const sanitizedSizes = Array.isArray(sizes)
+      ? sizes.map(s => String(s || '').trim()).filter(Boolean)
+      : []
+    const sanitizedSizeCharts = Array.isArray(size_chart_urls)
+      ? size_chart_urls.map(u => String(u || '').trim()).filter(Boolean)
+      : []
+
     const { data, error } = await supabase
       .from('merchandise')
       .insert({
@@ -69,9 +76,9 @@ router.post('/', authMiddleware, async (req, res) => {
         gambar_url: gambar_url || null,
         available: available !== undefined ? available : true,
         urutan: parseInt(urutan) || 0,
-        sizes: sizes || null,
+        sizes: sanitizedSizes,
         size_prices: sanitizedSizePrices,
-        size_chart_urls: size_chart_urls || null,
+        size_chart_urls: sanitizedSizeCharts.length > 0 ? sanitizedSizeCharts : null,
         kategori: kategori || 'baju'
       })
       .select()
@@ -97,7 +104,11 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (gambar_url !== undefined) updateData.gambar_url = gambar_url
     if (available !== undefined) updateData.available = available
     if (urutan !== undefined) updateData.urutan = parseInt(urutan)
-    if (sizes !== undefined) updateData.sizes = sizes
+    if (sizes !== undefined) {
+      updateData.sizes = Array.isArray(sizes)
+        ? sizes.map(s => String(s || '').trim()).filter(Boolean)
+        : []
+    }
     if (size_prices !== undefined && size_prices && typeof size_prices === 'object' && !Array.isArray(size_prices)) {
       const sanitizedSizePrices = {}
       Object.entries(size_prices).forEach(([sz, extra]) => {
@@ -106,7 +117,12 @@ router.put('/:id', authMiddleware, async (req, res) => {
       })
       updateData.size_prices = sanitizedSizePrices
     }
-    if (size_chart_urls !== undefined) updateData.size_chart_urls = size_chart_urls
+    if (size_chart_urls !== undefined) {
+      const sanitizedSizeCharts = Array.isArray(size_chart_urls)
+        ? size_chart_urls.map(u => String(u || '').trim()).filter(Boolean)
+        : []
+      updateData.size_chart_urls = sanitizedSizeCharts.length > 0 ? sanitizedSizeCharts : null
+    }
     if (kategori !== undefined) updateData.kategori = kategori
 
     const { data, error } = await supabase

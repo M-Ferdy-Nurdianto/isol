@@ -27,6 +27,7 @@ import EventModal from '../../pages/admin/modals/EventModal'
 import { generateExcel, generateMerchExcel, generateMerchPDF, generatePDF } from '../../lib/exportUtils'
 import { isGuestMode, clearGuestSession } from '../../lib/guestMock'
 import { getValidAdminToken, logoutAdminSession, touchAdminSession } from '../../lib/authSession'
+import { getDefaultEventFilterId } from '../../pages/admin/eventFilterUtils'
 
 import {
   FaSignOutAlt, FaSun, FaMoon,
@@ -57,7 +58,11 @@ const AdminPage = () => {
 
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('admin_active_tab') || 'orders')
   const [showMoreDrawer, setShowMoreDrawer] = useState(false)
-  const [orderSubTab, setOrderSubTab] = useState(() => localStorage.getItem('admin_order_subtab') || 'all')
+  const [orderSubTab, setOrderSubTab] = useState(() => {
+    const saved = localStorage.getItem('admin_order_subtab')
+    return saved && saved !== 'merch' ? saved : 'all'
+  })
+  const [merchSubTab, setMerchSubTab] = useState(() => localStorage.getItem('admin_merch_subtab') || 'catalog')
   const [orders, setOrders] = useState([])
   const [members, setMembers] = useState([])
   const [events, setEvents] = useState([])
@@ -67,7 +72,7 @@ const AdminPage = () => {
 
   const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('admin_status_filter') || 'all')
   const [otsFilter, setOtsFilter] = useState(() => localStorage.getItem('admin_ots_filter') || 'all')
-  const [eventFilter, setEventFilter] = useState(() => localStorage.getItem('admin_event_filter') || '')
+  const [eventFilter, setEventFilter] = useState('')
   const [adminTheme, setAdminTheme] = useState(() => {
     const saved = localStorage.getItem('ks-admin-theme')
     if (saved === 'light' || saved === 'dark') return saved
@@ -164,6 +169,7 @@ const AdminPage = () => {
   const [merchSizeChartFiles, setMerchSizeChartFiles] = useState([null])
   const [merchSizeChartPreviews, setMerchSizeChartPreviews] = useState([''])
   const [availableSizes, setAvailableSizes] = useState('')
+  const [customAccessorySizeEnabled, setCustomAccessorySizeEnabled] = useState(false)
   const [merchSaving, setMerchSaving] = useState(false)
   const merchFileInputRef = useRef(null)
   const sizeChart1InputRef = useRef(null)
@@ -271,23 +277,23 @@ const AdminPage = () => {
     localStorage.setItem('admin_active_tab', activeTab)
     if (activeTab === 'orders') {
       fetchOrders({ silent: orders.length > 0 })
-      if (orderSubTab === 'merch') {
-        fetchMerchOrders({ silent: merchOrders.length > 0 })
-      }
     } else if (activeTab === 'events') {
       fetchEvents()
     } else if (activeTab === 'members') {
       fetchMembers()
     } else if (activeTab === 'merch') {
       fetchMerch()
+      if (merchSubTab === 'orders') {
+        fetchMerchOrders({ silent: merchOrders.length > 0 })
+      }
     } else if (activeTab === 'recap') {
       fetchOrders({ silent: true })
       fetchEvents()
     }
-  }, [statusFilter, otsFilter, eventFilter, dateFilter, dateFrom, dateTo, searchQuery, activeTab, orderSubTab])
+  }, [statusFilter, otsFilter, eventFilter, dateFilter, dateFrom, dateTo, searchQuery, activeTab, orderSubTab, merchSubTab])
 
   useEffect(() => {
-    if (activeTab === 'orders' && orderSubTab === 'merch') {
+    if (activeTab === 'merch' && merchSubTab === 'orders') {
       fetchMerchOrders({ silent: merchOrders.length > 0 })
     }
   }, [merchOrderStatusFilter])
@@ -295,6 +301,10 @@ const AdminPage = () => {
   useEffect(() => {
     localStorage.setItem('admin_order_subtab', orderSubTab)
   }, [orderSubTab])
+
+  useEffect(() => {
+    localStorage.setItem('admin_merch_subtab', merchSubTab)
+  }, [merchSubTab])
 
   useEffect(() => {
     localStorage.setItem('admin_status_filter', statusFilter)
@@ -423,12 +433,12 @@ const AdminPage = () => {
 
       setEventFilter(prev => {
         if (eventList.length === 0) return 'all'
-        if (prev === null || prev === undefined || prev === '') {
-          const activeEvent = eventList.find(e => !e.is_past) || eventList[0]
-          return activeEvent ? String(activeEvent.id) : 'all'
+        const defaultId = getDefaultEventFilterId(eventList)
+        if (!prev || prev === 'all') {
+          return defaultId
         }
-        if (prev !== 'all' && !eventList.some(e => String(e.id) === String(prev))) {
-          return 'all'
+        if (!eventList.some(e => String(e.id) === String(prev))) {
+          return defaultId
         }
         return prev
       })
@@ -514,13 +524,13 @@ const AdminPage = () => {
     refreshActiveTab: () => {
       if (activeTab === 'orders') {
         fetchOrders({ silent: true })
-        if (orderSubTab === 'merch') fetchMerchOrders({ silent: true })
       } else if (activeTab === 'events') {
         fetchEvents()
       } else if (activeTab === 'members') {
         fetchMembers()
       } else if (activeTab === 'merch') {
         fetchMerch()
+        if (merchSubTab === 'orders') fetchMerchOrders({ silent: true })
       } else if (activeTab === 'recap') {
         fetchOrders({ silent: true })
         fetchEvents()
@@ -771,6 +781,10 @@ const AdminPage = () => {
 
   const openMerchForm = (item = null) => {
     if (item) {
+      const normalizedSizes = Array.isArray(item.sizes)
+        ? item.sizes.map(s => String(s).trim()).filter(Boolean)
+        : []
+      const isAccessory = item.kategori === 'aksesoris'
       setEditingMerch(item)
       setMerchForm({
         nama: item.nama,
@@ -778,14 +792,15 @@ const AdminPage = () => {
         harga: item.harga,
         stok: item.stok ?? '',
         available: item.available,
-        sizes: item.sizes || [],
+        sizes: normalizedSizes,
         size_prices: item.size_prices || {},
         size_chart_urls: item.size_chart_urls || [],
         kategori: item.kategori || 'baju'
       })
       setMerchHargaRaw(item.harga ? Number(item.harga).toLocaleString('id-ID') : '')
       setMerchImagePreview(item.gambar_url || '')
-      setAvailableSizes(Array.isArray(item.sizes) ? item.sizes.join(', ') : '')
+      setAvailableSizes(normalizedSizes.join(', '))
+      setCustomAccessorySizeEnabled(isAccessory && normalizedSizes.length > 0)
       setMerchSizeChartPreviews([
         item.size_chart_urls?.[0] || ''
       ])
@@ -795,6 +810,7 @@ const AdminPage = () => {
       setMerchHargaRaw('')
       setMerchImagePreview('')
       setAvailableSizes('')
+      setCustomAccessorySizeEnabled(false)
       setMerchSizeChartPreviews([''])
     }
     setMerchImageFile(null)
@@ -810,6 +826,7 @@ const AdminPage = () => {
     setMerchSizeChartFiles([null])
     setMerchSizeChartPreviews([''])
     setAvailableSizes('')
+    setCustomAccessorySizeEnabled(false)
   }
 
   const handleMerchImageChange = (e) => {
@@ -877,7 +894,10 @@ const AdminPage = () => {
         gambar_url = uploadRes.data.data.url
       }
 
-      if (merchSizeChartFiles[0]) {
+      const isAccessory = merchForm.kategori === 'aksesoris'
+      const shouldIncludeSizes = !isAccessory || customAccessorySizeEnabled
+
+      if (shouldIncludeSizes && merchSizeChartFiles[0]) {
         const compressed = await compressMerchImage(merchSizeChartFiles[0])
         const formData = new FormData()
         formData.append('file', compressed, 'size_chart.jpg')
@@ -889,6 +909,10 @@ const AdminPage = () => {
         size_chart_urls[0] = null
       }
 
+      const parsedSizes = shouldIncludeSizes
+        ? availableSizes.split(',').map(s => s.trim()).filter(s => s !== '')
+        : []
+
       const payload = {
         nama: merchForm.nama,
         deskripsi: merchForm.deskripsi || null,
@@ -897,9 +921,9 @@ const AdminPage = () => {
         gambar_url: gambar_url || null,
         available: merchForm.available,
         kategori: merchForm.kategori || 'baju',
-        sizes: merchForm.kategori === 'aksesoris' ? [] : availableSizes.split(',').map(s => s.trim()).filter(s => s !== ''),
-        size_prices: merchForm.kategori === 'aksesoris' ? {} : (merchForm.size_prices || {}),
-        size_chart_urls: merchForm.kategori === 'aksesoris' ? [] : size_chart_urls.filter(url => url !== null)
+        sizes: parsedSizes,
+        size_prices: shouldIncludeSizes ? (merchForm.size_prices || {}) : {},
+        size_chart_urls: shouldIncludeSizes ? size_chart_urls.filter(url => url !== null) : []
       }
 
       if (editingMerch) {
@@ -1068,7 +1092,11 @@ const AdminPage = () => {
               { id: 'settings', label: 'Settings', icon: FaEdit },
               { id: 'guide', label: 'Panduan', icon: FaBookOpen },
             ].map(item => {
-              const pendingCount = (pendingChekiOrders.length + pendingMerchOrders.length)
+              const pendingCount = item.id === 'orders'
+                ? pendingChekiOrders.length
+                : item.id === 'merch'
+                  ? pendingMerchOrders.length
+                  : 0
               return (
                 <button
                   key={item.id}
@@ -1076,7 +1104,7 @@ const AdminPage = () => {
                     setActiveTab(item.id)
                     if (item.id === 'orders') {
                       setStatusFilter('all')
-                      setEventFilter('all')
+                      setEventFilter(getDefaultEventFilterId(events))
                       setDateFilter('all')
                       setSearchQuery('')
                     }
@@ -1085,19 +1113,19 @@ const AdminPage = () => {
                     activeTab === item.id 
                       ? (adminTheme === 'light'
                           ? 'bg-[var(--primary)] text-white shadow-sm translate-x-1'
-                          : 'bg-[var(--primary)] text-[var(--text-primary)] shadow-[0_0_12px_rgba(232,148,74,0.35)] translate-x-1')
+                          : 'bg-[var(--primary)] text-white shadow-[0_0_12px_rgba(232,148,74,0.35)] translate-x-1')
                       : 'text-[var(--text-secondary)] hover:bg-[var(--border)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <item.icon className={`text-lg shrink-0 ${activeTab === item.id ? (adminTheme === 'light' ? 'text-white' : 'text-[var(--text-primary)]') : 'text-[var(--text-secondary)]'}`} />
+                    <item.icon className={`text-lg shrink-0 ${activeTab === item.id ? 'text-white' : 'text-[var(--text-secondary)]'}`} />
                     <span className="truncate">{item.label}</span>
                   </div>
-                  {item.id === 'orders' && pendingCount > 0 && (
+                  {pendingCount > 0 && (
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 transition-all ${
                       activeTab === item.id
                         ? (adminTheme === 'light' ? 'bg-white text-[#9A470A]' : 'bg-black text-[var(--primary)]')
-                        : (adminTheme === 'light' ? 'bg-[#D97706] text-white shadow-sm' : 'bg-amber-500 text-black shadow-sm')
+                        : 'bg-[#D97706] text-white shadow-sm'
                     }`}>
                       {pendingCount > 99 ? '99+' : pendingCount}
                     </span>
@@ -1150,9 +1178,7 @@ const AdminPage = () => {
             className={(pendingChekiOrders.length + pendingMerchOrders.length) > 0 ? 'animate-bounce text-amber-400' : ''}
           />
           {(pendingChekiOrders.length + pendingMerchOrders.length) > 0 && (
-            <span className={`absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-[var(--surface)] ${
-              adminTheme === 'light' ? 'bg-[#D97706] text-white' : 'bg-amber-500 text-black'
-            }`}>
+            <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 text-[10px] font-black rounded-full flex items-center justify-center shadow-sm border-2 border-[var(--surface)] bg-[#D97706] text-white">
               {(pendingChekiOrders.length + pendingMerchOrders.length) > 99
                 ? '99+'
                 : (pendingChekiOrders.length + pendingMerchOrders.length)}
@@ -1177,7 +1203,7 @@ const AdminPage = () => {
               <div className="flex items-center gap-1.5">
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                   (pendingChekiOrders.length + pendingMerchOrders.length) > 0
-                    ? 'bg-amber-500 text-black'
+                    ? 'bg-[#D97706] text-white'
                     : 'bg-[var(--background)] text-[var(--text-secondary)] border border-[var(--border)]'
                 }`}>
                   {pendingChekiOrders.length + pendingMerchOrders.length} baru
@@ -1217,8 +1243,8 @@ const AdminPage = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('orders')
-                  setOrderSubTab('merch')
+                  setActiveTab('merch')
+                  setMerchSubTab('orders')
                   setMerchOrderStatusFilter('pending')
                   fetchMerchOrders()
                   setNotifBoxOpen(false)
@@ -1283,8 +1309,8 @@ const AdminPage = () => {
                       key={`merch-${ord.id}`}
                       type="button"
                       onClick={() => {
-                        setActiveTab('orders')
-                        setOrderSubTab('merch')
+                        setActiveTab('merch')
+                        setMerchSubTab('orders')
                         setMerchOrderStatusFilter('pending')
                         fetchMerchOrders()
                         setNotifBoxOpen(false)
@@ -1318,8 +1344,15 @@ const AdminPage = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveTab('orders')
-                    setStatusFilter('pending')
+                    if (pendingChekiOrders.length === 0 && pendingMerchOrders.length > 0) {
+                      setActiveTab('merch')
+                      setMerchSubTab('orders')
+                      setMerchOrderStatusFilter('pending')
+                      fetchMerchOrders()
+                    } else {
+                      setActiveTab('orders')
+                      setStatusFilter('pending')
+                    }
                     setNotifBoxOpen(false)
                   }}
                   className="text-[11px] font-bold text-[var(--primary)] hover:underline"
@@ -1406,18 +1439,6 @@ const AdminPage = () => {
             onShowOTSModal={() => setShowOTSModal(true)}
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
-            merchOrders={merchOrders}
-            loadingMerchOrders={loadingMerchOrders}
-            updatingMerchOrderIds={updatingMerchOrderIds}
-            merchOrderSearch={merchOrderSearch}
-            setMerchOrderSearch={setMerchOrderSearch}
-            merchOrderStatusFilter={merchOrderStatusFilter}
-            setMerchOrderStatusFilter={setMerchOrderStatusFilter}
-            onMerchOrderStatusChange={handleMerchOrderStatusChange}
-            onDeleteMerchOrder={handleDeleteMerchOrder}
-            onFetchMerchOrders={fetchMerchOrders}
-            onExportMerchExcel={handleExportMerchExcel}
-            onExportMerchPdf={handleExportMerchPdf}
             members={members}
             merch={merch}
             hargaOtsPerMember={hargaOtsPerMember}
@@ -1450,6 +1471,23 @@ const AdminPage = () => {
         {activeTab === 'merch' && (
           <MerchTab
             merch={merch}
+            merchSubTab={merchSubTab}
+            setMerchSubTab={setMerchSubTab}
+            pendingMerchCount={pendingMerchOrders.length}
+            merchOrders={merchOrders}
+            loadingMerchOrders={loadingMerchOrders}
+            updatingMerchOrderIds={updatingMerchOrderIds}
+            merchOrderSearch={merchOrderSearch}
+            setMerchOrderSearch={setMerchOrderSearch}
+            merchOrderStatusFilter={merchOrderStatusFilter}
+            setMerchOrderStatusFilter={setMerchOrderStatusFilter}
+            onMerchOrderStatusChange={handleMerchOrderStatusChange}
+            onDeleteMerchOrder={handleDeleteMerchOrder}
+            onFetchMerchOrders={fetchMerchOrders}
+            onExportMerchExcel={handleExportMerchExcel}
+            onExportMerchPdf={handleExportMerchPdf}
+            onRefreshMerch={fetchMerch}
+            onRefreshPending={fetchPendingNotifications}
             showMerchForm={showMerchForm}
             editingMerch={editingMerch}
             merchForm={merchForm}
@@ -1458,6 +1496,8 @@ const AdminPage = () => {
             handleHargaChange={handleHargaChange}
             availableSizes={availableSizes}
             setAvailableSizes={setAvailableSizes}
+            customAccessorySizeEnabled={customAccessorySizeEnabled}
+            setCustomAccessorySizeEnabled={setCustomAccessorySizeEnabled}
             merchImagePreview={merchImagePreview}
             merchFileInputRef={merchFileInputRef}
             handleMerchImageChange={handleMerchImageChange}
@@ -1663,7 +1703,11 @@ const AdminPage = () => {
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] shadow-[0_-4px_20px_rgba(26,21,18,0.8)]">
           <div className="flex items-stretch">
             {bottomNavItems.map(item => {
-              const pendingCount = (pendingChekiOrders.length + pendingMerchOrders.length)
+              const pendingCount = item.id === 'orders'
+                ? pendingChekiOrders.length
+                : item.id === 'merch'
+                  ? pendingMerchOrders.length
+                  : 0
               return (
                 <button
                   key={item.id}
@@ -1672,7 +1716,7 @@ const AdminPage = () => {
                     setShowMoreDrawer(false)
                     if (item.id === 'orders') {
                       setStatusFilter('all')
-                      setEventFilter('all')
+                      setEventFilter(getDefaultEventFilterId(events))
                       setDateFilter('all')
                       setSearchQuery('')
                     }
@@ -1685,7 +1729,7 @@ const AdminPage = () => {
                 >
                   <div className="relative">
                     <item.icon className={`text-lg transition-all ${activeTab === item.id ? 'text-[var(--primary)] drop-shadow-[0_0_6px_#E8944A]' : ''}`} />
-                    {item.id === 'orders' && pendingCount > 0 && (
+                    {pendingCount > 0 && (
                       <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-0.5 bg-amber-500 text-black text-[8px] font-black rounded-full flex items-center justify-center shadow">
                         {pendingCount > 9 ? '9+' : pendingCount}
                       </span>
@@ -1730,7 +1774,7 @@ const AdminPage = () => {
                   setShowMoreDrawer(false)
                   if (item.id === 'orders') {
                     setStatusFilter('all')
-                    setEventFilter('all')
+                    setEventFilter(getDefaultEventFilterId(events))
                     setDateFilter('all')
                     setSearchQuery('')
                   }

@@ -249,12 +249,12 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
         <div className="bg-[var(--surface)] border border-[var(--border)] p-6 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">Total Cheki Terjual</div>
-            <div className="text-3xl font-black text-[var(--text-primary)] tracking-tight">
+            <div className="text-[13px] font-semibold text-[var(--text-secondary)] mb-1">Total Cheki Terjual</div>
+            <div className="text-3xl font-black text-[var(--text-primary)] tracking-tight tabular-nums">
               {totalChekiSold} <span className="text-base font-semibold text-[var(--text-secondary)]">pcs</span>
             </div>
-            <div className="text-[11px] text-[var(--text-secondary)] mt-1">
-              Sudah tercetak: <span className="font-bold text-[var(--text-primary)]">{totalPolaroidRecap} pcs</span>
+            <div className="text-[13px] font-medium text-[var(--text-secondary)] mt-1">
+              Sudah tercetak: <span className="font-bold text-[var(--text-primary)] tabular-nums">{totalPolaroidRecap} pcs</span>
             </div>
           </div>
           <div className="hidden sm:flex w-12 h-12 rounded-xl bg-[var(--primary)]/10 items-center justify-center shrink-0">
@@ -269,16 +269,16 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl px-2 py-1 flex flex-wrap divide-x divide-[var(--border)]">
         {statusItems.map((item, i) => (
           <div key={i} className="flex-1 min-w-[110px] px-4 py-3 text-center sm:text-left">
-            <div className="text-[11px] text-[var(--text-secondary)] font-medium">{item.label}</div>
-            <div className="text-lg font-bold text-[var(--text-primary)]">{item.value}</div>
+            <div className="text-[13px] text-[var(--text-secondary)] font-semibold">{item.label}</div>
+            <div className="text-xl font-bold text-[var(--text-primary)] tabular-nums">{item.value}</div>
           </div>
         ))}
       </div>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">Rekap per Member</h3>
-          <span className="text-xs text-[var(--text-secondary)]">{memberCards.length} member</span>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">Rekap per Member</h3>
+          <span className="text-[13px] font-medium text-[var(--text-secondary)] tabular-nums">{memberCards.length} member</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -312,15 +312,15 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h4 className="text-sm font-black text-[var(--text-primary)] truncate">{m.name}</h4>
-                      <div className="text-xs text-[var(--text-secondary)]">
+                      <h4 className="text-[15px] font-bold text-[var(--text-primary)] truncate">{m.name}</h4>
+                      <div className="text-[13px] font-medium text-[var(--text-secondary)] tabular-nums">
                         {m.totalQty} cheki terjual
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-black text-[var(--primary-text)]">
+                    <div className="text-[15px] font-bold text-[var(--primary-text)] tabular-nums">
                       Rp {m.revenue.toLocaleString('id-ID')}
                     </div>
                   </div>
@@ -328,17 +328,17 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
 
                 {m.typeList.length > 0 ? (
                   <div className="border-t border-[var(--border)] pt-3 space-y-2">
-                    <div className="grid grid-cols-12 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] pb-1">
+                    <div className="grid grid-cols-12 text-[12.5px] font-bold uppercase tracking-wider text-[var(--text-secondary)] pb-1">
                       <span className="col-span-4">Tipe</span>
-                      <span className="col-span-2 text-right text-cyan-400">PO</span>
-                      <span className="col-span-2 text-right text-amber-400">OTS</span>
+                      <span className="col-span-2 text-right text-[#0C4A6E] dark:text-cyan-400">PO</span>
+                      <span className="col-span-2 text-right text-[#7C2D12] dark:text-amber-400">OTS</span>
                       <span className="col-span-4 text-right">Pemasukan</span>
                     </div>
                     {m.typeList.map(t => (
-                      <div key={t.type} className="grid grid-cols-12 items-center text-xs py-0.5">
+                      <div key={t.type} className="grid grid-cols-12 items-center text-[13px] py-0.5 tabular-nums">
                         <span className="col-span-4 font-semibold text-[var(--text-primary)] truncate">{t.type}</span>
-                        <span className="col-span-2 text-right font-bold text-cyan-400">{t.poQty}</span>
-                        <span className="col-span-2 text-right font-bold text-amber-400">{t.otsQty}</span>
+                        <span className="col-span-2 text-right font-bold text-[#0C4A6E] dark:text-cyan-400">{t.poQty}</span>
+                        <span className="col-span-2 text-right font-bold text-[#7C2D12] dark:text-amber-400">{t.otsQty}</span>
                         <span className="col-span-4 text-right font-semibold text-[var(--text-secondary)]">
                           Rp {t.revenue.toLocaleString('id-ID')}
                         </span>
@@ -346,7 +346,7 @@ const RecapTab = ({ orders = [], events = [], members = [], recapEventFilter, se
                     ))}
                   </div>
                 ) : (
-                  <div className="border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]">
+                  <div className="border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-secondary)]">
                     Belum ada penjualan di event ini.
                   </div>
                 )}

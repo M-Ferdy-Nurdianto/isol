@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { FaInfoCircle, FaRulerCombined, FaTimes } from 'react-icons/fa'
+import { getAssetPath } from '../../lib/pathUtils'
 
 const SIZE_CHART_DATA = [
   { size: 'S', width: '48 cm', length: '68 cm', sleeve: '20 cm' },
@@ -10,7 +11,7 @@ const SIZE_CHART_DATA = [
   { size: '3XL', width: '58 cm', length: '78 cm', sleeve: '25 cm' },
 ]
 
-const SizeChartModal = ({ isOpen, onClose, itemName = 'Apparel Kohi Sekai' }) => {
+const SizeChartModal = ({ isOpen, onClose, itemName = 'Apparel Kohi Sekai', sizeChartUrl = null }) => {
   const reduceMotion = useReducedMotion()
   if (!isOpen) return null
 
@@ -51,35 +52,47 @@ const SizeChartModal = ({ isOpen, onClose, itemName = 'Apparel Kohi Sekai' }) =>
             </div>
           </div>
 
-          <div className="mb-4 overflow-x-auto rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
-                  <th className="px-3 py-2.5 font-mono">Size</th>
-                  <th className="px-3 py-2.5">Lebar Dada</th>
-                  <th className="px-3 py-2.5">Panjang Baju</th>
-                  <th className="px-3 py-2.5">Lengan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)] font-mono tabular-nums">
-                {SIZE_CHART_DATA.map((row) => (
-                  <tr key={row.size} className="hover:bg-[var(--bg-surface)]">
-                    <td className="px-3 py-2 font-bold text-[var(--accent-text)]">{row.size}</td>
-                    <td className="px-3 py-2 text-[var(--text-primary)]">{row.width}</td>
-                    <td className="px-3 py-2 text-[var(--text-primary)]">{row.length}</td>
-                    <td className="px-3 py-2 text-[var(--text-secondary)]">{row.sleeve}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {sizeChartUrl ? (
+            <div className="mb-5 overflow-hidden rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2">
+              <img
+                src={getAssetPath(sizeChartUrl)}
+                alt={`Size Chart ${itemName}`}
+                className="max-h-[65vh] w-full rounded-[2px] object-contain"
+              />
+            </div>
+          ) : (
+            <>
+              <div className="mb-4 overflow-x-auto rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                      <th className="px-3 py-2.5 font-mono">Size</th>
+                      <th className="px-3 py-2.5">Lebar Dada</th>
+                      <th className="px-3 py-2.5">Panjang Baju</th>
+                      <th className="px-3 py-2.5">Lengan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)] font-mono tabular-nums">
+                    {SIZE_CHART_DATA.map((row) => (
+                      <tr key={row.size} className="hover:bg-[var(--bg-surface)]">
+                        <td className="px-3 py-2 font-bold text-[var(--accent-text)]">{row.size}</td>
+                        <td className="px-3 py-2 text-[var(--text-primary)]">{row.width}</td>
+                        <td className="px-3 py-2 text-[var(--text-primary)]">{row.length}</td>
+                        <td className="px-3 py-2 text-[var(--text-secondary)]">{row.sleeve}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          <div className="mb-5 flex items-start gap-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-            <FaInfoCircle className="mt-0.5 shrink-0 text-xs text-[var(--accent-text)]" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Toleransi ukuran +/- 1-2 cm karena proses jahit konveksi. Bahan menggunakan katun combed / dryfit dengan stretch ringan.
-            </p>
-          </div>
+              <div className="mb-5 flex items-start gap-2.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <FaInfoCircle className="mt-0.5 shrink-0 text-xs text-[var(--accent-text)]" aria-hidden="true" />
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Toleransi ukuran +/- 1-2 cm karena proses jahit konveksi. Bahan menggunakan katun combed / dryfit dengan stretch ringan.
+                </p>
+              </div>
+            </>
+          )}
 
           <button
             type="button"

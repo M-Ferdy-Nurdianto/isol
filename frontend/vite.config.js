@@ -40,7 +40,6 @@ function generateSpaHtmlPlugin() {
         }
         fs.copyFileSync(indexPath, filePath)
 
-        // Also create directory with index.html for directory-based clean URL resolution
         const routeDir = path.join(distDir, route)
         if (!fs.existsSync(routeDir)) {
           fs.mkdirSync(routeDir, { recursive: true })
@@ -53,7 +52,6 @@ function generateSpaHtmlPlugin() {
 }
 
 export default defineConfig({
-  // Auto-reload environment variables
   base: '/',
   resolve: {
     dedupe: ['react', 'react-dom'],
@@ -94,36 +92,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gstatic-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          }
-        ]
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true
       }
     })
   ],

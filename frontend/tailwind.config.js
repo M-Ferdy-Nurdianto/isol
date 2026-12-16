@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
   content: [
@@ -8,7 +7,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Kohi Sekai Design Tokens
         primary: 'var(--primary)',
         secondary: 'var(--secondary)',
         accent: 'var(--accent)',
@@ -20,7 +18,6 @@ export default {
         success: 'var(--success)',
         danger: 'var(--danger)',
 
-        // Semantic aliases & Brand helpers
         'ks-primary': 'var(--primary)',
         'ks-secondary': 'var(--secondary)',
         'ks-accent': 'var(--accent)',
@@ -29,7 +26,6 @@ export default {
         'ks-text-secondary': 'var(--text-secondary)',
         'ks-border': 'var(--border)',
 
-        // Specialty Coffee Zine aliases
         'bg-canvas': 'var(--bg-canvas)',
         'bg-surface': 'var(--bg-surface)',
         'bg-surface-alt': 'var(--bg-surface-alt)',
@@ -51,7 +47,6 @@ export default {
         'member-macchiato': 'var(--member-macchiato)',
         'member-affogato': 'var(--member-affogato)',
 
-        // Backward compatibility mappings transitioning to new palette
         'custom-green': 'var(--primary)',
         'custom-green-light': 'var(--accent)',
         'custom-green-dark': 'var(--primary)',
