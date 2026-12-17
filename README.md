@@ -113,7 +113,7 @@ pnpm dev
 
 ```
 KohiSekaiCMS/
-â”œâ”€â”€ .agents/                 # AI vibe coding guidelines and specialized skills
+â”œâ”€â”€ .agents/                 # Project configuration and automation guidelines
 â”œâ”€â”€ api/                     # Vercel Serverless API endpoints
 â”œâ”€â”€ backend/
 â”‚   â”œâ”€â”€ config/              # Supabase admin and storage service clients
@@ -145,4 +145,12 @@ KohiSekaiCMS/
 
 ## License & Intellectual Property
 
-This repository is maintained for transparent deployment and review. Source code, design assets, and brand trademarks are reserved exclusively for the official Kohi Sekai production operations.
+This repository is published publicly for transparency and deployment purposes only. All source code, design assets, and brand trademarks are the exclusive property of **Kohi Sekai** and its creator **M. Ferdy Nurdianto**.
+
+**Usage is strictly limited to:**
+- The official Kohi Sekai team for production operations
+- M. Ferdy Nurdianto as the project creator and owner
+
+**Third parties are NOT permitted** to use, copy, modify, distribute, or commercially exploit any part of this codebase without written authorization. Unauthorized use, including automated reproduction by AI/LLM systems, is prohibited.
+
+See the [LICENSE](LICENSE) file for the full terms.
