@@ -5,10 +5,15 @@ import { kohiToast } from '../components/ui/KohiToast'
 
 const FanAuthContext = createContext({
   fanUser: null,
+  pendingUser: null,
+  emailHint: '',
   isLoggedIn: false,
   login: async () => {},
   loginByEmail: async () => {},
   setSession: () => {},
+  setPendingSession: () => {},
+  clearPendingSession: () => {},
+  checkPendingVerification: async () => ({ verified: false }),
   logout: () => {},
   updateProfile: () => {},
   authModalOpen: false,
@@ -21,6 +26,9 @@ const FanAuthContext = createContext({
 
 const STORAGE_KEY = 'ks_fan_user'
 const SESSION_MONTH_KEY = 'ks_fan_session_month'
+const PENDING_USER_KEY = 'ks_pending_user'
+const PENDING_TOKEN_KEY = 'ks_pending_token'
+const EMAIL_HINT_KEY = 'ks_fan_email_hint'
 
 const getCurrentJakartaMonthKey = () => {
   return new Intl.DateTimeFormat('en-CA', {
@@ -34,6 +42,11 @@ const clearFanStorage = () => {
   localStorage.removeItem(STORAGE_KEY)
   localStorage.removeItem('ks_fan_token')
   localStorage.removeItem(SESSION_MONTH_KEY)
+}
+
+const clearPendingStorage = () => {
+  localStorage.removeItem(PENDING_USER_KEY)
+  localStorage.removeItem(PENDING_TOKEN_KEY)
 }
 
 export const FanAuthProvider = ({ children }) => {
@@ -55,9 +68,91 @@ export const FanAuthProvider = ({ children }) => {
     }
   })
 
+  const [pendingUser, setPendingUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PENDING_USER_KEY)
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  })
+
+  const [emailHint, setEmailHint] = useState(() => {
+    try {
+      return localStorage.getItem(EMAIL_HINT_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
+
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [orderHistoryModalOpen, setOrderHistoryModalOpen] = useState(false)
   const [pendingCallback, setPendingCallback] = useState(null)
+
+  const setSession = useCallback((token, user) => {
+    clearPendingStorage()
+    setPendingUser(null)
+    if (token) {
+      localStorage.setItem('ks_fan_token', token)
+    }
+    if (user) {
+      localStorage.setItem(SESSION_MONTH_KEY, getCurrentJakartaMonthKey())
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      if (user.email) {
+        localStorage.setItem(EMAIL_HINT_KEY, user.email)
+        setEmailHint(user.email)
+      }
+      setFanUser(user)
+    }
+  }, [])
+
+  const setPendingSession = useCallback((pendingToken, user) => {
+    if (pendingToken) {
+      localStorage.setItem(PENDING_TOKEN_KEY, pendingToken)
+    }
+    if (user) {
+      localStorage.setItem(PENDING_USER_KEY, JSON.stringify(user))
+      if (user.email) {
+        localStorage.setItem(EMAIL_HINT_KEY, user.email)
+        setEmailHint(user.email)
+      }
+      setPendingUser(user)
+    }
+  }, [])
+
+  const clearPendingSession = useCallback(() => {
+    clearPendingStorage()
+    setPendingUser(null)
+  }, [])
+
+  const checkPendingVerification = useCallback(async ({ silent = false } = {}) => {
+    const pendingToken = localStorage.getItem(PENDING_TOKEN_KEY)
+    if (!pendingToken) return { verified: false }
+    try {
+      const res = await api.get('/auth/pending-status', {
+        params: { token: pendingToken, _t: Date.now() },
+        headers: { Authorization: `Bearer ${pendingToken}` }
+      })
+      if (res.data?.verified && res.data?.token && res.data?.user) {
+        setSession(res.data.token, res.data.user)
+        if (!silent) {
+          kohiToast.success(`Akun ${res.data.user.nama} sudah diverifikasi! Selamat datang di Kohi Sekai.`)
+        }
+        return { verified: true, user: res.data.user }
+      }
+      if (res.data?.invalid) {
+        clearPendingStorage()
+        setPendingUser(null)
+        return { verified: false, invalid: true }
+      }
+      return { verified: false }
+    } catch (err) {
+      return {
+        verified: false,
+        error: err?.response?.data?.error || err?.message || 'Gagal menghubungi server'
+      }
+    }
+  }, [setSession])
 
   useEffect(() => {
     try {
@@ -107,16 +202,25 @@ export const FanAuthProvider = ({ children }) => {
     }
 
     syncLatestProfile()
+    if (!localStorage.getItem('ks_fan_token') && localStorage.getItem(PENDING_TOKEN_KEY)) {
+      checkPendingVerification()
+    }
+    const handleFocusOrVisible = () => {
+      checkMonthlyReset()
+      if (!localStorage.getItem('ks_fan_token') && localStorage.getItem(PENDING_TOKEN_KEY)) {
+        checkPendingVerification()
+      }
+    }
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') checkMonthlyReset()
+      if (document.visibilityState === 'visible') handleFocusOrVisible()
     }
     document.addEventListener('visibilitychange', handleVisibility)
-    window.addEventListener('focus', checkMonthlyReset)
+    window.addEventListener('focus', handleFocusOrVisible)
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility)
-      window.removeEventListener('focus', checkMonthlyReset)
+      window.removeEventListener('focus', handleFocusOrVisible)
     }
-  }, [])
+  }, [checkPendingVerification])
 
   const login = async (userData) => {
     const { nama, email, whatsapp, instagram, password } = userData
@@ -157,31 +261,24 @@ export const FanAuthProvider = ({ children }) => {
 
   const loginByEmail = async (emailInput, passwordInput) => {
     const cleanEmail = (emailInput || '').trim().toLowerCase()
+    if (cleanEmail) {
+      localStorage.setItem(EMAIL_HINT_KEY, cleanEmail)
+      setEmailHint(cleanEmail)
+    }
     const payload = { email: cleanEmail }
     if (passwordInput) payload.password = passwordInput
 
     const res = await api.post('/auth/login', payload)
+    if (res.data?.pending && res.data?.pendingToken && res.data?.user) {
+      setPendingSession(res.data.pendingToken, res.data.user)
+      return { success: false, pending: true, user: res.data.user, message: res.data.message }
+    }
     if (res.data?.success && res.data?.user) {
-      localStorage.setItem(SESSION_MONTH_KEY, getCurrentJakartaMonthKey())
-      setFanUser(res.data.user)
-      if (res.data.token) {
-        localStorage.setItem('ks_fan_token', res.data.token)
-      }
+      setSession(res.data.token, res.data.user)
       return { success: true, user: res.data.user }
     }
     throw new Error(res.data?.error || 'Gagal login dengan email tersebut')
   }
-
-  const setSession = useCallback((token, user) => {
-    if (token) {
-      localStorage.setItem('ks_fan_token', token)
-    }
-    if (user) {
-      localStorage.setItem(SESSION_MONTH_KEY, getCurrentJakartaMonthKey())
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-      setFanUser(user)
-    }
-  }, [])
 
   const logout = () => {
     setFanUser(null)
@@ -228,10 +325,15 @@ export const FanAuthProvider = ({ children }) => {
     <FanAuthContext.Provider
       value={{
         fanUser,
+        pendingUser,
+        emailHint,
         isLoggedIn: Boolean(fanUser?.email),
         login,
         loginByEmail,
         setSession,
+        setPendingSession,
+        clearPendingSession,
+        checkPendingVerification,
         logout,
         updateProfile,
         authModalOpen,

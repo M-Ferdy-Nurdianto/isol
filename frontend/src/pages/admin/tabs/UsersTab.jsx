@@ -16,7 +16,9 @@ import {
   FaImage,
   FaUpload,
   FaTrash,
-  FaArrowLeft
+  FaArrowLeft,
+  FaCheckCircle,
+  FaClock
 } from 'react-icons/fa'
 import api from '../../../lib/api'
 import { showToast, webAlert } from '../../../lib/toast'
@@ -44,6 +46,9 @@ const UsersTab = () => {
   const [showOTSForm, setShowOTSForm] = useState(false)
   const [showWipeModal, setShowWipeModal] = useState(false)
   const [totalCount, setTotalCount] = useState(adminTabCache.usersTotal)
+  const [pendingCount, setPendingCount] = useState(0)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [verifyingId, setVerifyingId] = useState(null)
   const [view, setView] = useState('users')
 
   const [fanBanners, setFanBanners] = useState([])
@@ -163,7 +168,7 @@ const UsersTab = () => {
     }
   }
 
-  const fetchUsers = useCallback(async (query = '', { silent = false } = {}) => {
+  const fetchUsers = useCallback(async (query = '', status = statusFilter, { silent = false } = {}) => {
     if (silent || adminTabCache.usersList) {
       setRefreshing(true)
     } else {
@@ -171,16 +176,17 @@ const UsersTab = () => {
     }
     try {
       const res = await api.get('/users', {
-        params: { search: query, limit: 50 }
+        params: { search: query, status, limit: 50 }
       })
       const list = res.data?.data || []
       const total = res.data?.total || list.length
-      if (!query) {
+      if (!query && status === 'all') {
         adminTabCache.usersList = list
         adminTabCache.usersTotal = total
       }
       setUsers(list)
       setTotalCount(total)
+      setPendingCount(res.data?.pendingCount || 0)
     } catch (err) {
       console.error('[UsersTab] Failed to fetch users:', err)
       if (!silent && !adminTabCache.usersList) setUsers([])
@@ -188,14 +194,30 @@ const UsersTab = () => {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [statusFilter])
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchUsers(search, { silent: Boolean(adminTabCache.usersList) })
+      fetchUsers(search, statusFilter, { silent: Boolean(adminTabCache.usersList) })
     }, search ? 300 : 0)
     return () => clearTimeout(timer)
-  }, [search, fetchUsers])
+  }, [search, statusFilter, fetchUsers])
+
+  const handleVerifyUser = async (user) => {
+    if (!user?.id || verifyingId) return
+    setVerifyingId(user.id)
+    try {
+      const res = await api.post(`/users/${user.id}/verify`)
+      if (res.data?.success) {
+        showToast.success(`Akun ${user.nama} berhasil diverifikasi!`)
+        await fetchUsers(search, statusFilter, { silent: true })
+      }
+    } catch (err) {
+      showToast.error(err.response?.data?.error || err.message || 'Gagal memverifikasi akun.')
+    } finally {
+      setVerifyingId(null)
+    }
+  }
 
   const handleOpenDetail = (user) => {
     setSelectedUser(user)
@@ -246,7 +268,7 @@ const UsersTab = () => {
             {totalCount} Akun Terdaftar
           </span>
           <button
-            onClick={() => fetchUsers(search, { silent: true })}
+            onClick={() => fetchUsers(search, statusFilter, { silent: true })}
             disabled={loading || refreshing}
             className="p-2.5 rounded-xl bg-[var(--border)] hover:bg-[var(--primary)]/15 border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition disabled:opacity-50"
             title="Muat Ulang"
@@ -258,22 +280,54 @@ const UsersTab = () => {
 
       {showOTSForm && (
         <UserOTSModal
-          onRefresh={() => fetchUsers(search)}
+          onRefresh={() => fetchUsers(search, statusFilter)}
           onDone={() => setShowOTSForm(false)}
         />
       )}
 
-      <div className="relative">
-        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none">
-          <FaSearch className="text-xs" />
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] pointer-events-none">
+            <FaSearch className="text-xs" />
+          </div>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari ID fan (misal: 0002), nama lengkap, atau alamat email..."
+            className="w-full pl-9 pr-4 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl placeholder-[var(--text-secondary)]/60 focus:border-[var(--primary)] focus:outline-none transition"
+          />
         </div>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari ID fan (misal: 0002), nama lengkap, atau alamat email..."
-          className="w-full pl-9 pr-4 py-2.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] text-xs rounded-xl placeholder-[var(--text-secondary)]/60 focus:border-[var(--primary)] focus:outline-none transition"
-        />
+
+        <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-[var(--surface)] border border-[var(--border)] p-1 rounded-xl shrink-0">
+          {[
+            { id: 'all', label: 'Semua' },
+            { id: 'pending', label: 'Pending', count: pendingCount },
+            { id: 'verified', label: 'Terverifikasi' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                statusFilter === tab.id
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count > 0 && (
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-black ${
+                  statusFilter === tab.id
+                    ? 'bg-black/25 text-white'
+                    : 'bg-amber-500/20 text-amber-300'
+                }`}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-xl">
@@ -331,9 +385,19 @@ const UsersTab = () => {
                                 <FaUser className="text-xs" />
                               )}
                             </div>
-                            <span className="text-[15px] font-semibold text-[var(--text-primary)] truncate max-w-[160px]">
-                              {u.nama}
-                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[15px] font-semibold text-[var(--text-primary)] truncate max-w-[160px]">
+                                  {u.nama}
+                                </span>
+                                {u.is_verified === false && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                                    <FaClock className="text-[9px]" />
+                                    <span>Pending</span>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="py-3.5 px-4 font-medium text-[var(--text-secondary)]">
@@ -362,13 +426,26 @@ const UsersTab = () => {
                           {u.created_at ? new Date(u.created_at).toLocaleDateString('id-ID') : '-'}
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => handleOpenDetail(u)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--primary)]/12 hover:bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary-text)] font-bold text-[13px] transition"
-                          >
-                            <FaShieldAlt className="text-xs" />
-                            <span>Reset Password</span>
-                          </button>
+                          <div className="inline-flex items-center gap-2 justify-end">
+                            {u.is_verified === false && (
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyUser(u)}
+                                disabled={verifyingId === u.id}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-400 font-bold text-[13px] transition disabled:opacity-50"
+                              >
+                                {verifyingId === u.id ? <FaSpinner className="animate-spin text-xs" /> : <FaCheckCircle className="text-xs" />}
+                                <span>Verifikasi</span>
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleOpenDetail(u)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--primary)]/12 hover:bg-[var(--primary)]/20 border border-[var(--primary)]/40 text-[var(--primary-text)] font-bold text-[13px] transition"
+                            >
+                              <FaShieldAlt className="text-xs" />
+                              <span>Kelola</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )
@@ -382,8 +459,8 @@ const UsersTab = () => {
                 const fanCode = u.fan_code || String(u.fan_id || '').padStart(4, '0')
                 return (
                   <div key={u.id} className="p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="w-8 h-8 rounded-full overflow-hidden bg-[var(--border)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
                           {u.image_url ? (
                             <img
@@ -399,31 +476,51 @@ const UsersTab = () => {
                             <FaUser className="text-xs" />
                           )}
                         </div>
-                        <div>
-                          <span className="font-bold text-[var(--text-primary)] text-sm block">
-                            {u.nama}
-                          </span>
-                          <span className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-[var(--text-primary)] text-sm truncate">
+                              {u.nama}
+                            </span>
+                            {u.is_verified === false && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase shrink-0">
+                                Pending
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-[var(--text-secondary)] block truncate">
                             {u.email || '-'}
                           </span>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-[var(--primary)]/10 border border-[var(--primary)]/40 text-[var(--primary)] text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[var(--primary)]/10 border border-[var(--primary)]/40 text-[var(--primary)] text-[10px] font-mono font-bold shrink-0">
                         #{fanCode}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1">
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="flex items-center justify-between pt-1 gap-2">
+                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
                         {u.whatsapp && u.whatsapp !== '-' ? u.whatsapp : (u.instagram ? `@${u.instagram.replace(/^@/, '')}` : '-')}
                       </div>
-                      <button
-                        onClick={() => handleOpenDetail(u)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)]/10 border border-[var(--primary)]/40 text-[var(--primary)] font-bold text-xs transition"
-                      >
-                        <FaShieldAlt className="text-[10px]" />
-                        <span>Reset Password</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {u.is_verified === false && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyUser(u)}
+                            disabled={verifyingId === u.id}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 font-bold text-xs transition disabled:opacity-50"
+                          >
+                            {verifyingId === u.id ? <FaSpinner className="animate-spin text-[10px]" /> : <FaCheckCircle className="text-[10px]" />}
+                            <span>Verifikasi</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleOpenDetail(u)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary)]/10 border border-[var(--primary)]/40 text-[var(--primary)] font-bold text-xs transition"
+                        >
+                          <FaShieldAlt className="text-[10px]" />
+                          <span>Kelola</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )
@@ -560,14 +657,14 @@ const UsersTab = () => {
             setSelectedUser(null)
           }}
           user={selectedUser}
-          onRefresh={() => fetchUsers(search)}
+          onRefresh={() => fetchUsers(search, statusFilter)}
         />
       )}
 
       {showWipeModal && (
         <WipeDummyDataModal
           onClose={() => setShowWipeModal(false)}
-          onSuccess={() => fetchUsers(search)}
+          onSuccess={() => fetchUsers(search, statusFilter)}
         />
       )}
 

@@ -21,7 +21,10 @@ import {
   FaIdCard,
   FaEye,
   FaEyeSlash,
-  FaRedo
+  FaRedo,
+  FaCopy,
+  FaClock,
+  FaExternalLinkAlt
 } from 'react-icons/fa'
 
 import TurnstileWidget from '../../components/ui/TurnstileWidget'
@@ -32,7 +35,18 @@ import api from '../../lib/api'
 const KSLoginPage = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { fanUser, isLoggedIn, login, loginByEmail } = useFanAuth()
+  const {
+    fanUser,
+    pendingUser,
+    emailHint,
+    isLoggedIn,
+    login,
+    loginByEmail,
+    setSession,
+    setPendingSession,
+    clearPendingSession,
+    checkPendingVerification
+  } = useFanAuth()
 
   const initialRegister = new URLSearchParams(location.search).get('mode') === 'register'
 
@@ -45,11 +59,11 @@ const KSLoginPage = () => {
   })()
 
   const [authMode, setAuthMode] = useState(
-    initialRegister ? 'register' : (savedDraft?.authMode || 'quick')
+    (initialRegister || pendingUser) ? 'register' : (savedDraft?.authMode || 'quick')
   )
 
   const [activeGuideTab, setActiveGuideTab] = useState(
-    (initialRegister || savedDraft?.authMode === 'register') ? 'register-guide' : 'login-guide'
+    (initialRegister || pendingUser || savedDraft?.authMode === 'register') ? 'register-guide' : 'login-guide'
   )
   const [showMobileGuide, setShowMobileGuide] = useState(false)
 
@@ -85,13 +99,71 @@ const KSLoginPage = () => {
     }
   }
 
-  const [loginEmail, setLoginEmail] = useState('')
+  const [loginEmail, setLoginEmail] = useState(() => emailHint || '')
   const [loginPassword, setLoginPassword] = useState('')
   const [showLoginPassword, setShowLoginPassword] = useState(false)
   const [loginTurnstileToken, setLoginTurnstileToken] = useState(null)
   const [loginTurnstileResetKey, setLoginTurnstileResetKey] = useState(0)
+  const [igHandle, setIgHandle] = useState('kohisekai')
+  const [emailSentStatus, setEmailSentStatus] = useState(true)
+  const [checkingPending, setCheckingPending] = useState(false)
+  const [showAdminVerifyPanel, setShowAdminVerifyPanel] = useState(() => {
+    try {
+      return sessionStorage.getItem('ks_show_admin_verify') === 'true'
+    } catch {
+      return false
+    }
+  })
 
-  const [registerStep, setRegisterStep] = useState(savedDraft?.registerStep || 1)
+  useEffect(() => {
+    try {
+      if (pendingUser && showAdminVerifyPanel) {
+        sessionStorage.setItem('ks_show_admin_verify', 'true')
+      } else {
+        sessionStorage.removeItem('ks_show_admin_verify')
+      }
+    } catch {
+    }
+  }, [pendingUser, showAdminVerifyPanel])
+
+  useEffect(() => {
+    if (!loginEmail && emailHint) {
+      setLoginEmail(emailHint)
+    }
+  }, [emailHint, loginEmail])
+
+  useEffect(() => {
+    let active = true
+    api.get('/config').then((res) => {
+      if (!active) return
+      const raw = res.data?.data?.social_links
+      const list = typeof raw === 'string' ? JSON.parse(raw) : raw
+      if (Array.isArray(list)) {
+        const ig = list.find((item) => String(item?.platform || '').toLowerCase().includes('insta'))
+        if (ig?.url) {
+          const clean = String(ig.url)
+            .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '')
+            .split(/[/?#]/)[0]
+            .replace(/^@/, '')
+            .trim()
+          if (clean && !clean.includes('.')) setIgHandle(clean)
+        }
+      }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!pendingUser) return undefined
+    const interval = setInterval(() => {
+      checkPendingVerification({ silent: false })
+    }, 30000)
+    return () => clearInterval(interval)
+  }, [pendingUser, checkPendingVerification])
+
+  const [registerStep, setRegisterStep] = useState(
+    pendingUser ? 3 : (savedDraft?.registerStep || 1)
+  )
   const [registerForm, setRegisterForm] = useState({
     nama: savedDraft?.registerForm?.nama ?? (fanUser?.nama || ''),
     email: savedDraft?.registerForm?.email ?? (fanUser?.email || ''),
@@ -257,9 +329,15 @@ const validateLogin = () => {
       }
 
       const res = await loginByEmail(loginEmail, loginPassword)
+      if (res?.pending) {
+        setEmailSentStatus(false)
+        setShowAdminVerifyPanel(true)
+        kohiToast.warning(res.message || 'Akun Anda masih menunggu verifikasi admin.')
+        return
+      }
       if (res?.success) {
         kohiToast.success(`Selamat datang kembali, ${res.user.nama || 'Fan Kohi Sekai'}!`)
-        navigate('/profile', { replace: true })
+        navigate(location.state?.from || '/profile', { replace: true })
       }
     } catch (err) {
       kohiToast.error(err.message || 'Gagal masuk. Pastikan email & password sudah benar.')
@@ -279,21 +357,35 @@ const validateLogin = () => {
         throw new Error('Verifikasi Cloudflare Turnstile gagal. Silakan coba lagi.')
       }
 
-      const res = await api.post('/auth/send-otp', {
-        email: registerForm.email,
+      const res = await api.post('/auth/register-pending', {
         nama: registerForm.nama,
+        email: registerForm.email,
+        whatsapp: registerForm.whatsapp,
+        instagram: registerForm.instagram,
+        password: registerForm.password
       })
 
-      if (res.data?.success) {
-        kohiToast.success('OTP terkirim! Silakan periksa inbox email Anda.')
+      if (res.data?.success && res.data?.pendingToken && res.data?.user) {
+        setPendingSession(res.data.pendingToken, res.data.user)
+        sessionStorage.removeItem('ks_register_draft')
+        const wasEmailSent = Boolean(res.data.emailSent)
+        setEmailSentStatus(wasEmailSent)
+        setAuthMode('register')
         setRegisterStep(3)
-        const cooldownSec = res.data.cooldown || 30
-        setResendCooldown(cooldownSec)
-        setIsOtpBlocked(Boolean(res.data.isBlocked))
-        setOtpAttempts(res.data.attempts || 1)
-        sessionStorage.setItem('kohi_otp_expiry', String(Date.now() + cooldownSec * 1000))
+        if (wasEmailSent) {
+          setShowAdminVerifyPanel(false)
+          kohiToast.success('OTP terkirim! Silakan periksa inbox email Anda.')
+          const cooldownSec = res.data.cooldown || 30
+          setResendCooldown(cooldownSec)
+          setIsOtpBlocked(Boolean(res.data.isBlocked))
+          setOtpAttempts(res.data.attempts || 1)
+          sessionStorage.setItem('kohi_otp_expiry', String(Date.now() + cooldownSec * 1000))
+        } else {
+          setShowAdminVerifyPanel(true)
+          kohiToast.warning(res.data.emailError || 'Akun Anda tersimpan sebagai Pending. Silakan DM Instagram admin untuk verifikasi.')
+        }
       } else {
-        throw new Error(res.data?.error || 'Gagal mengirim OTP')
+        throw new Error(res.data?.error || 'Gagal menyimpan pendaftaran')
       }
     } catch (err) {
       const errorData = err.response?.data
@@ -303,7 +395,7 @@ const validateLogin = () => {
         setOtpAttempts(errorData.attempts || 3)
         sessionStorage.setItem('kohi_otp_expiry', String(Date.now() + errorData.retryAfter * 1000))
       }
-      kohiToast.error(errorData?.error || err.message || 'Gagal mengirim OTP.')
+      kohiToast.error(errorData?.error || err.message || 'Gagal memproses pendaftaran.')
       setRegisterTurnstileResetKey(prev => prev + 1)
     } finally {
       setLoading(false)
@@ -316,8 +408,8 @@ const validateLogin = () => {
     setResendLoading(true)
     try {
       const res = await api.post('/auth/send-otp', {
-        email: registerForm.email,
-        nama: registerForm.nama,
+        email: pendingUser?.email || registerForm.email,
+        nama: pendingUser?.nama || registerForm.nama,
       })
 
       if (res.data?.success) {
@@ -345,6 +437,7 @@ const validateLogin = () => {
   }
 
   const handleVerifyAndRegister = async () => {
+    const targetEmail = pendingUser?.email || registerForm.email
     if (!registerForm.otp || registerForm.otp.length < 6) {
       kohiToast.error('Masukkan kode OTP 6 digit')
       return
@@ -353,7 +446,7 @@ const validateLogin = () => {
     setLoading(true)
     try {
       const resOtp = await api.post('/auth/verify-otp', {
-        email: registerForm.email,
+        email: targetEmail,
         otp: registerForm.otp,
       })
 
@@ -361,17 +454,24 @@ const validateLogin = () => {
         throw new Error('OTP tidak valid')
       }
 
+      if (resOtp.data?.token && resOtp.data?.user) {
+        setSession(resOtp.data.token, resOtp.data.user)
+        kohiToast.success(`Verifikasi berhasil! Selamat datang, ${resOtp.data.user.nama}!`)
+        navigate(location.state?.from || '/profile', { replace: true })
+        return
+      }
+
       const res = await login({
-        nama: registerForm.nama,
-        email: registerForm.email,
-        whatsapp: registerForm.whatsapp,
-        instagram: registerForm.instagram,
+        nama: pendingUser?.nama || registerForm.nama,
+        email: targetEmail,
+        whatsapp: pendingUser?.whatsapp || registerForm.whatsapp,
+        instagram: pendingUser?.instagram || registerForm.instagram,
         password: registerForm.password,
       })
 
       if (res?.success) {
         kohiToast.success(`Pendaftaran akun berhasil! Selamat datang, ${res.user.nama}!`)
-        navigate('/profile', { replace: true })
+        navigate(location.state?.from || '/profile', { replace: true })
       } else {
         throw new Error('Gagal memproses pendaftaran')
       }
@@ -379,6 +479,47 @@ const validateLogin = () => {
       kohiToast.error(err.response?.data?.error || err.message || 'Gagal verifikasi OTP.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const getPendingDmMessage = () => {
+    const fanCode = pendingUser?.fan_code || (pendingUser?.fan_id ? String(pendingUser.fan_id).padStart(4, '0') : '-')
+    return [
+      'Halo Admin Kohi Sekai, mohon verifikasi akun fan saya:',
+      `Nama: ${pendingUser?.nama || '-'}`,
+      `Email: ${pendingUser?.email || '-'}`,
+      `Fan ID: #${fanCode}`
+    ].join('\n')
+  }
+
+  const handleCopyPendingDm = async ({ showAlert = true } = {}) => {
+    try {
+      await navigator.clipboard.writeText(getPendingDmMessage())
+      if (showAlert) {
+        kohiToast.success('Format pesan DM sudah disalin! Tinggal paste di DM Instagram.')
+      }
+      return true
+    } catch {
+      if (showAlert) {
+        kohiToast.info('Silakan salin format nama & email di kotak lalu kirim ke DM Instagram.')
+      }
+      return false
+    }
+  }
+
+  const handleManualCheckPending = async () => {
+    setCheckingPending(true)
+    try {
+      const result = await checkPendingVerification({ silent: false })
+      if (result?.error) {
+        kohiToast.error(result.error)
+      } else if (result?.invalid) {
+        kohiToast.warning('Sesi pending sudah kedaluwarsa. Silakan login atau daftar ulang.')
+      } else if (!result?.verified) {
+        kohiToast.info('Akun masih menunggu verifikasi admin. Jika sudah DM IG, tunggu sebentar lalu cek lagi.')
+      }
+    } finally {
+      setCheckingPending(false)
     }
   }
 
@@ -688,6 +829,109 @@ const validateLogin = () => {
                 </p>
               </div>
 
+              {pendingUser && showAdminVerifyPanel ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--warning)]/60 space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[var(--warning)]/15 border border-[var(--warning)]/50 text-[var(--warning)] font-mono text-[11px] font-bold uppercase tracking-[0.08em]">
+                        <FaClock size={11} />
+                        <span>MENUNGGU VERIFIKASI ADMIN</span>
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[var(--accent-text)]">
+                        #{pendingUser.fan_code || (pendingUser.fan_id ? String(pendingUser.fan_id).padStart(4, '0') : 'PENDING')}
+                      </span>
+                    </div>
+
+                    <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      {emailSentStatus
+                        ? 'Akun Anda sudah tersimpan. Jika kode OTP belum masuk ke inbox atau spam, silakan kirim DM Instagram ke admin untuk aktivasi manual.'
+                        : 'Akun Anda sudah tersimpan sebagai Pending. Karena batas pengiriman email harian sedang penuh atau tidak terkirim, silakan minta verifikasi admin via DM Instagram.'}
+                    </div>
+
+                    <div className="p-3 rounded-[4px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-primary)] space-y-1">
+                      <div className="break-words">Nama: <span className="font-bold">{pendingUser.nama}</span></div>
+                      <div className="break-all">Email: <span className="font-bold">{pendingUser.email}</span></div>
+                      <div>Fan ID: <span className="font-bold text-[var(--accent-text)]">#{pendingUser.fan_code || (pendingUser.fan_id ? String(pendingUser.fan_id).padStart(4, '0') : '-')}</span></div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      <a
+                        href={`https://ig.me/m/${igHandle}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => { handleCopyPendingDm({ showAlert: true }) }}
+                        className="h-12 px-4 rounded-[4px] bg-[var(--accent-action)] hover:bg-[var(--accent-primary-hover)] text-[var(--on-primary)] font-mono text-xs font-bold uppercase tracking-[0.1em] transition-colors flex items-center justify-center gap-2"
+                      >
+                        <FaInstagram size={15} />
+                        <span>DM IG @{igHandle}</span>
+                        <FaExternalLinkAlt size={10} />
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopyPendingDm({ showAlert: true })}
+                        className="h-12 px-4 rounded-[4px] border border-[var(--border-card)] bg-[var(--bg-surface)] hover:border-[var(--accent-action)] text-[var(--text-primary)] font-mono text-xs font-semibold uppercase tracking-[0.1em] transition-colors flex items-center justify-center gap-2"
+                      >
+                        <FaCopy size={12} />
+                        <span>Salin Format DM</span>
+                      </button>
+                    </div>
+
+                    <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                      Saat Anda klik tombol DM IG di atas, teks Nama &amp; Email otomatis tersalin—tinggal paste di chat DM Instagram. Setelah admin klik Verifikasi, Anda akan otomatis login saat kembali membuka web ini. Akun pending yang belum diverifikasi dalam 24 jam akan terhapus otomatis.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleManualCheckPending}
+                      disabled={checkingPending}
+                      className="h-11 px-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] hover:border-[var(--accent-action)] text-[var(--text-primary)] font-mono text-xs font-semibold uppercase tracking-[0.08em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <FaRedo className={checkingPending ? 'animate-spin' : ''} size={11} />
+                      <span>{checkingPending ? 'MEMERIKSA...' : 'CEK STATUS VERIFIKASI'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate('/shop')}
+                      className="h-11 px-4 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] hover:border-[var(--accent-action)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono text-xs font-semibold uppercase tracking-[0.08em] transition-colors flex items-center justify-center gap-2"
+                    >
+                      <span>LIHAT-LIHAT SHOP DULU</span>
+                      <FaArrowRight size={11} />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAdminVerifyPanel(false)
+                        setAuthMode('register')
+                        setRegisterStep(3)
+                      }}
+                      className="inline-flex min-h-[44px] items-center justify-center px-2 text-[var(--accent-text)] hover:underline underline-offset-4 font-semibold"
+                    >
+                      Sudah dapat kode OTP? Kembali ke input OTP
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearPendingSession()
+                        setShowAdminVerifyPanel(false)
+                        setRegisterStep(1)
+                        setAuthMode('register')
+                      }}
+                      className="inline-flex min-h-[44px] items-center justify-center px-2 text-[var(--text-secondary)] hover:text-[var(--danger)] transition-colors"
+                    >
+                      Salah email? <strong className="ml-1 underline underline-offset-4">Daftar Ulang</strong>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+              <>
               <div className="grid grid-cols-2 p-1 rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-card)] mb-6">
                 <button
                   type="button"
@@ -730,7 +974,9 @@ const validateLogin = () => {
                       </label>
                       <input
                         id="fan-login-email"
+                        name="email"
                         type="email"
+                        autoComplete="email"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
                         placeholder="nama@email.com"
@@ -763,7 +1009,9 @@ const validateLogin = () => {
                       <div className="relative">
                         <input
                           id="fan-login-password"
+                          name="password"
                           type={showLoginPassword ? 'text' : 'password'}
+                          autoComplete="current-password"
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="Masukkan password"
@@ -868,7 +1116,9 @@ const validateLogin = () => {
                             </label>
                             <input
                               id="reg-nama"
+                              name="name"
                               type="text"
+                              autoComplete="name"
                               value={registerForm.nama}
                               onChange={(e) => setRegisterForm({ ...registerForm, nama: e.target.value })}
                               placeholder="Contoh: Kiki"
@@ -888,7 +1138,9 @@ const validateLogin = () => {
                             </label>
                             <input
                               id="reg-email"
+                              name="email"
                               type="email"
+                              autoComplete="email"
                               value={registerForm.email}
                               onChange={(e) => setRegisterForm({ ...registerForm, email: e.target.value })}
                               placeholder="nama@email.com"
@@ -907,7 +1159,9 @@ const validateLogin = () => {
                             </label>
                             <input
                               id="reg-whatsapp"
+                              name="tel"
                               type="tel"
+                              autoComplete="tel"
                               value={registerForm.whatsapp}
                               onChange={(e) => setRegisterForm({ ...registerForm, whatsapp: e.target.value })}
                               placeholder="08123456789"
@@ -959,7 +1213,9 @@ const validateLogin = () => {
                             <div className="relative">
                               <input
                                 id="reg-password"
+                                name="new-password"
                                 type={showRegisterPassword ? 'text' : 'password'}
+                                autoComplete="new-password"
                                 value={registerForm.password}
                                 onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
                                 placeholder="Minimal 6 karakter"
@@ -989,7 +1245,9 @@ const validateLogin = () => {
                             <div className="relative">
                               <input
                                 id="reg-confirm-password"
+                                name="confirm-password"
                                 type={showConfirmPassword ? 'text' : 'password'}
+                                autoComplete="new-password"
                                 value={registerForm.confirmPassword}
                                 onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
                                 placeholder="Ulangi password"
@@ -1076,7 +1334,7 @@ const validateLogin = () => {
                               autoFocus
                             />
                             <p className="text-xs text-[var(--text-secondary)] text-center mt-2">
-                              Kode 6 digit sudah dikirim ke <strong className="text-[var(--text-primary)]">{registerForm.email}</strong>
+                              Kode 6 digit sudah dikirim ke <strong className="text-[var(--text-primary)]">{pendingUser?.email || registerForm.email}</strong>
                             </p>
                           </div>
 
@@ -1132,6 +1390,15 @@ const validateLogin = () => {
                                 )}
                               </button>
                             )}
+
+                            <button
+                              type="button"
+                              onClick={() => setShowAdminVerifyPanel(true)}
+                              className="w-full min-h-[44px] px-4 py-2 rounded-[4px] bg-[var(--bg-surface)] hover:border-[var(--warning)] border border-[var(--border-subtle)] text-[var(--warning)] font-mono text-xs font-semibold uppercase tracking-[0.08em] transition-colors flex items-center justify-center gap-2 mt-1 text-center"
+                            >
+                              <FaInstagram size={13} className="shrink-0" />
+                              <span>Tidak ada kode masuk? Verifikasi Admin</span>
+                            </button>
                           </div>
 
                           <div className="flex items-center gap-3 pt-2">
@@ -1176,6 +1443,8 @@ const validateLogin = () => {
                   </motion.form>
                 )}
               </AnimatePresence>
+              </>
+              )}
             </section>
           </motion.div>
 

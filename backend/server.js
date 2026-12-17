@@ -19,6 +19,7 @@ import passwordResetRoutes from './routes/passwordReset.js'
 import musicRoutes from './routes/music.js'
 import leaderboardRoutes from './routes/leaderboard.js'
 import newsRoutes from './routes/news.js'
+import { cleanupExpiredPendingUsers } from './utils/pendingCleanup.js'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -77,7 +78,8 @@ const createRateLimiter = (options) => rateLimit({
 const generalLimiter = createRateLimiter({ max: rateLimitMax })
 const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: rateLimitAuthMax
+  max: rateLimitAuthMax,
+  skip: (req) => req.method === 'OPTIONS' || req.path === '/pending-status' || req.path === '/me'
 })
 const uploadLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
@@ -152,8 +154,9 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Kohi Sekai API Running' })
 })
 
-app.get('/api/cron/keep-alive', (req, res) => {
-  res.json({ success: true, message: 'Keep-alive success', timestamp: new Date().toISOString() })
+app.get('/api/cron/keep-alive', async (req, res) => {
+  const cleanup = await cleanupExpiredPendingUsers()
+  res.json({ success: true, message: 'Keep-alive success', cleanup, timestamp: new Date().toISOString() })
 })
 
 app.use((err, req, res, next) => {
@@ -167,7 +170,11 @@ app.use((err, req, res, next) => {
 export default app
 
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  setInterval(() => {
+    cleanupExpiredPendingUsers({ force: true })
+  }, 60 * 60 * 1000)
   app.listen(PORT, () => {
+    cleanupExpiredPendingUsers({ force: true })
     console.log(`[Server] Running on port ${PORT}`)
     console.log(`[Server] Environment: ${process.env.NODE_ENV || 'development'}`)
   })

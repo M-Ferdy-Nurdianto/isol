@@ -5,6 +5,7 @@ import { supabase } from '../config/supabase.js'
 import { sendEmail } from '../utils/email.js'
 import { getFrontendBaseUrl } from '../utils/url.js'
 import { JWT_SECRET, signToken, verifyToken } from '../config/jwt.js'
+import { cleanupExpiredPendingUsers, isPendingExpired } from '../utils/pendingCleanup.js'
 
 const router = express.Router()
 
@@ -36,6 +37,130 @@ const getSecondsUntilNextMonthWIB = () => {
   const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000)
   const nextFirstUtcMs = Date.UTC(nowWib.getUTCFullYear(), nowWib.getUTCMonth() + 1, 1, 0, 0, 0) - 7 * 60 * 60 * 1000
   return Math.max(60, Math.floor((nextFirstUtcMs - Date.now()) / 1000))
+}
+
+const buildFanUserPayload = (user) => ({
+  id: user.id,
+  fan_id: user.fan_id,
+  fan_code: user.fan_id !== null && user.fan_id !== undefined ? String(user.fan_id).padStart(4, '0') : '-',
+  nama: user.nama,
+  email: user.email,
+  whatsapp: user.whatsapp,
+  instagram: user.instagram,
+  image_url: user.image_url || null,
+  banner_url: user.banner_url || null,
+  role: user.role || 'fan',
+  is_verified: user.is_verified !== false,
+  verified_at: user.verified_at || null
+})
+
+const signFanSessionToken = (user) => jwt.sign(
+  {
+    id: user.id,
+    email: user.email,
+    nama: user.nama,
+    role: user.role || 'fan'
+  },
+  JWT_SECRET,
+  { expiresIn: getSecondsUntilNextMonthWIB() }
+)
+
+const signPendingToken = (user) => jwt.sign(
+  {
+    id: user.id,
+    email: user.email,
+    purpose: 'pending_verification'
+  },
+  JWT_SECRET,
+  { expiresIn: '30d' }
+)
+
+const buildOtpEmailHtml = (nama, otp) => `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kode Verifikasi - Kohi Sekai</title>
+</head>
+<body style="margin:0;padding:0;background-color:#1A1512;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#F5E6D3;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#1A1512;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#241E19;border:1px solid #3A2E24;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#1A1512;padding:24px 28px;border-bottom:1px solid #3A2E24;text-align:center;">
+              <span style="font-size:10px;letter-spacing:3px;color:#E8944A;font-weight:700;text-transform:uppercase;display:block;margin-bottom:4px;">Official Fan Space</span>
+              <h1 style="margin:0;font-size:20px;font-weight:700;letter-spacing:1.5px;color:#F5E6D3;">KOHI SEKAI</h1>
+              <span style="font-size:11px;color:#B0A599;">Dunia Kopi · Yogyakarta</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 24px;">
+              <p style="font-size:15px;line-height:1.6;margin:0 0 14px 0;color:#F5E6D3;">
+                Halo <strong>${nama || 'Fan'}</strong>,
+              </p>
+              <p style="font-size:13px;line-height:1.6;margin:0 0 22px 0;color:#B0A599;">
+                Berikut adalah kode verifikasi (OTP) untuk menyelesaikan proses pendaftaran akun Kohi Sekai Anda:
+              </p>
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#1A1512;border:1px solid #3A2E24;border-radius:8px;margin-bottom:22px;">
+                <tr>
+                  <td style="padding:20px;text-align:center;">
+                    <span style="font-size:32px;font-weight:700;color:#E8944A;letter-spacing:8px;font-family:monospace;display:inline-block;">
+                      ${otp}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+              <div style="background-color:#1A1512;border:1px solid #3A2E24;border-radius:8px;padding:14px 16px;">
+                <p style="font-size:11px;line-height:1.5;color:#B0A599;margin:0;text-align:center;">
+                  Kode verifikasi ini berlaku selama <strong>10 menit</strong>. Demi keamanan akun Anda, mohon untuk tidak membagikan kode ini kepada siapa pun.
+                </p>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#1A1512;padding:18px 28px;border-top:1px solid #3A2E24;text-align:center;">
+              <p style="font-size:11px;color:#736253;margin:0 0 4px 0;">
+                Kohi Sekai (コーヒーの世界) · Indonesian Japanese-Style Idol Group
+              </p>
+              <p style="font-size:10px;color:#55483D;margin:0;">
+                Email ini dikirimkan secara otomatis oleh sistem. Harap tidak membalas email ini.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+const activateVerifiedUserByEmail = async (cleanEmail) => {
+  const { data: existing } = await supabase
+    .from('users')
+    .select('*')
+    .eq('email', cleanEmail)
+    .maybeSingle()
+
+  if (!existing) return null
+
+  const nowIso = new Date().toISOString()
+  const { data: updated, error } = await supabase
+    .from('users')
+    .update({
+      is_verified: true,
+      verified_at: existing.verified_at || nowIso,
+      updated_at: nowIso
+    })
+    .eq('id', existing.id)
+    .select()
+    .single()
+
+  const user = (!error && updated) ? updated : { ...existing, is_verified: true }
+  return {
+    token: signFanSessionToken(user),
+    user: buildFanUserPayload(user)
+  }
 }
 
 const otpRateLimitStore = new Map()
@@ -252,6 +377,7 @@ router.post('/login', async (req, res) => {
     }
 
     if (email) {
+      await cleanupExpiredPendingUsers()
       const cleanEmail = email.trim().toLowerCase()
       const { data: fanUser, error } = await supabase
         .from('users')
@@ -319,33 +445,32 @@ router.post('/login', async (req, res) => {
         if (!isPasswordCorrect) {
           return res.status(401).json({ error: 'Password yang Anda masukkan salah' })
         }
+      } else if (fanUser.password_hash) {
+        return res.status(400).json({ error: 'Password wajib diisi' })
       }
 
-      const token = jwt.sign(
-        {
-          id: fanUser.id,
-          email: fanUser.email,
-          nama: fanUser.nama,
-          role: fanUser.role || 'fan'
-        },
-        JWT_SECRET,
-        { expiresIn: getSecondsUntilNextMonthWIB() }
-      )
+      if (fanUser.is_verified === false) {
+        if (isPendingExpired(fanUser)) {
+          await supabase.from('users').delete().eq('id', fanUser.id).eq('is_verified', false)
+          return res.status(404).json({
+            error: 'Akun pending sebelumnya sudah kedaluwarsa (lebih dari 24 jam). Silakan daftar ulang.'
+          })
+        }
+        return res.json({
+          success: false,
+          pending: true,
+          pendingToken: signPendingToken(fanUser),
+          user: buildFanUserPayload(fanUser),
+          message: 'Akun Anda masih menunggu verifikasi. Masukkan kode OTP email atau hubungi admin Kohi Sekai via DM Instagram.'
+        })
+      }
+
+      const token = signFanSessionToken(fanUser)
 
       return res.json({
         success: true,
         token,
-        user: {
-          id: fanUser.id,
-          fan_id: fanUser.fan_id,
-          nama: fanUser.nama,
-          email: fanUser.email,
-          whatsapp: fanUser.whatsapp,
-          instagram: fanUser.instagram,
-          image_url: fanUser.image_url || null,
-          banner_url: fanUser.banner_url || null,
-          role: fanUser.role || 'fan'
-        }
+        user: buildFanUserPayload(fanUser)
       })
     }
 
@@ -411,6 +536,12 @@ router.post('/register', async (req, res) => {
       .eq('email', cleanEmail)
       .maybeSingle()
 
+    if (existingUser && !isOts && existingUser.is_verified !== false) {
+      return res.status(409).json({
+        error: 'Email sudah terdaftar dan terverifikasi. Silakan login.'
+      })
+    }
+
     let savedUser = null
 
     if (existingUser) {
@@ -420,6 +551,8 @@ router.post('/register', async (req, res) => {
           nama: cleanNama,
           whatsapp: cleanWhatsapp || existingUser.whatsapp,
           instagram: cleanInstagram || existingUser.instagram,
+          is_verified: true,
+          verified_at: existingUser.verified_at || new Date().toISOString(),
           updated_at: new Date().toISOString()
         })
         .eq('id', existingUser.id)
@@ -437,6 +570,8 @@ router.post('/register', async (req, res) => {
           whatsapp: cleanWhatsapp || null,
           instagram: cleanInstagram,
           banner_url: await getRandomDefaultBanner(),
+          is_verified: true,
+          verified_at: new Date().toISOString(),
           role: 'fan'
         })
         .select()
@@ -910,7 +1045,15 @@ router.get('/me', async (req, res) => {
       })
     }
 
-    res.json({ success: true, user })
+    if (user.is_verified === false) {
+      return res.status(403).json({
+        error: 'Akun menunggu verifikasi admin atau OTP.',
+        pending: true,
+        user: buildFanUserPayload(user)
+      })
+    }
+
+    res.json({ success: true, user: buildFanUserPayload(user) })
   } catch (error) {
     res.status(401).json({ error: 'Token tidak valid atau sudah kedaluwarsa' })
   }
@@ -1229,6 +1372,207 @@ router.post('/send-otp', async (req, res) => {
   }
 })
 
+router.post('/register-pending', async (req, res) => {
+  try {
+    await cleanupExpiredPendingUsers()
+    const { nama, email, whatsapp, instagram, password, skipEmail } = req.body
+
+    if (!nama || nama.trim().length < 2) {
+      return res.status(400).json({ error: 'Nama lengkap wajib diisi (minimal 2 karakter)' })
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!email || !emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: 'Format email tidak valid' })
+    }
+
+    const cleanWhatsapp = (whatsapp || '').replace(/[^0-9+]/g, '')
+    if (!cleanWhatsapp || cleanWhatsapp.length < 8) {
+      return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (minimal 8 digit)' })
+    }
+
+    if (!password || String(password).trim().length < 6) {
+      return res.status(400).json({ error: 'Password minimal 6 karakter' })
+    }
+
+    const cleanEmail = email.trim().toLowerCase()
+    const cleanNama = nama.trim()
+    const cleanInstagram = instagram ? `@${instagram.trim().replace(/^@/, '')}` : null
+    const password_hash = await bcrypt.hash(String(password).trim(), 10)
+
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', cleanEmail)
+      .maybeSingle()
+
+    if (existingUser && existingUser.is_verified !== false) {
+      return res.status(409).json({
+        error: 'Email sudah terdaftar dan terverifikasi. Silakan login menggunakan email dan password Anda.'
+      })
+    }
+
+    let savedUser = null
+    if (existingUser) {
+      const { data: updated, error: updateErr } = await supabase
+        .from('users')
+        .update({
+          nama: cleanNama,
+          whatsapp: cleanWhatsapp,
+          instagram: cleanInstagram,
+          password_hash,
+          is_verified: false,
+          verified_at: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existingUser.id)
+        .select()
+        .single()
+
+      if (updateErr) throw updateErr
+      savedUser = updated
+    } else {
+      const { data: inserted, error: insertErr } = await supabase
+        .from('users')
+        .insert({
+          nama: cleanNama,
+          email: cleanEmail,
+          whatsapp: cleanWhatsapp,
+          instagram: cleanInstagram,
+          password_hash,
+          banner_url: await getRandomDefaultBanner(),
+          is_verified: false,
+          role: 'fan'
+        })
+        .select()
+        .single()
+
+      if (insertErr) throw insertErr
+      savedUser = inserted
+    }
+
+    const pendingToken = signPendingToken(savedUser)
+    const userPayload = buildFanUserPayload(savedUser)
+
+    if (skipEmail) {
+      return res.status(201).json({
+        success: true,
+        emailSent: false,
+        pendingToken,
+        user: userPayload
+      })
+    }
+
+    const rateCheck = checkOtpRateLimit(req)
+    if (!rateCheck.allowed) {
+      return res.status(201).json({
+        success: true,
+        emailSent: false,
+        emailError: rateCheck.error,
+        pendingToken,
+        user: userPayload,
+        retryAfter: rateCheck.retryAfter,
+        isBlocked: rateCheck.isBlocked,
+        attempts: rateCheck.attempts
+      })
+    }
+
+    const rateInfo = recordOtpSent(req)
+    const otp = Math.floor(100000 + Math.random() * 900000).toString()
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+
+    await supabase
+      .from('otp_verifications')
+      .upsert({ email: cleanEmail, otp, expires_at: expiresAt }, { onConflict: 'email' })
+
+    const html = buildOtpEmailHtml(cleanNama, otp)
+    const mailResult = await sendEmail(cleanEmail, 'Kode Verifikasi Registrasi - Kohi Sekai', html)
+
+    if (mailResult.success) {
+      return res.status(201).json({
+        success: true,
+        emailSent: true,
+        pendingToken,
+        user: userPayload,
+        cooldown: rateInfo.cooldown,
+        attempts: rateInfo.attempts,
+        maxAttempts: 3,
+        isBlocked: rateInfo.isBlocked,
+        blockedUntil: rateInfo.blockedUntil
+      })
+    }
+
+    return res.status(201).json({
+      success: true,
+      emailSent: false,
+      emailError: 'Email OTP tidak dapat dikirim saat ini (batas harian tercapai). Akun Anda tetap tersimpan sebagai Pending dan bisa diverifikasi admin via DM Instagram.',
+      pendingToken,
+      user: userPayload
+    })
+  } catch (error) {
+    console.error('Error in register-pending:', error)
+    return res.status(500).json({ error: error.message || 'Gagal menyimpan pendaftaran akun' })
+  }
+})
+
+router.get('/pending-status', async (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
+  res.set('Pragma', 'no-cache')
+  res.set('Expires', '0')
+  try {
+    const authHeader = req.headers.authorization
+    const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : ''
+    const rawToken = queryToken || (authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : '')
+    if (!rawToken) {
+      return res.json({ success: false, verified: false, invalid: true })
+    }
+
+    let decoded
+    try {
+      decoded = jwt.verify(rawToken, JWT_SECRET)
+    } catch {
+      return res.json({ success: false, verified: false, invalid: true })
+    }
+
+    if (!decoded?.id || (decoded.purpose && decoded.purpose !== 'pending_verification')) {
+      return res.json({ success: false, verified: false, invalid: true })
+    }
+
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', decoded.id)
+      .maybeSingle()
+
+    if (error || !user) {
+      return res.json({ success: false, verified: false, invalid: true })
+    }
+
+    if (user.is_verified === false && isPendingExpired(user)) {
+      await supabase.from('users').delete().eq('id', user.id).eq('is_verified', false)
+      return res.json({ success: false, verified: false, invalid: true, expired: true })
+    }
+
+    if (user.is_verified !== false) {
+      return res.json({
+        success: true,
+        verified: true,
+        token: signFanSessionToken(user),
+        user: buildFanUserPayload(user)
+      })
+    }
+
+    return res.json({
+      success: true,
+      verified: false,
+      user: buildFanUserPayload(user)
+    })
+  } catch (error) {
+    console.error('Error checking pending status:', error)
+    return res.status(500).json({ error: 'Gagal memeriksa status verifikasi' })
+  }
+})
+
 router.post('/verify-otp', async (req, res) => {
   try {
     const { email, otp } = req.body
@@ -1237,10 +1581,15 @@ router.post('/verify-otp', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase()
-    
+
     if (otp.toString().trim() === '000000') {
       await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
-      return res.json({ success: true, message: 'Verifikasi OTP berhasil (Magic OTP)' })
+      const activated = await activateVerifiedUserByEmail(cleanEmail)
+      return res.json({
+        success: true,
+        message: 'Verifikasi OTP berhasil (Magic OTP)',
+        ...(activated || {})
+      })
     }
 
     const { data: record, error: otpFetchError } = await supabase
@@ -1265,7 +1614,12 @@ router.post('/verify-otp', async (req, res) => {
     }
 
     await supabase.from('otp_verifications').delete().eq('email', cleanEmail)
-    return res.json({ success: true, message: 'Verifikasi OTP berhasil' })
+    const activated = await activateVerifiedUserByEmail(cleanEmail)
+    return res.json({
+      success: true,
+      message: 'Verifikasi OTP berhasil',
+      ...(activated || {})
+    })
   } catch (error) {
     console.error('Error verifying OTP:', error)
     res.status(500).json({ error: 'Terjadi kesalahan saat memverifikasi OTP' })

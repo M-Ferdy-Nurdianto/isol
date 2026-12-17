@@ -1,6 +1,10 @@
 import express from 'express'
+import jwt from 'jsonwebtoken'
 import { supabase } from '../config/supabase.js'
-import { authMiddleware } from '../middleware/auth.js'
+import { authMiddleware, requireAdmin } from '../middleware/auth.js'
+import { JWT_SECRET } from '../config/jwt.js'
+import { getFrontendBaseUrl } from '../utils/url.js'
+import { cleanupExpiredPendingUsers } from '../utils/pendingCleanup.js'
 
 const router = express.Router()
 
@@ -137,16 +141,25 @@ router.get('/search', authMiddleware, async (req, res) => {
 
 router.get('/', authMiddleware, async (req, res) => {
   try {
+    await cleanupExpiredPendingUsers()
     const search = sanitizeSearchInput(req.query.search || '')
+    const statusFilter = req.query.status || 'all'
     const limit = Math.min(parseInt(req.query.limit || '50', 10), 100)
     const page = Math.max(parseInt(req.query.page || '1', 10), 1)
     const offset = (page - 1) * limit
 
     let query = supabase
       .from('users')
-      .select('id, fan_id, nama, email, whatsapp, instagram, image_url, created_at', { count: 'exact' })
+      .select('id, fan_id, nama, email, whatsapp, instagram, image_url, is_verified, verified_at, created_at', { count: 'exact' })
+      .order('is_verified', { ascending: true })
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1)
+
+    if (statusFilter === 'pending') {
+      query = query.eq('is_verified', false)
+    } else if (statusFilter === 'verified') {
+      query = query.eq('is_verified', true)
+    }
 
     if (search) {
       const isNum = /^\d+$/.test(search)
@@ -157,7 +170,10 @@ router.get('/', authMiddleware, async (req, res) => {
       }
     }
 
-    const { data: users, count, error } = await query
+    const [{ data: users, count, error }, { count: pendingCount }] = await Promise.all([
+      query,
+      supabase.from('users').select('id', { count: 'exact', head: true }).eq('is_verified', false)
+    ])
 
     if (error) {
       console.error('[Users List] Query error:', error)
@@ -166,13 +182,15 @@ router.get('/', authMiddleware, async (req, res) => {
 
     const formatted = (users || []).map(u => ({
       ...u,
-      fan_code: formatFanCode(u.fan_id)
+      fan_code: formatFanCode(u.fan_id),
+      is_verified: u.is_verified !== false
     }))
 
     return res.json({
       success: true,
       data: formatted,
       total: count || 0,
+      pendingCount: pendingCount || 0,
       page,
       limit
     })
@@ -192,7 +210,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, fan_id, nama, email, whatsapp, instagram, image_url, created_at, role')
+      .select('id, fan_id, nama, email, whatsapp, instagram, image_url, is_verified, verified_at, created_at, role')
       .eq('id', id)
       .single()
 
@@ -204,12 +222,96 @@ router.get('/:id', authMiddleware, async (req, res) => {
       success: true,
       data: {
         ...user,
-        fan_code: formatFanCode(user.fan_id)
+        fan_code: formatFanCode(user.fan_id),
+        is_verified: user.is_verified !== false
       }
     })
   } catch (err) {
     console.error('[User Detail] Server error:', err)
     return res.status(500).json({ error: 'Terjadi kesalahan server saat memuat akun' })
+  }
+})
+
+router.post('/:id/verify', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ error: 'ID user tidak valid' })
+    }
+
+    const nowIso = new Date().toISOString()
+    const { data: updated, error } = await supabase
+      .from('users')
+      .update({
+        is_verified: true,
+        verified_at: nowIso,
+        updated_at: nowIso
+      })
+      .eq('id', id)
+      .select('id, fan_id, nama, email, whatsapp, instagram, image_url, is_verified, verified_at, created_at, role')
+      .single()
+
+    if (error || !updated) {
+      return res.status(404).json({ error: 'Akun user tidak ditemukan' })
+    }
+
+    return res.json({
+      success: true,
+      message: `Akun ${updated.nama} berhasil diverifikasi.`,
+      data: {
+        ...updated,
+        fan_code: formatFanCode(updated.fan_id),
+        is_verified: true
+      }
+    })
+  } catch (err) {
+    console.error('[User Verify] Server error:', err)
+    return res.status(500).json({ error: 'Gagal memverifikasi akun user' })
+  }
+})
+
+router.post('/:id/magic-link', authMiddleware, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ error: 'ID user tidak valid' })
+    }
+
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('id, fan_id, nama, email, is_verified')
+      .eq('id', id)
+      .single()
+
+    if (error || !user) {
+      return res.status(404).json({ error: 'Akun user tidak ditemukan' })
+    }
+
+    if (user.is_verified === false) {
+      const nowIso = new Date().toISOString()
+      await supabase
+        .from('users')
+        .update({ is_verified: true, verified_at: nowIso, updated_at: nowIso })
+        .eq('id', user.id)
+    }
+
+    const magicToken = jwt.sign(
+      { id: user.id, email: user.email, purpose: 'magic_login' },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    )
+    const magicLink = `${getFrontendBaseUrl(req)}/magic-login?token=${magicToken}`
+
+    return res.json({
+      success: true,
+      magicLink,
+      expiresInDays: 30
+    })
+  } catch (err) {
+    console.error('[User Magic Link] Server error:', err)
+    return res.status(500).json({ error: 'Gagal membuat link magic login' })
   }
 })
 
