@@ -91,7 +91,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,webp}'],
+        globIgnores: ['**/AdminPage*.js', '**/AdminLogin*.js', '**/html2canvas*.js', '**/vendor-export*.js', '**/QrisDynamicCode*.js', '**/images/members/*.jpg'],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true
@@ -119,6 +120,7 @@ export default defineConfig({
           'vendor-motion': ['motion'],
           'vendor-supabase': ['@supabase/supabase-js'],
           'vendor-lenis': ['lenis'],
+          'vendor-export': ['jspdf', 'jspdf-autotable'],
         },
       },
     },

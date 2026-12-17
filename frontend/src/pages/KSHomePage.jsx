@@ -1,9 +1,15 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import { usePlatformLayout } from '../shared/hooks/usePlatformLayout'
-import KSHomePageDesktop from '../desktop/pages/KSHomePageDesktop'
-import KSHomePageMobile from '../mobile/pages/KSHomePageMobile'
+import LoadingSpinner from '../components/LoadingSpinner'
+
+const KSHomePageDesktop = lazy(() => import('../desktop/pages/KSHomePageDesktop'))
+const KSHomePageMobile = lazy(() => import('../mobile/pages/KSHomePageMobile'))
 
 export default function KSHomePage(props) {
   const { isMobile } = usePlatformLayout()
-  return isMobile ? <KSHomePageMobile {...props} /> : <KSHomePageDesktop {...props} />
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      {isMobile ? <KSHomePageMobile {...props} /> : <KSHomePageDesktop {...props} />}
+    </Suspense>
+  )
 }

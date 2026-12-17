@@ -1,11 +1,12 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react'
+import React, { useState, useRef, useMemo, useEffect, Suspense, lazy } from 'react'
 import { FaPlus, FaTimes, FaFileExcel, FaUsers } from 'react-icons/fa'
 import { formatMemberName } from '../../../lib/memberUtils'
 import RenderTable from '../components/RenderTable'
 import CustomSelect from '../components/CustomSelect'
-import ExportModal from '../../../components/ExportModal'
-import OTSOrderInlineForm from '../components/OTSOrderInlineForm'
 import { getDefaultEventFilterId, getNearestUpcomingEvent, sortEventsForAdminFilter } from '../eventFilterUtils'
+
+const ExportModal = lazy(() => import('../../../components/ExportModal'))
+const OTSOrderInlineForm = lazy(() => import('../components/OTSOrderInlineForm'))
 
 const OrdersTab = ({
   orders,
@@ -208,6 +209,7 @@ const OrdersTab = ({
     <div className="space-y-6">
       <div ref={otsTopRef} />
       {showInlineOTS && (
+        <Suspense fallback={<div className="py-6 text-center text-xs text-[var(--text-secondary)]">Memuat form OTS...</div>}>
         <OTSOrderInlineForm
           members={members}
           merch={merch}
@@ -250,6 +252,7 @@ const OrdersTab = ({
           paymentEnableQris={paymentEnableQris}
           paymentEnableTf={paymentEnableTf}
         />
+        </Suspense>
       )}
       <div className="bg-[var(--surface)] border border-[var(--border)] p-1.5 md:p-2 rounded-2xl shadow-xl overflow-hidden">
         <div className="hidden md:grid grid-cols-4 gap-2">
@@ -567,12 +570,14 @@ const OrdersTab = ({
       )}
 
       {showExportModal && (
+        <Suspense fallback={null}>
         <ExportModal
           isOpen={showExportModal}
           onClose={() => setShowExportModal(false)}
           onExport={handleTriggerExport}
           events={events}
         />
+        </Suspense>
       )}
 
     </div>

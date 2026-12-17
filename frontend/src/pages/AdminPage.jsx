@@ -1,9 +1,15 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import { usePlatformLayout } from '../shared/hooks/usePlatformLayout'
-import AdminPageDesktop from '../desktop/pages/AdminPageDesktop'
-import AdminPageMobile from '../mobile/pages/AdminPageMobile'
+import LoadingSpinner from '../components/LoadingSpinner'
+
+const AdminPageDesktop = lazy(() => import('../desktop/pages/AdminPageDesktop'))
+const AdminPageMobile = lazy(() => import('../mobile/pages/AdminPageMobile'))
 
 export default function AdminPage(props) {
   const { isMobile } = usePlatformLayout()
-  return isMobile ? <AdminPageMobile {...props} /> : <AdminPageDesktop {...props} />
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      {isMobile ? <AdminPageMobile {...props} /> : <AdminPageDesktop {...props} />}
+    </Suspense>
+  )
 }

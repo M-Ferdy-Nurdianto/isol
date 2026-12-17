@@ -1,30 +1,28 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, Suspense, lazy } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../lib/api'
-import { supabase } from '../../lib/supabase'
 import { showToast, webAlert } from '../../lib/toast'
 import { adminTabCache } from '../../pages/admin/adminTabCache'
 import Swal from 'sweetalert2'
 
 import OrdersTab from '../../pages/admin/tabs/OrdersTab'
-import RecapTab from '../../pages/admin/tabs/RecapTab'
-import EventsTab from '../../pages/admin/tabs/EventsTab'
-import MerchTab from '../../pages/admin/tabs/MerchTab'
-import SettingsTab from '../../pages/admin/tabs/SettingsTab'
-import MembersTab from '../../pages/admin/tabs/MembersTab'
-import HomeCmsTab from '../../pages/admin/tabs/HomeCmsTab'
-import MusicTab from '../../pages/admin/tabs/MusicTab'
-import UsersTab from '../../pages/admin/tabs/UsersTab'
-import GuideTab from '../../pages/admin/tabs/GuideTab'
+const RecapTab = lazy(() => import('../../pages/admin/tabs/RecapTab'))
+const EventsTab = lazy(() => import('../../pages/admin/tabs/EventsTab'))
+const MerchTab = lazy(() => import('../../pages/admin/tabs/MerchTab'))
+const SettingsTab = lazy(() => import('../../pages/admin/tabs/SettingsTab'))
+const MembersTab = lazy(() => import('../../pages/admin/tabs/MembersTab'))
+const HomeCmsTab = lazy(() => import('../../pages/admin/tabs/HomeCmsTab'))
+const MusicTab = lazy(() => import('../../pages/admin/tabs/MusicTab'))
+const UsersTab = lazy(() => import('../../pages/admin/tabs/UsersTab'))
+const GuideTab = lazy(() => import('../../pages/admin/tabs/GuideTab'))
 
-import OrderDetailModal from '../../pages/admin/modals/OrderDetailModal'
-import OTSOrderModal from '../../pages/admin/modals/OTSOrderModal'
-import EditOTSOrderModal from '../../pages/admin/modals/EditOTSOrderModal'
-import BulkDeleteModal from '../../pages/admin/modals/BulkDeleteModal'
-import WipeDummyDataModal from '../../pages/admin/modals/WipeDummyDataModal'
-import EventModal from '../../pages/admin/modals/EventModal'
+const OrderDetailModal = lazy(() => import('../../pages/admin/modals/OrderDetailModal'))
+const OTSOrderModal = lazy(() => import('../../pages/admin/modals/OTSOrderModal'))
+const EditOTSOrderModal = lazy(() => import('../../pages/admin/modals/EditOTSOrderModal'))
+const BulkDeleteModal = lazy(() => import('../../pages/admin/modals/BulkDeleteModal'))
+const WipeDummyDataModal = lazy(() => import('../../pages/admin/modals/WipeDummyDataModal'))
+const EventModal = lazy(() => import('../../pages/admin/modals/EventModal'))
 
-import { generateExcel, generateMerchExcel, generateMerchPDF, generatePDF } from '../../lib/exportUtils'
 import { isGuestMode, clearGuestSession } from '../../lib/guestMock'
 import { getValidAdminToken, logoutAdminSession, touchAdminSession } from '../../lib/authSession'
 import { getDefaultEventFilterId } from '../../pages/admin/eventFilterUtils'
@@ -73,6 +71,7 @@ const AdminPage = () => {
   const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('admin_status_filter') || 'all')
   const [otsFilter, setOtsFilter] = useState(() => localStorage.getItem('admin_ots_filter') || 'all')
   const [eventFilter, setEventFilter] = useState('')
+  const [eventsLoaded, setEventsLoaded] = useState(false)
   const [adminTheme, setAdminTheme] = useState(() => {
     const saved = localStorage.getItem('ks-admin-theme')
     if (saved === 'light' || saved === 'dark') return saved
@@ -211,12 +210,21 @@ const AdminPage = () => {
   })
 
   useEffect(() => {
-    checkAuth()
+    if (!getValidAdminToken()) {
+      navigate('/admin/login', { replace: true })
+      return undefined
+    }
+
     fetchAll()
 
+    let isMounted = true
+    let activeSupabase = null
     let subscription = null
     let merchSubscription = null
-    if (supabase) {
+
+    import('../../lib/supabase').then(({ supabase }) => {
+      if (!isMounted || !supabase) return
+      activeSupabase = supabase
       subscription = supabase
         .channel('public:orders')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
@@ -238,7 +246,7 @@ const AdminPage = () => {
           }
         })
         .subscribe()
-    }
+    }).catch(() => {})
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
@@ -250,18 +258,21 @@ const AdminPage = () => {
     window.addEventListener('focus', handleVisibilityOrFocus)
 
     const notifInterval = setInterval(() => {
-      latestCallbacksRef.current.fetchPendingNotifications()
+      if (document.visibilityState === 'visible') {
+        latestCallbacksRef.current.fetchPendingNotifications()
+      }
     }, 30000)
 
     return () => {
+      isMounted = false
       clearInterval(notifInterval)
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
       window.removeEventListener('focus', handleVisibilityOrFocus)
-      if (supabase && subscription) {
-        supabase.removeChannel(subscription)
+      if (activeSupabase && subscription) {
+        activeSupabase.removeChannel(subscription)
       }
-      if (supabase && merchSubscription) {
-        supabase.removeChannel(merchSubscription)
+      if (activeSupabase && merchSubscription) {
+        activeSupabase.removeChannel(merchSubscription)
       }
       const savedTheme = localStorage.getItem('ks-theme')
       if (savedTheme === 'light') {
@@ -275,8 +286,11 @@ const AdminPage = () => {
 
   useEffect(() => {
     localStorage.setItem('admin_active_tab', activeTab)
+    if (!getValidAdminToken()) return
     if (activeTab === 'orders') {
-      fetchOrders({ silent: orders.length > 0 })
+      if (eventsLoaded) {
+        fetchOrders({ silent: orders.length > 0 })
+      }
     } else if (activeTab === 'events') {
       fetchEvents()
     } else if (activeTab === 'members') {
@@ -287,10 +301,10 @@ const AdminPage = () => {
         fetchMerchOrders({ silent: merchOrders.length > 0 })
       }
     } else if (activeTab === 'recap') {
-      fetchOrders({ silent: true })
+      fetchOrders({ silent: orders.length > 0 })
       fetchEvents()
     }
-  }, [statusFilter, otsFilter, eventFilter, dateFilter, dateFrom, dateTo, searchQuery, activeTab, orderSubTab, merchSubTab])
+  }, [statusFilter, otsFilter, eventFilter, eventsLoaded, dateFilter, dateFrom, dateTo, searchQuery, activeTab, orderSubTab, merchSubTab])
 
   useEffect(() => {
     if (activeTab === 'merch' && merchSubTab === 'orders') {
@@ -342,14 +356,10 @@ const AdminPage = () => {
   }
 
   const fetchAll = () => {
-    fetchOrders()
-    fetchMembers()
     fetchEvents()
+    fetchMembers()
     fetchConfig()
-    fetchMerch()
-    fetchMerchOrders()
     fetchPendingNotifications()
-    preloadSecondaryTabs()
   }
 
   const fetchPendingNotifications = async () => {
@@ -442,8 +452,11 @@ const AdminPage = () => {
         }
         return prev
       })
+      setEventsLoaded(true)
     } catch (error) {
       console.error(error)
+      setEventFilter(prev => prev || 'all')
+      setEventsLoaded(true)
     }
   }
 
@@ -729,19 +742,23 @@ const AdminPage = () => {
 
   const handleExportExcel = async ({ scope, value }) => {
     const params = buildOrderParams()
+    const { generateExcel } = await import('../../lib/exportUtils')
     await generateExcel({ scope, value, params, events, api })
   }
 
   const handleExportPdf = async ({ scope, value }) => {
     const params = buildOrderParams()
+    const { generatePDF } = await import('../../lib/exportUtils')
     await generatePDF({ scope, value, params, events, api })
   }
 
   const handleExportMerchExcel = async () => {
+    const { generateMerchExcel } = await import('../../lib/exportUtils')
     await generateMerchExcel({ statusFilter: merchOrderStatusFilter, searchQuery: merchOrderSearch })
   }
 
   const handleExportMerchPdf = async () => {
+    const { generateMerchPDF } = await import('../../lib/exportUtils')
     await generateMerchPDF({ api, statusFilter: merchOrderStatusFilter, searchQuery: merchOrderSearch })
   }
 
@@ -1458,6 +1475,11 @@ const AdminPage = () => {
           />
         )}
 
+        <Suspense fallback={
+          <div className="py-12 text-center text-xs text-[var(--text-secondary)]">
+            Memuat panel...
+          </div>
+        }>
         {activeTab === 'events' && (
           <EventsTab
             events={events}
@@ -1611,8 +1633,10 @@ const AdminPage = () => {
         {activeTab === 'guide' && (
           <GuideTab setActiveTab={setActiveTab} />
         )}
+        </Suspense>
       </main>
 
+      <Suspense fallback={null}>
       {showOrderDetailModal && selectedOrder && (
         <OrderDetailModal
           isOpen={showOrderDetailModal}
@@ -1698,6 +1722,7 @@ const AdminPage = () => {
           }}
         />
       )}
+      </Suspense>
 
       {!isOtsCartActive && (
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)] border-t border-[var(--border)] shadow-[0_-4px_20px_rgba(26,21,18,0.8)]">

@@ -115,6 +115,17 @@ async function seedLeaderboard() {
   console.log(`Total synchronized fan accounts: ${syncedUsers.length}`)
 
   const orderStatuses = ['approved', 'completed', 'paid', 'checked']
+  const sampleProofUrls = [
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1797417908222_whatsapp_image_2026_12_04_at_2_58_28_pm_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1797415822206_valorant_flashback_2026_square_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796799245958_52bf543c_4_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796799080236_52bf543c_4_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796799068702_ab43fb95_a_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796799044287_52bf543c_4_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796797980722_ab43fb95_a_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796797964577_52bf543c_4_webp.webp',
+    'https://lemdknubdrlhuatflndv.supabase.co/storage/v1/object/public/payment-proofs/payment_1796797479391_52bf543c_4_webp.webp'
+  ]
   let totalOrdersCreated = 0
   let totalChekiCreated = 0
 
@@ -160,6 +171,7 @@ async function seedLeaderboard() {
           email: userRecord.email,
           instagram: userRecord.instagram,
           total_harga: totalHarga,
+          payment_proof_url: isOts ? 'QR' : sampleProofUrls[Math.floor(Math.random() * sampleProofUrls.length)],
           status: status,
           is_ots: isOts,
           created_by: 'customer',

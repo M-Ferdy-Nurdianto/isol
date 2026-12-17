@@ -58,12 +58,16 @@ function LenisFrameDriver({ lenisRef, enabled }) {
       }
     }
 
-    let rafId = requestAnimationFrame(function loop(time) {
-      update(time)
+    let rafId = null
+    const loop = (time) => {
+      if (!document.hidden) {
+        update(time)
+      }
       rafId = requestAnimationFrame(loop)
-    })
+    }
+    rafId = requestAnimationFrame(loop)
     return () => {
-      cancelAnimationFrame(rafId)
+      if (rafId !== null) cancelAnimationFrame(rafId)
       if (window.__lenis === lenisRef.current?.lenis) delete window.__lenis
     }
   }, [lenisRef, enabled, reduceMotion])
@@ -116,7 +120,8 @@ function AppShell() {
   const reduceMotion = useReducedMotion()
   const { isMaintenance, loading: maintenanceLoading } = useMaintenance()
   const isAdminUser = Boolean(getValidAdminToken())
-  const enableLenis = !pathname.startsWith('/admin') && !reduceMotion
+  const isDesktopViewport = typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  const enableLenis = isDesktopViewport && !pathname.startsWith('/admin') && !reduceMotion
   const showHeader =
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/reset-password') &&
@@ -177,16 +182,6 @@ function MaintenanceGuard({ children }) {
 }
 
 function App() {
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const schedule = window.requestIdleCallback || ((cb) => setTimeout(cb, 100))
-      schedule(() => {
-        import('./pages/KSCheckoutPage')
-        import('./pages/KSMerchCheckoutPage')
-      })
-    }
-  }, [])
-
   return (
     <ThemeProvider>
       <UIProvider>
